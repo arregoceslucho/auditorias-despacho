@@ -156,7 +156,7 @@ export function htmlTablero(t, titulo = 'Tablero de auditorías de despacho') {
 body{font-family:Arial,sans-serif;font-size:11px;margin:18px;color:#111}h1{font-size:16px;margin:0}h2{font-size:12px;background:#16324f;color:#fff;padding:4px 8px;margin:12px 0 6px}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px}th{background:#e9eef4}.k td{text-align:center}.n{font-size:17px;font-weight:bold;color:#16324f}
 .alto{color:#b42318}.medio{color:#a05a00}.bien{color:#1f7a44}</style></head><body>
-<h1>${esc(titulo)}</h1><div>Jerónimo Martins / Tiendas ARA · Periodo: ${esc(t.periodo.desde || 'inicio')} a ${esc(t.periodo.hasta || 'hoy')}${t.periodo.nave ? ' · ' + esc(t.periodo.nave) : ''}</div>
+<h1>${esc(titulo)}</h1><div>CEDI: ______________________ · Periodo: ${esc(t.periodo.desde || 'inicio')} a ${esc(t.periodo.hasta || 'hoy')}${t.periodo.nave ? ' · ' + esc(t.periodo.nave) : ''}</div>
 <h2>Indicadores</h2><table class="k"><tr>${cifra('Formatos', r.registros)}${cifra('Nota mensual promedio', r.notaPromedio)}${cifra('Conformidad muelle', r.conformidad, '%')}${cifra('Exactitud conteo ciego', r.exactitud, '%')}</tr>
 <tr>${cifra('Vehículos aptos', r.vehiculosAptos, '%')}${cifra('Reclamos (críticos)', `${r.reclamos} (${r.criticos})`)}${cifra('Reprocesos', r.reprocesos)}${cifra('Cumplimiento de tareas', r.tareasCumplimiento, '%')}</tr></table>
 <h2>Diagnóstico</h2><ol>${t.diagnostico.map((x) => `<li class="${x.nivel}"><b>${esc(x.texto)}</b><br>Acción: ${esc(x.accion)}</li>`).join('')}</ol>

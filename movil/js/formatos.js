@@ -1,10 +1,10 @@
-// Formatos de auditoría de despacho — CEDI Jerónimo Martins / Tiendas ARA.
+// Formatos de auditoría de despacho — CEDI.
 // Este archivo lo usan IGUAL la app (llenar y ver), la nube de Apps Script (calcular y hacer el PDF)
 // y las pruebas. Por eso no usa nada del navegador: solo datos y funciones puras.
 // (Al publicar la nube, google/publicar/armar.js le quita las palabras «export».)
 
 export const VERSION_FORMATOS = 1;
-export const EMPRESA = 'Operación Logística Centro de Distribución (CEDI) – Jerónimo Martins / Tiendas ARA';
+export const EMPRESA = 'Operación Logística Centro de Distribución (CEDI): ______________________________';
 export const NAVES = ['Secos', 'Fríos', 'Fruver'];
 export const TURNOS = ['Mañana', 'Tarde', 'Noche'];
 

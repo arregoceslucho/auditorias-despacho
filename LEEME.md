@@ -1,6 +1,6 @@
 # Seguimiento de Auditorías de Despacho
 
-App para el CEDI (Jerónimo Martins / Tiendas ARA): el **administrador** crea los perfiles de los auditores, les asigna formatos y se los manda por **WhatsApp**; cada **auditor** los llena desde su enlace (funciona sin señal y envía después) y cada formato queda en PDF en **su carpeta de Drive con su nombre y SAP**. El tablero tiene diagnóstico, tabla de datos, Excel y PDF. **Arrego** es el agente senior (auditoría de despacho, inventarios, redacción, informes, diagnóstico + bibliotecas de THEMENDO) con Gemini y Groq.
+App para el CEDI: el **administrador** crea los perfiles de los auditores, les asigna formatos y se los manda por **WhatsApp**; cada **auditor** los llena desde su enlace (funciona sin señal y envía después) y cada formato queda en PDF en **su carpeta de Drive con su nombre y SAP**. El tablero tiene diagnóstico, tabla de datos, Excel y PDF. **Arrego** es el agente senior (auditoría de despacho, inventarios, redacción, informes, diagnóstico + bibliotecas de THEMENDO) con Gemini y Groq.
 
 ## Partes
 | Carpeta | Qué es |

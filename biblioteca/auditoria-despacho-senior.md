@@ -1,5 +1,5 @@
-claves: auditoria de despacho, auditor de despacho, senior, liberar pallet, liberacion, control final, staging, precargue, verificacion, manifiesto, despacho, cargue, tienda, ara, jeronimo martins, kpi auditor, efectividad de deteccion
-# Biblioteca: Senior en auditoría de despacho (CEDI Jerónimo Martins / Tiendas ARA)
+claves: auditoria de despacho, auditor de despacho, senior, liberar pallet, liberacion, control final, staging, precargue, verificacion, manifiesto, despacho, cargue, tienda, kpi auditor, efectividad de deteccion
+# Biblioteca: Senior en auditoría de despacho (CEDI)
 
 ## Qué hace el auditor de despacho
 El auditor de despacho es el **último control antes de que la mercancía salga del CEDI**. Revisa los pallets armados por picking en la zona de precargue, los **libera** (o los devuelve a reproceso) y deja evidencia en el sistema. Un error que no detecta llega a la tienda como reclamo: faltante, sobrante, trocado, avería o vencido.

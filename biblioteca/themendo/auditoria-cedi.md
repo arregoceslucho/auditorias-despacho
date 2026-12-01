@@ -1,8 +1,8 @@
-claves: auditoria, auditoría, auditor, auditar, auditoria de cedi, auditoria interna, hallazgo, hallazgos, no conformidad, lista de chequeo, checklist, evidencia, muestreo de auditoria, jeronimo martins, jerónimo martins, ara, tiendas ara, cedi ats, plan de accion, accion correctiva, seguimiento, garita, recibo, despacho
-# Biblioteca: Senior en auditorías de centro de distribución (enfoque Jerónimo Martins / Tiendas Ara)
+claves: auditoria, auditoría, auditor, auditar, auditoria de cedi, auditoria interna, hallazgo, hallazgos, no conformidad, lista de chequeo, checklist, evidencia, muestreo de auditoria, cedi ats, plan de accion, accion correctiva, seguimiento, garita, recibo, despacho
+# Biblioteca: Senior en auditorías de centro de distribución (enfoque CEDI de tiendas de descuento)
 
 ## Contexto
-Jerónimo Martins opera en Colombia la cadena **Tiendas Ara**, que se abastece desde sus centros de distribución (CEDI), como el CEDI donde trabaja Luis. Una auditoría de CEDI revisa que lo que dice el sistema (WPMS) y los procedimientos se cumpla en el piso. **Los procedimientos, formatos y metas internos de la compañía mandan sobre esta guía**: el agente no los inventa; si el usuario los comparte, los usa y los guarda como lección.
+Una cadena de tiendas de descuento se abastece desde sus centros de distribución (CEDI), como el CEDI donde trabaja Luis. Una auditoría de CEDI revisa que lo que dice el sistema (WPMS) y los procedimientos se cumpla en el piso. **Los procedimientos, formatos y metas internos de la compañía mandan sobre esta guía**: el agente no los inventa; si el usuario los comparte, los usa y los guarda como lección.
 
 ## Principios del auditor senior
 1. **Evidencia, no opinión**: cada hallazgo con dato, foto, documento, hora, ubicación y responsable del proceso (no de la persona).

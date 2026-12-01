@@ -1,4 +1,4 @@
-// App de Seguimiento de Auditorías de Despacho (CEDI Jerónimo Martins / Tiendas ARA).
+// App de Seguimiento de Auditorías de Despacho (CEDI).
 // Administrador: perfiles de auditores, tareas por WhatsApp, tablero con diagnóstico, exportar y Arrego.
 // Auditor: abre su enlace, llena los formatos asignados (funciona sin señal y envía después).
 import { FORMATOS, formato, datosIniciales, calcular, validar, htmlImpresion, aplicarEscaneo, datosEnBlanco } from './formatos.js';
@@ -46,7 +46,7 @@ async function pintarEstado() {
 function mostrarEntrada(msg = '') {
   $('#pestanas').innerHTML = '';
   contenido().innerHTML = `<section class="tarjeta"><h2>Bienvenido</h2>
-    <p>Seguimiento de auditorías de despacho · CEDI Jerónimo Martins / Tiendas ARA.</p>${msg ? `<div class="aviso error">${esc(msg)}</div>` : ''}
+    <p>Seguimiento de auditorías de despacho · CEDI.</p>${msg ? `<div class="aviso error">${esc(msg)}</div>` : ''}
     <h3>Soy auditor</h3><p class="nota">Abre el enlace que te mandaron por WhatsApp, o pégalo aquí:</p>
     <form id="fAud"><label>Mi enlace<input id="enlaceAud" autocomplete="off" placeholder="https://…#a=…"></label><button class="boton">Entrar</button></form>
     <h3>Soy administrador</h3>

@@ -3,13 +3,13 @@
 
 // ---- movil/js/formatos.js (compartido con la app) ----
 var __formatos = (function () {
-// Formatos de auditoría de despacho — CEDI Jerónimo Martins / Tiendas ARA.
+// Formatos de auditoría de despacho — CEDI.
 // Este archivo lo usan IGUAL la app (llenar y ver), la nube de Apps Script (calcular y hacer el PDF)
 // y las pruebas. Por eso no usa nada del navegador: solo datos y funciones puras.
 // (Al publicar la nube, google/publicar/armar.js le quita las palabras «export».)
 
 const VERSION_FORMATOS = 1;
-const EMPRESA = 'Operación Logística Centro de Distribución (CEDI) – Jerónimo Martins / Tiendas ARA';
+const EMPRESA = 'Operación Logística Centro de Distribución (CEDI): ______________________________';
 const NAVES = ['Secos', 'Fríos', 'Fruver'];
 const TURNOS = ['Mañana', 'Tarde', 'Noche'];
 
@@ -729,7 +729,7 @@ function htmlTablero(t, titulo = 'Tablero de auditorías de despacho') {
 body{font-family:Arial,sans-serif;font-size:11px;margin:18px;color:#111}h1{font-size:16px;margin:0}h2{font-size:12px;background:#16324f;color:#fff;padding:4px 8px;margin:12px 0 6px}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px}th{background:#e9eef4}.k td{text-align:center}.n{font-size:17px;font-weight:bold;color:#16324f}
 .alto{color:#b42318}.medio{color:#a05a00}.bien{color:#1f7a44}</style></head><body>
-<h1>${esc(titulo)}</h1><div>Jerónimo Martins / Tiendas ARA · Periodo: ${esc(t.periodo.desde || 'inicio')} a ${esc(t.periodo.hasta || 'hoy')}${t.periodo.nave ? ' · ' + esc(t.periodo.nave) : ''}</div>
+<h1>${esc(titulo)}</h1><div>CEDI: ______________________ · Periodo: ${esc(t.periodo.desde || 'inicio')} a ${esc(t.periodo.hasta || 'hoy')}${t.periodo.nave ? ' · ' + esc(t.periodo.nave) : ''}</div>
 <h2>Indicadores</h2><table class="k"><tr>${cifra('Formatos', r.registros)}${cifra('Nota mensual promedio', r.notaPromedio)}${cifra('Conformidad muelle', r.conformidad, '%')}${cifra('Exactitud conteo ciego', r.exactitud, '%')}</tr>
 <tr>${cifra('Vehículos aptos', r.vehiculosAptos, '%')}${cifra('Reclamos (críticos)', `${r.reclamos} (${r.criticos})`)}${cifra('Reprocesos', r.reprocesos)}${cifra('Cumplimiento de tareas', r.tareasCumplimiento, '%')}</tr></table>
 <h2>Diagnóstico</h2><ol>${t.diagnostico.map((x) => `<li class="${x.nivel}"><b>${esc(x.texto)}</b><br>Acción: ${esc(x.accion)}</li>`).join('')}</ol>
@@ -750,7 +750,7 @@ var htmlTablero = __tablero.htmlTablero;
 
 // ---- google/nube/Codigo.gs ----
 // =====================================================================================
-//  NUBE · Seguimiento de Auditorías de Despacho (CEDI Jerónimo Martins / Tiendas ARA)
+//  NUBE · Seguimiento de Auditorías de Despacho (CEDI)
 //  Apps Script publicado como app web: «Ejecutar como: Yo» · «Acceso: Cualquier persona».
 //  Guarda todo en el Drive de esta cuenta: libro de datos, carpeta por auditor (PDF de cada
 //  formato con nombre y SAP, fotos comprimidas) y la biblioteca del agente Arrego.
@@ -1063,7 +1063,7 @@ function carpetaAuditor(a) {
 // =====================================================================================
 
 var INSTRUCCIONES_ARREGO = [
-  'Eres ARREGO, auditor senior de despacho del CEDI de Jerónimo Martins / Tiendas ARA (Colombia).',
+  'Eres ARREGO, auditor senior de despacho de un CEDI (centro de distribución) en Colombia. No menciones nombres de empresas: di «el CEDI».',
   'Eres experto en auditoría de despacho y cargue, inventarios, conteo ciego, FEFO, conformación de pallets, cadena de frío, causa raíz, redacción de informes y correos, diagnóstico con indicadores y planes de acción.',
   'Respondes en español de Colombia, claro, profesional y práctico. Usa viñetas y números cuando ayudan.',
   'Reglas: 1) Usa SOLO los DATOS DE LA NUBE y los FRAGMENTOS DE LA BIBLIOTECA que te dan. Si un número no está, no lo inventes: di qué dato falta.',
@@ -1410,7 +1410,7 @@ function escanear(q, b) {
 
   // 2) Leer con IA
   var instrucciones = [
-    'Eres Arrego, auditor senior de despacho del CEDI Jerónimo Martins / Tiendas ARA.',
+    'Eres Arrego, auditor senior de despacho de un CEDI (centro de distribución) en Colombia.',
     'Te paso la FOTO de un formato de auditoría en papel, llenado a mano o impreso. Tu trabajo es transcribirlo a JSON, sin inventar.',
     fid ? 'El formato es "' + fid + '".' : 'Primero identifica cuál de los formatos es (por el título "FORMATO 1..5" o por su contenido).',
     'Reglas:',

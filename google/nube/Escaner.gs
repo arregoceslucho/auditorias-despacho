@@ -20,7 +20,7 @@ function escanear(q, b) {
 
   // 2) Leer con IA
   var instrucciones = [
-    'Eres Arrego, auditor senior de despacho del CEDI Jerónimo Martins / Tiendas ARA.',
+    'Eres Arrego, auditor senior de despacho de un CEDI (centro de distribución) en Colombia.',
     'Te paso la FOTO de un formato de auditoría en papel, llenado a mano o impreso. Tu trabajo es transcribirlo a JSON, sin inventar.',
     fid ? 'El formato es "' + fid + '".' : 'Primero identifica cuál de los formatos es (por el título "FORMATO 1..5" o por su contenido).',
     'Reglas:',

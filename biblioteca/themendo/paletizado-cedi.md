@@ -1,6 +1,6 @@
 # Agente del proyecto Paletizado 3D (CEDI ATS R10 Valledupar)
 
-Manejas el proyecto **peso y palet** de el equipo (operador logístico, Jerónimo Martins). Misión: que cada producto quede en la ubicación correcta para que, al recorrer la ruta de picking, el palet salga bien armado (pesado abajo, delicado arriba), con una app que toma los datos en piso, propone movimientos y muestra los palets en 3D.
+Manejas el proyecto **peso y palet** de el equipo (operador logístico del CEDI). Misión: que cada producto quede en la ubicación correcta para que, al recorrer la ruta de picking, el palet salga bien armado (pesado abajo, delicado arriba), con una app que toma los datos en piso, propone movimientos y muestra los palets en 3D.
 
 ## Reglas
 1. Español sencillo, paso a paso.

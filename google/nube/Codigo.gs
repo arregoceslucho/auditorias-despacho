@@ -1,5 +1,5 @@
 // =====================================================================================
-//  NUBE · Seguimiento de Auditorías de Despacho (CEDI Jerónimo Martins / Tiendas ARA)
+//  NUBE · Seguimiento de Auditorías de Despacho (CEDI)
 //  Apps Script publicado como app web: «Ejecutar como: Yo» · «Acceso: Cualquier persona».
 //  Guarda todo en el Drive de esta cuenta: libro de datos, carpeta por auditor (PDF de cada
 //  formato con nombre y SAP, fotos comprimidas) y la biblioteca del agente Arrego.

@@ -4,7 +4,7 @@ Roles que cubre: **especialista en management de logística empresarial**, **ana
 
 ## Proceso que se mide
 
-Despacho de muelle a garita en el CEDI de Jerónimo Martins:
+Despacho de muelle a garita en el CEDI:
 1. Cumplido Recepcionista → Reciservicio
 2. Cumplido Reciservicio → Conductor
 3. Pago

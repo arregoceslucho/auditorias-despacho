@@ -2,7 +2,7 @@
 // archivos (Android o navegador) y WhatsApp.
 
 // Dirección de la nube (Apps Script). Se puede cambiar en Ajustes.
-export const NUBE_POR_DEFECTO = '';
+export const NUBE_POR_DEFECTO = 'https://script.google.com/macros/s/AKfycbwJJ3nI7BwVZVx42CwfREFBZnoqxOB0-SqjjjTLxlHYCf6bEYovNPPQOhLy8Nc0dYXjDw/exec';
 export const PAGINA_POR_DEFECTO = 'https://arregoceslucho.github.io/auditorias-despacho/';
 export const VERSION_APP = '1.1.0';
 

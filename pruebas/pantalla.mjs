@@ -32,6 +32,7 @@ console.log('\nAdministrador');
 const clave = await (await fetch(BASE + '__clave')).text();
 const A = await nuevo('admin');
 await A.p.goto(BASE);
+await A.p.evaluate(() => document.querySelector('details')?.setAttribute('open', ''));
 await A.p.locator('#nubeUrl').fill(NUBE);
 await A.p.locator('#claveAdm').fill('mala');
 await A.p.locator('#fAdm button').click();

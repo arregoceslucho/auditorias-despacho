@@ -768,6 +768,7 @@ var VERSION_NUBE = '1.1.0';
 var CARPETA_RAIZ = 'Auditorías de despacho (no borrar)';
 var LIBRO = 'Auditorías de despacho - datos (no borrar)';
 var TZ = 'America/Bogota';
+var PAGINA_POR_DEFECTO = 'https://arregoceslucho.github.io/auditorias-despacho/';
 
 var TABLAS = {
   auditores: ['id', 'nombre', 'sap', 'cedula', 'nave', 'turno', 'telefono', 'token', 'activo', 'carpeta_id', 'creado', 'actualizado', 'correo'],
@@ -850,7 +851,7 @@ function entrarAdmin(b) {
   if (f >= 8) throw err('Demasiados intentos. Espera 15 minutos.', 429);
   if (String(b.clave || '').trim() !== clave) { c.put(k, String(f + 1), 900); throw err('Clave incorrecta', 401); }
   var exp = Date.now() + 30 * 864e5;
-  return { token: 'adm.' + exp + '.' + firma('adm.' + exp), expira: new Date(exp).toISOString(), pagina: pr.getProperty('PAGINA_URL') || '' };
+  return { token: 'adm.' + exp + '.' + firma('adm.' + exp), expira: new Date(exp).toISOString(), pagina: pr.getProperty('PAGINA_URL') || PAGINA_POR_DEFECTO };
 }
 
 function quienEs(b) {
@@ -874,7 +875,7 @@ function yo(q) {
   var a = q.auditor;
   var tareas = a ? tareasLista({ auditor_id: a.id }).filter(function (t) { return t.estado !== 'cerrada'; }) : [];
   return { admin: q.admin, auditor: a ? publico(a) : null, tareas: tareas, registros: a ? registrosDe(a.id, 20) : [],
-    pagina: PropertiesService.getScriptProperties().getProperty('PAGINA_URL') || '', ia: iaConfigurada(), version: VERSION_NUBE };
+    pagina: PropertiesService.getScriptProperties().getProperty('PAGINA_URL') || PAGINA_POR_DEFECTO, ia: iaConfigurada(), version: VERSION_NUBE };
 }
 
 // ---------------------------------------------------------------- auditores
@@ -925,7 +926,7 @@ function auditorEnlace(b) {
   return { auditor: a, enlace: enlaceDe(a) };
 }
 function enlaceDe(a) {
-  var p = PropertiesService.getScriptProperties().getProperty('PAGINA_URL') || '';
+  var p = PropertiesService.getScriptProperties().getProperty('PAGINA_URL') || PAGINA_POR_DEFECTO;
   return p ? p.replace(/#.*$/, '') + '#a=' + a.token : '';
 }
 
@@ -977,7 +978,7 @@ function config(b) {
     if (p && !/^https:\/\/[\w.-]+\.[a-z]{2,}(\/[\w.\-\/]*)?$/i.test(p)) throw err('La página debe ser una dirección https://', 400);
     pr.setProperty('PAGINA_URL', p);
   }
-  return { pagina: pr.getProperty('PAGINA_URL') || '', ia: iaConfigurada(), google: ajustesGoogle(), libro: libro().getUrl(), carpeta: carpetaRaiz().getUrl(), biblioteca: bibliotecaEstado() };
+  return { pagina: pr.getProperty('PAGINA_URL') || PAGINA_POR_DEFECTO, ia: iaConfigurada(), google: ajustesGoogle(), libro: libro().getUrl(), carpeta: carpetaRaiz().getUrl(), biblioteca: bibliotecaEstado() };
 }
 function iaConfigurada() { var pr = PropertiesService.getScriptProperties(); return { gemini: !!pr.getProperty('GEMINI_KEY'), groq: !!(pr.getProperty('GROQ_KEY') || pr.getProperty('NUBE_KEY')) }; }
 

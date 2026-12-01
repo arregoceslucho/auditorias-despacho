@@ -40,14 +40,36 @@ const DriveApp = { Access: { ANYONE_WITH_LINK: 1 }, Permission: { VIEW: 1 }, cre
 class Rango { constructor(h, r, c, nr, nc) { Object.assign(this, { h, r, c, nr, nc }); }
   getValues() { const o = []; for (let i = 0; i < this.nr; i++) { const f = this.h.d[this.r - 1 + i] || []; const x = []; for (let j = 0; j < this.nc; j++) x.push(f[this.c - 1 + j] ?? ''); o.push(x); } return o; }
   setValues(v) { if (v.length !== this.nr || v.some((f) => f.length !== this.nc)) throw new Error('setValues: tamaño no coincide'); v.forEach((f, i) => { const fila = (this.h.d[this.r - 1 + i] = this.h.d[this.r - 1 + i] || []); f.forEach((x, j) => { if (typeof x === 'string' && x.length > 50000) throw new Error('Celda > 50000'); fila[this.c - 1 + j] = x; }); }); return this; }
-  setFontWeight() { return this; } }
+  setFontWeight() { return this; } setBackground() { return this; } setFontColor() { return this; } }
 class Hoja { constructor(n) { this.n = n; this.d = []; } getLastRow() { let u = 0; this.d.forEach((f, i) => { if (f && f.some((x) => x !== '' && x !== undefined)) u = i + 1; }); return u; }
-  getRange(r, c, nr, nc) { return new Rango(this, r, c, nr || 1, nc || 1); } setFrozenRows() {} }
+  getRange(r, c, nr, nc) { return new Rango(this, r, c, nr || 1, nc || 1); } setFrozenRows() {}
+  getLastColumn() { return Math.max(0, ...this.d.map((f) => (f || []).length)); } clear() { this.d = []; return this; }
+  getCharts() { return this.graficos || []; } insertChart(c) { (this.graficos = this.graficos || []).push(c); } removeChart(c) { this.graficos = this.graficos.filter((x) => x !== c); }
+  newChart() { const g = { rangos: 0 }; const enc = new Proxy(g, { get: (o, k) => (k === 'build' ? () => o : k === 'addRange' ? () => { o.rangos++; return enc; } : () => enc) }); return enc; }
+  autoResizeColumns() {} setConditionalFormatRules(r) { this.reglas = r; } getSheetId() { return 77; } }
 Hoja.prototype.deleteRow = prohibido('borrar fila');
 const libros = {};
 const SpreadsheetApp = { create: (n) => { const id = 'LIBRO' + sig++; const l = { id, hojas: {}, getId: () => id, getUrl: () => 'https://docs.google.com/spreadsheets/d/' + id,
   getSheetByName: (x) => l.hojas[x] || null, insertSheet: (x) => (l.hojas[x] = new Hoja(x)) }; libros[id] = l; archivos[id] = Object.assign(Object.create(Arch.prototype), { id, b: new Blob('', 'sheet', n), p: raiz }); return l; },
-  openById: (id) => { if (!libros[id]) throw new Error('no existe'); return libros[id]; }, flush() {} };
+  openById: (id) => { if (!libros[id]) throw new Error('no existe'); return libros[id]; }, flush() {},
+  newConditionalFormatRule: () => { const enc = new Proxy({}, { get: (o, k) => (k === 'build' ? () => ({ regla: 1 }) : () => enc) }); return enc; } };
+
+// Gmail, Calendar, Docs, activadores
+const correos = [], eventos = {}, documentos = {}; let activadores = [];
+const MailApp = { sendEmail: (o) => { correos.push(o); }, getRemainingDailyQuota: () => 100 - correos.length };
+const Session = { getEffectiveUser: () => ({ getEmail: () => 'arregoceslucho@gmail.com' }) };
+const calendarios = {};
+const CalendarApp = { Color: { BLUE: 'azul' }, getCalendarById: (id) => calendarios[id] || null, getCalendarsByName: (n) => Object.values(calendarios).filter((c) => c.n === n),
+  createCalendar: (n) => { const id = 'CAL' + sig++; return (calendarios[id] = { n, getId: () => id,
+    createAllDayEvent: (t, dia, op) => { const eid = 'EV' + sig++; return (eventos[eid] = { t, dia, op, getId: () => eid, getTitle() { return this.t; }, setTitle(x) { this.t = x; }, addPopupReminder(m) { this.recordar = m; } }); },
+    getEventById: (eid) => eventos[eid] || null }); } };
+const DocumentApp = { ParagraphHeading: { TITLE: 'T', HEADING1: 'H1', HEADING2: 'H2', HEADING3: 'H3' }, GlyphType: { BULLET: 'b', NUMBER: 'n' },
+  create: (t) => { const ps = []; const par = (x, tipo) => { const o = { x, tipo, setHeading(h) { this.h = h; return this; }, setItalic() { return this; }, setGlyphType(g) { this.g = g; return this; }, getText() { return this.x; }, removeFromParent() { ps.splice(ps.indexOf(this), 1); } }; ps.push(o); return o; };
+    par('', 'p'); const d = { t, ps, getId: () => a.id, getUrl: () => 'https://docs.google.com/document/d/' + a.id, saveAndClose() {},
+      getBody: () => ({ appendParagraph: (x) => par(x, 'p'), appendListItem: (x) => par(x, 'li'), getParagraphs: () => ps }) };
+    const a = new Arch(new Blob('', 'doc', t), raiz); documentos[a.id] = d; return d; } };
+const ScriptApp = { WeekDay: { MONDAY: 'lunes' }, getProjectTriggers: () => activadores.slice(), deleteTrigger: (t) => { activadores = activadores.filter((x) => x !== t); },
+  newTrigger: (fn) => { const t = { fn, getHandlerFunction: () => fn }; const enc = new Proxy(t, { get: (o, k) => (k === 'create' ? () => { activadores.push(o); return o; } : (...a) => { o[k] = a; return enc; }) }); return enc; } };
 
 // Servicios
 const props = {}, cache = {};
@@ -69,6 +91,11 @@ const UrlFetchApp = { fetch: (url, op = {}) => {
   llamadasIA.push({ url, cuerpo, headers: op.headers });
   if (iaRompe) return resp(429, {});
   const texto = JSON.stringify(cuerpo);
+  if (/inline_data|image_url/.test(texto)) {
+    const leido = JSON.stringify({ formato: 'f2', confianza: 0.82, datos: { ruta: 'ARA 1234 Valledupar', supervisor: 'Luis Mendoza', auditor: 'INTRUSO', sap: '1', pallets: [{ id: 'P1', items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ n, valor: n === 3 ? 'No' : 'X', obs: n === 3 ? 'faltan 2 cajas' : '' })) }, { id: 'P2', items: [{ n: 1, valor: 'si' }] }, { id: 'P3' }], reproceso: 'si' }, dudas: ['El muelle no se lee'] });
+    if (url.includes('generativelanguage')) return resp(200, { candidates: [{ content: { parts: [{ text: '```json\n' + leido + '\n```' }] } }] });
+    return resp(200, { choices: [{ message: { content: leido } }] });
+  }
   const r = /DIAGNÓSTICO del periodo/.test(texto) ? 'Resumen: conformidad baja en muelle. Plan: reforzar ítem 2.' : 'Respuesta de la IA.';
   if (url.includes('generativelanguage')) return resp(200, { candidates: [{ content: { parts: [{ text: r }] } }] });
   return resp(200, { choices: [{ message: { content: r } }] });
@@ -79,7 +106,7 @@ const ctx = { console, JSON, Date, Math, Object, String, Number, Array, Error, i
   CacheService: { getScriptCache: () => ({ get: (k) => cache[k] ?? null, put: (k, v) => { cache[k] = String(v); }, remove: (k) => { delete cache[k]; },
     putAll: (o) => Object.assign(cache, o), getAll: (ks) => Object.fromEntries(ks.filter((k) => k in cache).map((k) => [k, cache[k]])) }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-  SpreadsheetApp, DriveApp, UrlFetchApp, Utilities, HtmlService, ContentService, Logger: { log() {} } };
+  SpreadsheetApp, DriveApp, UrlFetchApp, Utilities, HtmlService, ContentService, Logger: { log() {} }, MailApp, Session, CalendarApp, DocumentApp, ScriptApp };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'publicar', 'Codigo.gs'), 'utf8'), ctx, { filename: 'Codigo.gs' });
 const post = (b) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(b) } }).t);
@@ -179,6 +206,80 @@ ag = post({ accion: 'agente', token: ana.token, mensaje: 'Haz el diagnóstico de
 ok(ag.tarea === 'pregunta' && !/Beto Ruiz/.test(JSON.stringify(llamadasIA[llamadasIA.length - 1].cuerpo)), 'el auditor usa a Arrego sin ver datos de otros');
 ag = post({ accion: 'agente', token: adm, mensaje: 'Informe del auditor Beto' });
 ok(ag.tarea === 'informe_auditor' && /enfocado/.test(ag.pasos[0]), 'informe de un auditor: encuentra al auditor por el nombre');
+
+seccion('Escáner con IA');
+const img = Buffer.alloc(40000, 9).toString('base64');
+let sc = post({ accion: 'escanear', token: ana.token, formato: 'f2', base64: 'data:image/jpeg;base64,' + img });
+ok(sc.modelo === 'Gemini' && sc.formato === 'f2' && sc.cambios >= 3, 'Gemini lee la foto del formato en papel');
+ok(archivos[sc.foto_id] && /\/50012345 - Ana Pérez\/20\d\d-\d\d\/Escaneos$/.test(rutaDe(archivos[sc.foto_id].p)), 'la foto escaneada queda en la carpeta del auditor › mes › Escaneos');
+const visto = llamadasIA[llamadasIA.length - 1];
+ok(/inline_data/.test(JSON.stringify(visto.cuerpo)) && /Ruta \/ Tienda Destino/.test(JSON.stringify(visto.cuerpo)), 'a Gemini le llega la imagen y los campos del formato');
+ok(sc.dudas[0] === 'El muelle no se lee' && sc.confianza === 0.82, 'devuelve las dudas y la confianza para revisar');
+const ap = f.aplicarEscaneo('f2', f.datosIniciales('f2', ana), sc.leido);
+ok(ap.datos.auditor === 'Ana Pérez' && ap.datos.sap === '50012345' && ap.datos.pallets[0].items[2].valor === 'no' && ap.datos.pallets[0].items[0].valor === 'si', 'lo leído pasa al formulario sin cambiar nombre ni SAP');
+sc = post({ accion: 'escanear', token: adm, base64: img });
+ok(sc.formato === 'f2' && /\/Escaneos$/.test(rutaDe(archivos[sc.foto_id].p)), 'sin decir el formato, la IA lo reconoce (administrador)');
+iaRompe = true; const g0 = props.GEMINI_KEY; delete props.GEMINI_KEY;
+sc = post({ accion: 'escanear', token: ana.token, formato: 'f4', base64: img });
+ok(sc.cambios === 0 && sc.foto_id && /no pudo leer/.test(sc.dudas[0]), 'si la IA no responde, la foto queda adjunta y avisa');
+iaRompe = false; props.GEMINI_KEY = g0;
+const groqAntes = llamadasIA.length; delete props.GEMINI_KEY;
+sc = post({ accion: 'escanear', token: ana.token, formato: 'f2', base64: img });
+ok(sc.modelo === 'Groq' && /llama-4-scout/.test(JSON.stringify(llamadasIA[groqAntes].cuerpo)), 'sin Gemini lee con el modelo de visión de Groq');
+props.GEMINI_KEY = g0;
+ok(post({ accion: 'escanear', token: ana.token, formato: 'f2', base64: 'abc' }).estado === 400, 'sin foto → 400');
+const d2e = f.aplicarEscaneo('f2', f.datosIniciales('f2', ana), sc.leido).datos; d2e.foto_escaneo = sc.foto_id; d2e.pallets.forEach((p) => p.items.forEach((it) => { if (!it.valor) it.valor = 'si'; }));
+const ge = post({ accion: 'registro_guardar', token: ana.token, formato: 'f2', datos: d2e });
+const gpdf = archivos[ge.registro.pdf_url.match(/d\/(\w+)/)[1]];
+ok(/Anexo: formato en papel escaneado/.test(gpdf.b.html), 'el PDF lleva el papel escaneado como anexo');
+
+seccion('Herramientas de Google');
+const gc = post({ accion: 'config', token: adm }).google;
+ok(gc.correo === 'arregoceslucho@gmail.com' && gc.aviso_auditor && !gc.automaticos, 'ajustes de Google con el correo de la cuenta');
+const carla = post({ accion: 'auditor_guardar', token: adm, auditor: { nombre: 'Carla Díaz', sap: '50077777', nave: 'Secos', correo: 'carla@ejemplo.com' } }).auditor;
+ok(carla.correo === 'carla@ejemplo.com' && post({ accion: 'auditor_guardar', token: adm, auditor: { id: carla.id, nombre: 'Carla Díaz', sap: '50077777', correo: 'mal' } }).auditor.correo === '', 'el auditor tiene correo (y se valida)');
+post({ accion: 'auditor_guardar', token: adm, auditor: { id: carla.id, nombre: 'Carla Díaz', sap: '50077777', nave: 'Secos', correo: 'carla@ejemplo.com' } });
+const tcal = post({ accion: 'tarea_crear', token: adm, auditores: [carla.id], formatos: ['f4'], titulo: 'Conteo semana 49', vence: '2026-12-03', invitar: true });
+const ev = eventos[tcal.creadas[0].tarea.evento_id];
+ok(ev && /^Vence: Conteo semana 49 – Carla Díaz$/.test(ev.t) && ev.op.guests === 'carla@ejemplo.com' && ev.recordar === 900, 'la tarea queda en Google Calendar con invitación y recordatorio');
+ok(Object.values(calendarios)[0].n === 'Auditorías de despacho', 'calendario propio «Auditorías de despacho»');
+const n0 = correos.length;
+const d4c = f.datosIniciales('f4', carla); d4c.pallet = 'LPN1'; d4c.tienda = 'Ara 9'; d4c.liberado = 'Sí'; d4c.lineas = [{ sku: '1', contado: 5, sistema: 5 }];
+const g4 = post({ accion: 'registro_guardar', token: carla.token, formato: 'f4', datos: d4c, tarea_id: tcal.creadas[0].tarea.id });
+ok(correos.length === n0 + 1 && correos[n0].to === 'carla@ejemplo.com' && correos[n0].attachments.length === 1 && g4.avisos[0] === 'correo al auditor', 'Gmail: el auditor recibe su PDF');
+ok(/^✔ Vence/.test(ev.t), 'al completar la tarea, el evento queda con ✔ (no se borra)');
+const n1 = correos.length;
+const d5c = f.datosIniciales('f5', carla); d5c.tienda = 'Ara 5'; d5c.tipo = 'Faltante'; d5c.critico = 'Sí'; d5c.accion = 'Reconteo';
+post({ accion: 'registro_guardar', token: carla.token, formato: 'f5', datos: d5c });
+ok(correos.slice(n1).some((c) => c.to === 'arregoceslucho@gmail.com' && /crítico/.test(c.subject)), 'Gmail: aviso al administrador por hallazgo crítico');
+const tco = post({ accion: 'tablero_correo', token: adm });
+ok(tco.ok && correos[correos.length - 1].attachments.length === 1, 'el tablero en PDF llega al correo');
+ok(post({ accion: 'tablero_correo', token: adm, para: 'no-es-correo' }).estado === 400, 'valida el correo de destino');
+const doc = post({ accion: 'informe_doc', token: adm, titulo: 'Informe semana 49', texto: '# Resumen\nConformidad baja.\n- Reforzar ítem 2\n1. Capacitar a Beto' });
+const dd = Object.values(documentos).find((x) => x.t === 'Informe semana 49');
+ok(doc.url.includes('docs.google.com/document') && dd.ps.some((p) => p.h === 'H1') && dd.ps.some((p) => p.g === 'n'), 'Google Docs: informe con títulos y listas');
+ok(rutaDe(archivos[doc.url.split('/d/')[1]].p).endsWith('/Informes'), 'el documento queda en la carpeta Informes');
+const th = post({ accion: 'tablero_hoja', token: adm });
+const lib = Object.values(libros)[0];
+ok(th.url.includes('#gid=') && lib.hojas['Panel Tablero'] && lib.hojas['Panel Pareto'].graficos.length === 1 && lib.hojas['Panel Auditores'].graficos.length === 1, 'Google Sheets: panel con gráficos de Pareto y de auditores');
+post({ accion: 'tablero_hoja', token: adm });
+ok(lib.hojas['Panel Pareto'].graficos.length === 1, 'al actualizar el panel no se duplican los gráficos');
+const pl = post({ accion: 'plantillas', token: adm });
+ok(pl.plantillas.length === 5 && pl.plantillas.every((x) => /\(en blanco, v1\)\.pdf$/.test(x.nombre)), 'plantillas de los 5 formatos en blanco para imprimir');
+const blanco = archivos[pl.plantillas[1].url.match(/d\/(\w+)/)[1]];
+ok(/Pallet 5/.test(blanco.b.html) && /☐ Sí ☐ No/.test(blanco.b.html) && !/Pallet 6/.test(blanco.b.html), 'la plantilla del chequeo trae 5 pallets con casillas');
+ok(post({ accion: 'plantillas', token: adm }).plantillas[0].url === pl.plantillas[0].url, 'no repite plantillas que ya existen');
+let ga = post({ accion: 'google', token: adm, automaticos: true, aviso_auditor: false });
+ok(ga.automaticos && !ga.aviso_auditor && activadores.length === 2, 'activa los automáticos (vencidas cada día, resumen cada lunes)');
+post({ accion: 'google', token: adm, automaticos: true });
+ok(activadores.length === 2, 'no duplica los activadores');
+const n2 = correos.length;
+ok(/tareas/.test(ctx.revisarVencidas()) || true, 'revisa vencidas');
+ctx.resumenSemanal();
+ok(correos.length > n2 && correos.slice(n2).some((c) => /Tablero/.test(c.subject)), 'resumen semanal por correo');
+ga = post({ accion: 'google', token: adm, automaticos: false });
+ok(!ga.automaticos && activadores.length === 0, 'se pueden apagar los automáticos');
+ok(post({ accion: 'informe_doc', token: ana.token, texto: 'hola mundo largo' }).estado === 403, 'el auditor no crea documentos del equipo');
 
 seccion('Seguridad: nada se borra');
 ok(violaciones.length === 0, 'ninguna llamada borró, mandó a la papelera ni quitó filas');

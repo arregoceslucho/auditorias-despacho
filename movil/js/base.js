@@ -4,7 +4,7 @@
 // Dirección de la nube (Apps Script). Se puede cambiar en Ajustes.
 export const NUBE_POR_DEFECTO = '';
 export const PAGINA_POR_DEFECTO = 'https://arregoceslucho.github.io/auditorias-despacho/';
-export const VERSION_APP = '1.0.0';
+export const VERSION_APP = '1.1.0';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -89,6 +89,51 @@ export async function comprimirFoto(archivo, { lado = 1280, objetivo = 350000 } 
       if (calidad > 0.5) calidad -= 0.1; else l = Math.round(l * 0.8);
     }
     return { dato, bytes: Math.round(dato.length * 0.75), original: archivo.size };
+  } finally { URL.revokeObjectURL(url); }
+}
+
+// ---------------------------------------------------------------- escáner de documentos
+// "Virtualiza" la foto de un formato en papel: recorta la hoja (lo claro sobre el fondo), la pasa a gris,
+// estira el contraste para que la letra se lea nítida y la deja en JPEG liviano (≈ 1600 px, < 600 KB).
+export async function virtualizarDocumento(archivo, { lado = 1600, objetivo = 600000 } = {}) {
+  const url = URL.createObjectURL(archivo);
+  try {
+    const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => mal(new Error('No se pudo leer la foto')); i.src = url; });
+    const W = img.naturalWidth, H = img.naturalHeight;
+    // 1) Buscar la hoja en una copia pequeña: filas y columnas con mayoría de píxeles claros
+    const m = 200 / Math.max(W, H), w = Math.max(1, Math.round(W * m)), h = Math.max(1, Math.round(H * m));
+    const cc = document.createElement('canvas'); cc.width = w; cc.height = h;
+    const cx = cc.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
+    const px = cx.getImageData(0, 0, w, h).data, lum = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) lum[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+    const orden = Array.from(lum).sort((a, b) => a - b), umbral = (orden[Math.floor(orden.length * 0.25)] + orden[Math.floor(orden.length * 0.9)]) / 2;
+    const claroFila = (y) => { let n = 0; for (let x = 0; x < w; x++) if (lum[y * w + x] > umbral) n++; return n / w; };
+    const claroCol = (x) => { let n = 0; for (let y = 0; y < h; y++) if (lum[y * w + x] > umbral) n++; return n / h; };
+    let y0 = 0, y1 = h - 1, x0 = 0, x1 = w - 1;
+    while (y0 < h - 1 && claroFila(y0) < 0.5) y0++; while (y1 > y0 && claroFila(y1) < 0.5) y1--;
+    while (x0 < w - 1 && claroCol(x0) < 0.5) x0++; while (x1 > x0 && claroCol(x1) < 0.5) x1--;
+    let recorte = { x: 0, y: 0, w: W, h: H }, recortada = false;
+    if ((x1 - x0) * (y1 - y0) > 0.3 * w * h && (x1 - x0) * (y1 - y0) < 0.97 * w * h) {
+      const k = 1 / m, margen = 4;
+      recorte = { x: Math.max(0, (x0 - margen) * k), y: Math.max(0, (y0 - margen) * k) };
+      recorte.w = Math.min(W - recorte.x, (x1 - x0 + 2 * margen) * k); recorte.h = Math.min(H - recorte.y, (y1 - y0 + 2 * margen) * k);
+      recortada = true;
+    }
+    // 2) Gris + contraste (percentiles 2 % y 97 %)
+    const esc = Math.min(1, lado / Math.max(recorte.w, recorte.h));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(recorte.w * esc)); c.height = Math.max(1, Math.round(recorte.h * esc));
+    const ctx = c.getContext('2d'); ctx.drawImage(img, recorte.x, recorte.y, recorte.w, recorte.h, 0, 0, c.width, c.height);
+    const id = ctx.getImageData(0, 0, c.width, c.height), d = id.data, n = c.width * c.height;
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < n; i++) { const g = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]); d[i * 4] = g; hist[g]++; }
+    let acum = 0, bajo = 0, alto = 255;
+    for (let g = 0; g < 256; g++) { acum += hist[g]; if (acum < n * 0.02) bajo = g; if (acum <= n * 0.97) alto = g; }
+    const rango = Math.max(30, alto - bajo);
+    for (let i = 0; i < n; i++) { let v = (d[i * 4] - bajo) / rango; v = Math.max(0, Math.min(1, v)); v = Math.pow(v, 1.15) * 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; }
+    ctx.putImageData(id, 0, 0);
+    let calidad = 0.8, dato = c.toDataURL('image/jpeg', calidad);
+    while (dato.length * 0.75 > objetivo && calidad > 0.45) { calidad -= 0.1; dato = c.toDataURL('image/jpeg', calidad); }
+    return { dato, bytes: Math.round(dato.length * 0.75), original: archivo.size, recortada, ancho: c.width, alto: c.height };
   } finally { URL.revokeObjectURL(url); }
 }
 

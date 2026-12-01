@@ -17,7 +17,7 @@ const nuevo = async (nombre) => {
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errores.push(`${nombre}: ${e.message}`));
   p.on('console', (m) => { if (m.type() === 'error') errores.push(`${nombre} consola: ${m.text()}`); });
-  p.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'Ana Pérez' : undefined));
+  p.on('dialog', (d) => d.accept(d.type() === 'prompt' ? (/correo/i.test(d.message()) ? 'jefe@ejemplo.com' : 'Ana Pérez') : undefined));
   // abrirFuera usa window.open: se guarda la dirección en vez de abrir otra pestaña
   await p.addInitScript(() => { window.__abiertos = []; window.open = (u) => { window.__abiertos.push(u); return null; }; });
   return { ctx, p };
@@ -45,7 +45,7 @@ await captura(A.p, '01-tablero-vacio');
 await tab(A.p, 'Auditores');
 await A.p.locator('#nuevo').click();
 const llenarAud = async (d) => { for (const [k, v] of Object.entries(d)) { const el = A.p.locator(`#fAuditor [name=${k}]`); if ((await el.evaluate((e) => e.tagName)) === 'SELECT') await el.selectOption(v); else await el.fill(v); } await A.p.locator('#fAuditor button').click(); };
-await llenarAud({ nombre: 'Ana Pérez', sap: '50012345', cedula: '1065000111', nave: 'Fríos', turno: 'Mañana', telefono: '300 123 4567' });
+await llenarAud({ nombre: 'Ana Pérez', sap: '50012345', cedula: '1065000111', nave: 'Fríos', turno: 'Mañana', telefono: '300 123 4567', correo: 'ana@ejemplo.com' });
 ok(/Guardado: Ana/.test(await esperarAviso(A.p, /Guardado/)), 'crea a Ana Pérez con su carpeta');
 await A.p.locator('#nuevo').waitFor();
 await A.p.locator('#nuevo').click();
@@ -75,6 +75,7 @@ await A.p.locator('[data-envio]').first().waitFor();
 await A.p.locator('[data-envio]').first().click();
 const waTarea = decodeURIComponent((await A.p.evaluate(() => window.__abiertos.at(-1))) || '');
 ok(/Chequeo en muelle, Cargue de vehículo/.test(waTarea) && /Plazo: 2026-12-05/.test(waTarea), 'mensaje de WhatsApp con formatos y plazo');
+ok(/Google Calendar/.test(await A.p.locator('#creadas').textContent()), 'el plazo queda en Google Calendar');
 const token = (waTarea.match(/#a=([\w-]{20,})/) || [])[1];
 ok(!!token, 'el mensaje trae el enlace del auditor');
 await captura(A.p, '03-tarea-creada');
@@ -245,6 +246,50 @@ await A.p.locator('#bibSubir').click();
 await A.p.waitForFunction(() => /al día/.test(document.querySelector('#bibEstado')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
 ok(/Drive al día: 50 de 50/.test(await A.p.locator('#bibEstado').textContent()), 'después de subir: «Drive al día: 50 de 50»');
 await captura(A.p, '12-ajustes');
+
+// escáner: el administrador escanea un papel y la IA reconoce el formato
+console.log('\nEscáner y Google');
+await fetch(BASE + '__ia?on=1');
+await tab(A.p, 'Llenar formato');
+await A.p.locator('#selAud').selectOption({ label: 'Beto Ruiz · SAP 50099999' });
+const papel = await A.p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 1800; c.height = 2400; const g = c.getContext('2d'); g.fillStyle = '#5a4a3a'; g.fillRect(0, 0, 1800, 2400); g.fillStyle = '#f4f1e8'; g.fillRect(200, 250, 1400, 1900); g.fillStyle = '#222'; g.font = '48px serif'; for (let y = 400; y < 2000; y += 90) g.fillText('FORMATO 2 · Pallet ____ Cumple [X]', 260, y); return c.toDataURL('image/jpeg', 0.9).split(',')[1]; });
+await A.p.locator('#papelDetectar').setInputFiles({ name: 'papel.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(papel, 'base64') });
+const avisoV = await esperarAviso(A.p, /virtualizada/);
+ok(/recortada/.test(avisoV), `la hoja se virtualiza y se recorta (${avisoV.slice(0, 60)}…)`);
+await A.p.locator('#escaneoInfo .aviso').waitFor({ timeout: 20000 });
+ok((await A.p.locator('[data-ruta=ruta]').inputValue()) === 'ARA 1234 Valledupar' && (await A.p.locator('[data-ruta=supervisor]').inputValue()) === 'Luis Mendoza', 'la IA reconoce el formato 2 y llena el encabezado');
+ok((await A.p.locator('input[readonly]').nth(0).inputValue()) === 'Beto Ruiz', 'el nombre sigue siendo el del auditor elegido');
+ok(await A.p.locator('[data-sino="pallets.0.items.2.valor"][data-v=no].activo').count() === 1, 'marca el «No cumple» que estaba en el papel');
+ok(/La IA \(Gemini\) llenó/.test(await A.p.locator('#escaneoInfo').textContent()) && /El muelle no se lee/.test(await A.p.locator('#escaneoInfo').textContent()), 'muestra qué llenó y qué revisar');
+await captura(A.p, '13-escaneo');
+await A.p.locator('[data-ruta="pallets.0.items.2.obs"]').fill('Faltan 2 cajas');
+for (let i = 0; i < 3; i++) for (let j = 0; j < 8; j++) { const b = A.p.locator(`[data-sino="pallets.${i}.items.${j}.valor"].activo`); if (!(await b.count())) await A.p.locator(`[data-sino="pallets.${i}.items.${j}.valor"][data-v=si]`).click(); }
+await A.p.locator('#enviar').click();
+await A.p.locator('text=✔ Guardado').waitFor({ timeout: 15000 });
+ok(true, 'el formato escaneado se guarda con el papel como anexo');
+await fetch(BASE + '__ia?on=0');
+
+await tab(A.p, 'Tablero');
+await A.p.locator('#tCuerpo .cifras').waitFor();
+await A.p.locator('#tHoja').click();
+await A.p.waitForFunction(() => window.__abiertos.some((u) => /#gid=/.test(u)), null, { timeout: 15000 });
+ok(true, 'el panel con gráficos abre en Google Sheets');
+await A.p.locator('#tCorreo').click();
+ok(/enviado a jefe@ejemplo.com/.test(await esperarAviso(A.p, /enviado|No/, 15000)), 'el tablero se envía por Gmail');
+await tab(A.p, 'Arrego');
+await A.p.locator('[data-doc-msg]').last().click();
+await A.p.waitForFunction(() => window.__abiertos.some((u) => /docs\.google\.com\/document/.test(u)), null, { timeout: 15000 });
+ok(true, 'la respuesta de Arrego se guarda en Google Docs');
+await tab(A.p, 'Ajustes');
+await A.p.locator('#gCorreo').waitFor({ timeout: 10000 });
+ok((await A.p.locator('#gCorreo').inputValue()) === 'arregoceslucho@gmail.com', 'ajustes de Google con el correo de la cuenta');
+await A.p.locator('[data-g=automaticos]').check();
+await A.p.locator('#gGuardar').click();
+ok(/guardadas/.test(await esperarAviso(A.p, /guardadas|No/, 10000)), 'activa los automáticos');
+await A.p.locator('#gPlantillas').click();
+await A.p.locator('#gPl li').first().waitFor({ timeout: 15000 });
+ok(await A.p.locator('#gPl li').count() === 5, 'las 5 plantillas para imprimir en Drive');
+await captura(A.p, '14-google');
 
 // desactivar (no borrar) a un auditor: su enlace deja de servir
 await tab(A.p, 'Auditores');

@@ -21,6 +21,8 @@ http.createServer((req, res) => {
     return;
   }
   if (u.pathname === '/__clave') { res.end(props.ADMIN_CLAVE); return; }
+  // Solo pruebas: prende o apaga la IA simulada (llaves de mentira)
+  if (u.pathname === '/__ia') { if (u.searchParams.get('on') === '1') { props.GEMINI_KEY = 'AQ.prueba'; } else { delete props.GEMINI_KEY; } res.end('ok'); return; }
   const f = path.join(raizWeb, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
   if (!f.startsWith(raizWeb) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('no'); return; }
   res.writeHead(200, { 'Content-Type': (tipos[path.extname(f)] || 'application/octet-stream') + ';charset=utf-8' });

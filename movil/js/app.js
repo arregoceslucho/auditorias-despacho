@@ -1,11 +1,11 @@
 // App de Seguimiento de Auditorías de Despacho (CEDI Jerónimo Martins / Tiendas ARA).
 // Administrador: perfiles de auditores, tareas por WhatsApp, tablero con diagnóstico, exportar y Arrego.
 // Auditor: abre su enlace, llena los formatos asignados (funciona sin señal y envía después).
-import { FORMATOS, formato, datosIniciales, calcular, validar, htmlImpresion } from './formatos.js';
+import { FORMATOS, formato, datosIniciales, calcular, validar, htmlImpresion, aplicarEscaneo, datosEnBlanco } from './formatos.js';
 import { NOMBRES_FORMATO } from './tablero.js';
 import { montarFormulario } from './formulario.js';
 import { responderSinInternet, cargarBiblioteca } from './agente-local.js';
-import { $, $$, esc, fmt, hoy, enLinea, leer, guardar, sesion, llamar, bdPoner, bdSacar, bdQuitar, bdTodos, comprimirFoto, guardarArchivo, abrirFuera, enlaceWhatsApp, copiar, notificar, VERSION_APP, NUBE_POR_DEFECTO, PAGINA_POR_DEFECTO } from './base.js';
+import { $, $$, esc, fmt, hoy, enLinea, leer, guardar, sesion, llamar, bdPoner, bdSacar, bdQuitar, bdTodos, comprimirFoto, virtualizarDocumento, guardarArchivo, abrirFuera, enlaceWhatsApp, copiar, notificar, VERSION_APP, NUBE_POR_DEFECTO, PAGINA_POR_DEFECTO } from './base.js';
 
 const estado = { vista: '', cache: leer('cacheAdmin', { auditores: [], tareas: [], registros: [], tablero: null }), chat: leer('chat', []), filtros: leer('filtros', { desde: '', hasta: '', nave: '', auditor: '' }) };
 const contenido = () => $('#contenido');
@@ -124,26 +124,62 @@ async function vistaLlenar() {
   if (esAdmin()) auditores = (await traerAuditores().catch(() => estado.cache.auditores)).filter((a) => a.activo);
   contenido().innerHTML = `<section class="tarjeta"><h2>Llenar un formato</h2>
     ${esAdmin() ? `<label>Auditor<select id="selAud"><option value="">Elige el auditor…</option>${auditores.map((a) => `<option value="${esc(a.id)}">${esc(a.nombre)} · SAP ${esc(a.sap)}</option>`).join('')}</select></label>` : ''}
-    <ul class="lista">${FORMATOS.map((f) => `<li><b>${esc(f.codigo)} · ${esc(f.corto)}</b><p class="nota">${esc(f.descripcion)}</p><button class="boton" data-f="${f.id}">Llenar</button></li>`).join('')}</ul></section>`;
+    <div class="aviso"><b>📷 ¿Lo llenaste en papel?</b> Toma la foto del formato: la app la virtualiza (recorta y aclara la hoja), la IA reconoce cuál formato es y lo llena para que lo revises.
+      <div class="rapidas"><label class="boton verde" style="display:inline-flex">📷 Escanear formato en papel<input type="file" accept="image/*" capture="environment" id="papelDetectar" hidden></label></div><div id="escaneoGeneral"></div></div>
+    <ul class="lista">${FORMATOS.map((f) => `<li><b>${esc(f.codigo)} · ${esc(f.corto)}</b><p class="nota">${esc(f.descripcion)}</p><div class="rapidas"><button class="boton" data-f="${f.id}">Llenar</button><button class="boton sec mini" data-blanco="${f.id}">🖨 Imprimir en blanco</button></div></li>`).join('')}</ul></section>`;
   $$('[data-f]').forEach((b) => b.addEventListener('click', () => {
     let a;
     if (esAdmin()) { a = auditores.find((x) => x.id === $('#selAud').value); if (!a) return notificar('Elige primero el auditor', 'error'); }
     else a = sesion.yo?.auditor;
     abrirFormato(b.dataset.f, a, '');
   }));
+  $$('[data-blanco]').forEach((b) => b.addEventListener('click', () => imprimirHtml(htmlImpresion(b.dataset.blanco, datosEnBlanco(b.dataset.blanco), { registro: { id: 'EN BLANCO' }, enBlanco: true }))));
+  $('#papelDetectar').addEventListener('change', async (e) => {
+    const archivo = e.target.files[0]; e.target.value = '';
+    if (!archivo) return;
+    const a = esAdmin() ? auditores.find((x) => x.id === $('#selAud').value) : sesion.yo?.auditor;
+    if (!a) return notificar('Elige primero el auditor', 'error');
+    $('#escaneoGeneral').innerHTML = '<p class="nota">Virtualizando la hoja y leyéndola con IA… (puede tardar un minuto)</p>';
+    try {
+      const { r, v } = await leerPapel(archivo, '', a);
+      if (!r) { $('#escaneoGeneral').innerHTML = '<p class="nota">Sin señal: la IA necesita internet. Abre el formato con «Llenar» y escanéalo ahí: la foto queda adjunta y lo llenas a mano.</p>'; return; }
+      if (!r.formato) { $('#escaneoGeneral').innerHTML = `<div class="aviso error">${esc((r.dudas || [])[0] || 'No reconocí el formato')}</div>`; return; }
+      abrirFormato(r.formato, a, '', { r, v });
+    } catch (x) { $('#escaneoGeneral').innerHTML = `<div class="aviso error">${esc(x.message)}</div>`; }
+  });
 }
 
-async function abrirFormato(fid, auditor, tareaId) {
+// Virtualiza la foto del papel y se la manda a la IA de la nube (sin señal devuelve r = null)
+async function leerPapel(archivo, fid, auditor) {
+  const v = await virtualizarDocumento(archivo);
+  notificar(`Hoja virtualizada${v.recortada ? ' y recortada' : ''}: ${fmt(v.original / 1024)} KB → ${fmt(v.bytes / 1024)} KB. La IA la está leyendo…`);
+  try {
+    const r = await llamar('escanear', { ...(esAdmin() ? { auditor_id: auditor.id } : {}), formato: fid || '', base64: v.dato }, { tiempo: 150000 });
+    return { r, v };
+  } catch (x) { if (x.sinSenal) return { r: null, v }; throw x; }
+}
+
+function imprimirHtml(h) {
+  let fr = document.getElementById('marcoImprimir');
+  if (!fr) { fr = Object.assign(document.createElement('iframe'), { id: 'marcoImprimir', title: 'Imprimir' }); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr); }
+  fr.onload = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch { notificar('No se pudo abrir la impresión en este equipo', 'error'); } };
+  fr.srcdoc = h;
+  if (window.AuditoriasAndroid) notificar('En el celular, pide al administrador las «Plantillas para imprimir» de Drive');
+}
+
+async function abrirFormato(fid, auditor, tareaId, escaneado = null) {
   if (!auditor) return notificar('Falta el auditor', 'error');
   const clave = `${auditor.id}:${fid}:${tareaId || 'libre'}`;
   const previo = await bdSacar('borradores', clave).catch(() => null);
   const datos = previo?.datos || datosIniciales(fid, auditor);
   const fotos = new Map();
   for (const k of claveFotos(datos)) { if (String(k).startsWith('local:')) { const d = await bdSacar('fotos', k).catch(() => null); if (d) fotos.set(k, d); } }
-  contenido().innerHTML = `<section class="tarjeta"><div class="rapidas no-imprimir"><button class="boton sec mini" id="volver">← Volver</button>${previo ? '<span class="chip amarillo">Borrador recuperado</span>' : ''}</div><div id="formulario"></div>
+  contenido().innerHTML = `<section class="tarjeta"><div class="rapidas no-imprimir"><button class="boton sec mini" id="volver">← Volver</button>${previo ? '<span class="chip amarillo">Borrador recuperado</span>' : ''}
+      <label class="boton sec mini" style="display:inline-flex">📷 Escanear el papel (IA)<input type="file" accept="image/*" capture="environment" id="archivoPapel" hidden></label></div>
+    <div id="escaneoInfo"></div><div id="formulario"></div>
     <div class="rapidas no-imprimir"><button class="boton verde" id="enviar">Enviar y guardar PDF</button><button class="boton sec" id="vista">Vista previa / imprimir</button><button class="boton peligro" id="descartar">Descartar borrador</button></div><div id="vistaPrevia"></div></section>`;
   const guardarBorrador = () => bdPoner('borradores', clave, { fid, auditor, auditor_id: auditor.id, tarea_id: tareaId || '', datos, guardado: new Date().toISOString() }).catch(() => {});
-  montarFormulario($('#formulario'), {
+  const form = montarFormulario($('#formulario'), {
     fid, datos, fotos,
     alFoto: async (archivo) => {
       const r = await comprimirFoto(archivo);
@@ -155,6 +191,30 @@ async function abrirFormato(fid, auditor, tareaId) {
     alCambiar: guardarBorrador,
   });
   $('#volver').addEventListener('click', () => ir(esAdmin() ? 'llenar' : 'tareas'));
+  const aplicarLeido = async (r, v) => {
+    let clave = r?.foto_id || '';
+    if (!clave) { clave = 'local:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); await bdPoner('fotos', clave, v.dato); }
+    fotos.set(clave, v.dato); datos.foto_escaneo = clave;
+    let campos = [];
+    if (r?.leido) {
+      const ap = aplicarEscaneo(fid, datos, r.leido);
+      for (const k of Object.keys(ap.datos)) datos[k] = ap.datos[k];
+      campos = ap.campos;
+    }
+    form.repintar(); guardarBorrador();
+    const otro = r?.formato && r.formato !== fid ? `<div class="aviso error">Ojo: la IA cree que esta hoja es el ${esc(NOMBRES_FORMATO[r.formato] || r.formato)}.</div>` : '';
+    $('#escaneoInfo').innerHTML = `<div class="aviso ${campos.length ? 'bien' : ''}">${otro}<div style="display:flex;gap:10px;align-items:flex-start"><img src="${v.dato}" alt="Hoja escaneada" style="width:84px;border:1px solid #ccc;border-radius:6px">
+      <div>${r ? (campos.length ? `<b>La IA (${esc(r.modelo)}) llenó ${campos.length} parte(s)</b>${r.confianza ? ` · confianza ${Math.round(r.confianza * 100)} %` : ''}: ${esc(campos.join(', '))}.` : '<b>La IA no pudo llenar nada.</b>') : '<b>Sin señal:</b> la hoja quedó adjunta; llena el formato a mano.'}
+      ${(r?.dudas || []).length ? `<br><b>Revisa:</b><ul>${r.dudas.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}<br><span class="nota">Revisa cada campo antes de enviar. La hoja escaneada va como anexo en el PDF.</span></div></div></div>`;
+  };
+  $('#archivoPapel').addEventListener('change', async (e) => {
+    const archivo = e.target.files[0]; e.target.value = '';
+    if (!archivo) return;
+    $('#escaneoInfo').innerHTML = '<p class="nota">Virtualizando la hoja y leyéndola con IA… (puede tardar un minuto)</p>';
+    try { const { r, v } = await leerPapel(archivo, fid, auditor); await aplicarLeido(r, v); }
+    catch (x) { $('#escaneoInfo').innerHTML = `<div class="aviso error">${esc(x.message)}</div>`; }
+  });
+  if (escaneado) aplicarLeido(escaneado.r, escaneado.v);
   $('#descartar').addEventListener('click', async () => { if (!confirm('¿Descartar lo que llevas en este formato?')) return; await bdQuitar('borradores', clave); ir(esAdmin() ? 'llenar' : 'tareas'); });
   $('#vista').addEventListener('click', () => {
     const h = htmlImpresion(fid, datos, { auditor, registro: { id: 'borrador' }, fotos: Object.fromEntries(fotos) });
@@ -226,7 +286,7 @@ async function procesarCola(avisar = false) {
 function resultadoEnvio(r, auditor) {
   const m = r.metricas || r.registro.metricas || {};
   return `<section class="tarjeta"><div class="aviso bien"><b>✔ Guardado.</b> El PDF quedó en la carpeta de ${esc(auditor.nombre)} (SAP ${esc(auditor.sap)}).</div>
-    <p><b>${esc(NOMBRES_FORMATO[r.registro.formato])}</b> · ${esc(r.registro.resumen)}</p>
+    <p><b>${esc(NOMBRES_FORMATO[r.registro.formato])}</b> · ${esc(r.registro.resumen)}</p>${(r.avisos || []).length ? `<p class="nota">Google: ${esc(r.avisos.join(' · '))}</p>` : ''}
     ${(m.hallazgos || []).length ? `<h3>Hallazgos</h3><ul>${m.hallazgos.slice(0, 10).map((h) => `<li>${h.critico ? '<span class="chip rojo">crítico</span> ' : ''}${esc(h.item)}: ${esc(h.texto)}</li>`).join('')}</ul>` : ''}
     <div class="rapidas"><button class="boton" id="verPdf">Ver PDF</button><button class="boton wa" id="waPdf">Compartir por WhatsApp</button><button class="boton sec" id="otro">Volver</button></div></section>`;
 }
@@ -303,7 +363,8 @@ function formAuditor(a) {
     <label>Cédula<input name="cedula" value="${esc(a.cedula)}" inputmode="numeric"></label>
     <label>Nave<select name="nave">${['', 'Secos', 'Fríos', 'Fruver'].map((n) => `<option ${n === (a.nave || '') ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>Turno<select name="turno">${['', 'Mañana', 'Tarde', 'Noche'].map((n) => `<option ${n === (a.turno || '') ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    <label>Celular (WhatsApp)<input name="telefono" value="${esc(a.telefono)}" inputmode="tel" placeholder="3001234567"></label></div>
+    <label>Celular (WhatsApp)<input name="telefono" value="${esc(a.telefono)}" inputmode="tel" placeholder="3001234567"></label>
+    <label>Correo (Gmail: recibe sus PDF y las invitaciones de Calendar)<input name="correo" type="email" value="${esc(a.correo)}" inputmode="email" placeholder="nombre@gmail.com"></label></div>
     ${a.id ? `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="activo" ${a.activo !== false ? 'checked' : ''} style="width:auto;min-height:0"> Activo (desactivar no borra nada)</label>` : ''}
     <input type="hidden" name="id" value="${esc(a.id || '')}"><button class="boton">Guardar</button></form>`;
 }
@@ -330,6 +391,8 @@ async function vistaTareasAdmin() {
       <h3>2. Formatos</h3><div class="fila">${FORMATOS.map((f) => `<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" name="fmt" value="${f.id}" style="width:auto;min-height:0"> ${esc(f.codigo)} · ${esc(f.corto)}</label>`).join('')}</div>
       <h3>3. Detalle</h3><div class="fila"><label>Título<input name="titulo" placeholder="Ej.: Semana 49 – turno mañana"></label><label>Plazo<input type="date" name="vence"></label></div>
       <label>Nota para el auditor<textarea name="nota" placeholder="Instrucciones (opcional)"></textarea></label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" name="cal" checked style="width:auto;min-height:0"> 📅 Poner el plazo en Google Calendar</label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" name="invitar" style="width:auto;min-height:0"> ✉️ Invitar al auditor por correo (si tiene correo)</label>
       <button class="boton">Crear tareas</button></form><div id="creadas"></div></section>
     <section class="tarjeta"><h2>Tareas</h2><ul class="lista">${tareas.slice(0, 200).map((t) => { const a = porId.get(t.auditor_id) || {}; return `<li><b>${esc(t.titulo)}</b> ${chipEstado(t.estado)}${t.vence ? ` <span class="chip ${t.vence < hoy() && !['completa', 'cerrada'].includes(t.estado) ? 'rojo' : ''}">Plazo ${esc(t.vence)}</span>` : ''}<br>
       <span class="nota">${esc(a.nombre || '')} · ${t.formatos.map((f) => `${t.hechos[f] ? '✔' : '○'} ${esc(NOMBRES_FORMATO[f])}`).join(' · ')}</span>
@@ -339,10 +402,10 @@ async function vistaTareasAdmin() {
   $('#fTarea').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
-    const datos = { auditores: f.getAll('aud'), formatos: f.getAll('fmt'), titulo: f.get('titulo'), vence: f.get('vence'), nota: f.get('nota') };
+    const datos = { auditores: f.getAll('aud'), formatos: f.getAll('fmt'), titulo: f.get('titulo'), vence: f.get('vence'), nota: f.get('nota'), calendario: !!f.get('cal'), invitar: !!f.get('invitar') };
     try {
       const r = await llamar('tarea_crear', datos);
-      $('#creadas').innerHTML = `<div class="aviso bien"><b>${r.creadas.length} tarea(s) creadas.</b> Envía cada una por WhatsApp:</div><ul class="lista">${r.creadas.map((c, i) => `<li>${esc(c.auditor.nombre)} <button class="boton wa mini" data-envio="${i}">Enviar por WhatsApp</button></li>`).join('')}</ul>`;
+      $('#creadas').innerHTML = `<div class="aviso bien"><b>${r.creadas.length} tarea(s) creadas.</b>${datos.vence && datos.calendario ? ` ${r.creadas.some((c) => c.tarea.evento_id) ? '📅 Plazo en Google Calendar.' : ''}${r.creadas.find((c) => c.tarea.aviso) ? ' ' + esc(r.creadas.find((c) => c.tarea.aviso).tarea.aviso) : ''}` : ''} Envía cada una por WhatsApp:</div><ul class="lista">${r.creadas.map((c, i) => `<li>${esc(c.auditor.nombre)} <button class="boton wa mini" data-envio="${i}">Enviar por WhatsApp</button></li>`).join('')}</ul>`;
       $$('[data-envio]').forEach((b) => b.addEventListener('click', () => { const c = r.creadas[Number(b.dataset.envio)]; const a = { ...c.auditor, token: auds.find((x) => x.id === c.auditor.id)?.token }; abrirFuera(enlaceWhatsApp(c.telefono, mensaje(a, c.tarea))); b.textContent = '✔ Enviado'; }));
       llamar('tareas').then((x) => { estado.cache.tareas = x.tareas; guardarCache(); }).catch(() => {});
     } catch (x) { notificar(x.message, 'error'); }
@@ -359,7 +422,7 @@ async function vistaTablero() {
     <label>Desde<input type="date" id="tDesde" value="${esc(f.desde)}"></label><label>Hasta<input type="date" id="tHasta" value="${esc(f.hasta)}"></label>
     <label>Nave<select id="tNave">${['', 'Secos', 'Fríos', 'Fruver'].map((n) => `<option ${n === f.nave ? 'selected' : ''} value="${n}">${n || 'Todas'}</option>`).join('')}</select></label>
     <label>Auditor<select id="tAud"><option value="">Todos</option>${auds.map((a) => `<option value="${a.id}" ${a.id === f.auditor ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select></label></div>
-    <div class="rapidas"><button class="boton" id="tVer">Actualizar</button><button class="boton sec" id="tExcel">Exportar Excel</button><button class="boton sec" id="tPdf">PDF del tablero</button><button class="boton sec" id="tArrego">Análisis de Arrego</button></div></section>
+    <div class="rapidas"><button class="boton" id="tVer">Actualizar</button><button class="boton sec" id="tExcel">Exportar Excel</button><button class="boton sec" id="tPdf">PDF del tablero</button><button class="boton sec" id="tArrego">Análisis de Arrego</button><button class="boton sec" id="tCorreo">✉️ Enviar por Gmail</button><button class="boton sec" id="tHoja">📊 Panel en Google Sheets</button></div></section>
     <div id="tCuerpo"></div><div id="tAnalisis"></div>`;
   const leerF = () => { estado.filtros = { desde: $('#tDesde').value, hasta: $('#tHasta').value, nave: $('#tNave').value, auditor: $('#tAud').value }; guardar('filtros', estado.filtros); return estado.filtros; };
   const ver = async () => {
@@ -390,6 +453,16 @@ async function vistaTablero() {
       estado.ultimoAnalisis = r.texto;
       $('#tAnalisis').innerHTML = `<section class="tarjeta"><h2>Análisis de Arrego</h2><div class="msg agente" style="max-width:100%">${esc(r.texto)}<div class="pasos">${r.pasos.map(esc).join(' · ')}</div></div><p class="nota">Toca «PDF del tablero» para guardarlo junto con este análisis.</p></section>`;
     } catch (x) { $('#tAnalisis').innerHTML = `<div class="aviso error">${esc(x.message)}</div>`; }
+  });
+  $('#tCorreo').addEventListener('click', async () => {
+    const para = prompt('¿A qué correo lo envío? (separa varios con coma)', leer('correoTablero', '') || '');
+    if (!para) return;
+    try { notificar('Enviando el tablero por Gmail…'); const r = await llamar('tablero_correo', { ...leerF(), para, analisis: estado.ultimoAnalisis || '' }, { tiempo: 120000 }); guardar('correoTablero', para); notificar('Tablero enviado a ' + r.para, 'bien'); }
+    catch (x) { notificar(x.message, 'error'); }
+  });
+  $('#tHoja').addEventListener('click', async () => {
+    try { notificar('Armando el panel con gráficos en Google Sheets…'); const r = await llamar('tablero_hoja', leerF(), { tiempo: 120000 }); notificar('Panel listo (se puede conectar a Looker Studio)', 'bien'); abrirFuera(r.url); }
+    catch (x) { notificar(x.message, 'error'); }
   });
   if (estado.cache.tablero) pintarTablero(estado.cache.tablero);
   ver();
@@ -430,7 +503,12 @@ function vistaArrego() {
     estado.chat.splice(estado.chat.indexOf(pensando), 1, resp);
     estado.chat = estado.chat.slice(-30); guardar('chat', estado.chat); pintarChat();
   };
-  const pintarChat = () => { $('#chat').innerHTML = estado.chat.map(msgHtml).join(''); $('#chat').lastElementChild?.scrollIntoView({ block: 'nearest' }); $$('[data-copiar-msg]').forEach((b) => b.addEventListener('click', async () => { await copiar(estado.chat[Number(b.dataset.copiarMsg)].texto); notificar('Copiado', 'bien'); })); };
+  const pintarChat = () => { $('#chat').innerHTML = estado.chat.map(msgHtml).join(''); $('#chat').lastElementChild?.scrollIntoView({ block: 'nearest' }); $$('[data-copiar-msg]').forEach((b) => b.addEventListener('click', async () => { await copiar(estado.chat[Number(b.dataset.copiarMsg)].texto); notificar('Copiado', 'bien'); }));
+    $$('[data-doc-msg]').forEach((b) => b.addEventListener('click', async () => {
+      const i = Number(b.dataset.docMsg), m = estado.chat[i], pedido = [...estado.chat.slice(0, i)].reverse().find((x) => x.de === 'yo');
+      try { b.disabled = true; const r = await llamar('informe_doc', { titulo: `Arrego – ${(pedido?.texto || 'informe').slice(0, 70)} – ${hoy()}`, texto: m.texto }, { tiempo: 90000 }); notificar('Guardado en Google Docs (Drive › Informes)', 'bien'); abrirFuera(r.url); }
+      catch (x) { notificar(x.message, 'error'); } finally { b.disabled = false; }
+    })); };
   $('#fChat').addEventListener('submit', (e) => { e.preventDefault(); const t = $('#pregunta').value; $('#pregunta').value = ''; enviar(t); });
   $('#limpiarChat').addEventListener('click', () => { estado.chat = []; guardar('chat', []); pintarChat(); });
   $$('[data-q]').forEach((b) => b.addEventListener('click', () => enviar(b.dataset.q)));
@@ -443,7 +521,7 @@ function vistaArrego() {
   pintarChat();
 }
 function msgHtml(m, i) {
-  return `<div class="msg ${m.de}">${esc(m.texto)}${m.pasos?.length ? `<div class="pasos">${m.pasos.map(esc).join(' · ')}</div>` : ''}${m.fuentes?.length ? `<div class="pasos">Fuentes: ${m.fuentes.slice(0, 3).map(esc).join('; ')}</div>` : ''}${m.de === 'agente' && m.texto.length > 80 ? `<div><button class="boton sec mini" data-copiar-msg="${i}">Copiar</button></div>` : ''}</div>`;
+  return `<div class="msg ${m.de}">${esc(m.texto)}${m.pasos?.length ? `<div class="pasos">${m.pasos.map(esc).join(' · ')}</div>` : ''}${m.fuentes?.length ? `<div class="pasos">Fuentes: ${m.fuentes.slice(0, 3).map(esc).join('; ')}</div>` : ''}${m.de === 'agente' && m.texto.length > 80 ? `<div><button class="boton sec mini" data-copiar-msg="${i}">Copiar</button>${esAdmin() ? `<button class="boton sec mini" data-doc-msg="${i}">📄 Guardar en Google Docs</button>` : ''}</div>` : ''}</div>`;
 }
 
 // ---------------------------------------------------------------- AJUSTES
@@ -453,6 +531,7 @@ async function vistaAjustes() {
     <label>Nube (Apps Script)<input id="aNube" value="${esc(sesion.nube)}"></label><button class="boton sec" id="aGuardarNube">Guardar dirección</button>
     ${admin ? `<label>Página pública para los enlaces de WhatsApp<input id="aPagina" value="${esc(paginaPublica())}"></label><button class="boton sec" id="aGuardarPagina">Guardar página</button>
       <h3>Biblioteca de Arrego</h3><p class="nota" id="bibEstado">Revisando…</p><button class="boton" id="bibSubir">Subir biblioteca a Drive</button>
+      <h3>Herramientas de Google</h3><div id="gAjustes"><p class="nota">Revisando…</p></div>
       <h3>Inteligencia artificial</h3><p class="nota" id="iaEstado">—</p><p class="nota">Las llaves de Gemini (GEMINI_KEY) y Groq (GROQ_KEY) se pegan en la nube: Apps Script › Configuración del proyecto › Propiedades del script.</p>` : ''}
     <h3>App</h3><p class="nota">Versión ${VERSION_APP}${window.AuditoriasAndroid ? ' · Android' : ''}</p><button class="boton sec" id="aAct">Buscar actualización</button>
     <h3>Sesión</h3><p class="nota">${admin ? 'Administrador' : `Auditor: ${esc(sesion.yo?.auditor?.nombre || '')}`}</p><button class="boton peligro" id="aSalir">Cerrar sesión</button></section>`;
@@ -463,6 +542,30 @@ async function vistaAjustes() {
   $('#aGuardarPagina').addEventListener('click', async () => { try { const r = await llamar('config', { pagina: $('#aPagina').value.trim() }); guardar('pagina', r.pagina); notificar('Página guardada', 'bien'); } catch (x) { notificar(x.message, 'error'); } });
   $('#bibSubir').addEventListener('click', subirBiblioteca);
   revisarBiblioteca();
+  pintarGoogle();
+}
+
+async function pintarGoogle(g) {
+  const el = $('#gAjustes'); if (!el) return;
+  try { if (!g) g = (await llamar('config')).google; } catch (x) { el.innerHTML = `<p class="nota">${esc(x.sinSenal ? 'Sin internet.' : x.message)}</p>`; return; }
+  const sw = (k, t) => `<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-g="${k}" ${g[k] ? 'checked' : ''} style="width:auto;min-height:0"> ${t}</label>`;
+  el.innerHTML = `<label>Correo del administrador (Gmail)<input id="gCorreo" type="email" value="${esc(g.correo)}"></label>
+    ${sw('aviso_auditor', '✉️ Gmail: mandar a cada auditor el PDF de su formato')}
+    ${sw('aviso_critico', '⚠️ Gmail: avisarme cuando haya un hallazgo crítico')}
+    ${sw('calendario', '📅 Google Calendar: plazos de las tareas en el calendario «Auditorías de despacho»')}
+    ${sw('automaticos', '⏰ Automáticos: cada día a las 6 a. m. las tareas vencidas, y cada lunes el resumen de la semana')}
+    <p class="nota">Correos que quedan hoy: ${g.correos_restantes ?? '—'} (Gmail gratis permite unos 100 al día).</p>
+    <div class="rapidas"><button class="boton sec" id="gGuardar">Guardar</button><button class="boton sec" id="gPlantillas">🖨 Plantillas para imprimir (Drive)</button></div><div id="gPl"></div>`;
+  $('#gGuardar').addEventListener('click', async () => {
+    const datos = { correo: $('#gCorreo').value.trim() }; $$('[data-g]').forEach((c) => { datos[c.dataset.g] = c.checked; });
+    try { const r = await llamar('google', datos, { tiempo: 60000 }); notificar('Herramientas de Google guardadas', 'bien'); pintarGoogle(r); } catch (x) { notificar(x.message, 'error'); }
+  });
+  $('#gPlantillas').addEventListener('click', async () => {
+    try { notificar('Preparando las plantillas en Drive…'); const r = await llamar('plantillas', {}, { tiempo: 120000 });
+      $('#gPl').innerHTML = `<ul class="lista">${r.plantillas.map((p) => `<li>${esc(p.nombre)} <button class="boton sec mini" data-abrir="${esc(p.url)}">Abrir</button></li>`).join('')}</ul><p class="nota">Imprímelas, llénalas a mano y luego usa «📷 Escanear formato en papel».</p>`;
+      $$('[data-abrir]').forEach((b) => b.addEventListener('click', () => abrirFuera(b.dataset.abrir)));
+    } catch (x) { notificar(x.message, 'error'); }
+  });
 }
 
 async function docsLocales() {

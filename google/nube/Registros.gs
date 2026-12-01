@@ -45,10 +45,11 @@ function registroGuardar(q, b) {
   var pdf = carpeta.createFile(HtmlService.createHtmlOutput(html).getBlob().getAs('application/pdf').setName(nombre));
   var datosArchivo = carpeta.createFile(Utilities.newBlob(JSON.stringify({ formato: fid, datos: d, metricas: m, auditor: publico(a), id: id }), 'application/json', nombre.replace(/\.pdf$/, '.json')));
   var fila = { id: id, tarea_id: texto(b.tarea_id, 20), auditor_id: a.id, formato: fid, fecha: fecha, resumen: m.resumen, metricas: JSON.stringify(recortar(m)),
-    datos_id: datosArchivo.getId(), pdf_id: pdf.getId(), pdf_url: 'https://drive.google.com/file/d/' + pdf.getId() + '/view', fotos: JSON.stringify(fotosIds), creado: reg.creado, por: q.admin ? 'admin' : 'auditor', cliente_id: cid };
+    datos_id: datosArchivo.getId(), pdf_id: pdf.getId(), pdf_url: 'https://drive.google.com/file/d/' + pdf.getId() + '/view', fotos: JSON.stringify(fotosIds), creado: reg.creado, por: q.admin ? 'admin' : 'auditor', cliente_id: cid, escaneo_id: /^[\w-]{20,}$/.test(String(d.foto_escaneo || '')) ? d.foto_escaneo : '' };
   t.agregar(fila);
   if (fila.tarea_id) marcarTarea(fila.tarea_id, a.id, fid, id);
-  return { registro: limpiarRegistro(fila), metricas: m };
+  var avisos = avisosRegistro(a, fila, m, pdf);
+  return { registro: limpiarRegistro(fila), metricas: m, avisos: avisos };
 }
 
 function recogerFotos(d) {
@@ -74,6 +75,7 @@ function marcarTarea(tid, aid, fid, rid) {
   x.estado = fs.every(function (f) { return hechos[f]; }) ? 'completa' : 'en curso';
   x.actualizado = new Date().toISOString();
   t.actualizar(x);
+  if (x.estado === 'completa') eventoMarcar(x, 'completa');
 }
 
 function limpiarRegistro(r) {

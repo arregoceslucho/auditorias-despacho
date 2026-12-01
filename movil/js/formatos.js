@@ -210,6 +210,16 @@ export function datosIniciales(fid, auditor = {}, hoy = new Date()) {
   for (const fi of f.firmas || []) d[fi.id] = '';
   return d;
 }
+// Formato vacío para imprimir y llenar a mano (sin fecha de hoy, con los 5 pallets y 15 líneas)
+export function datosEnBlanco(fid) {
+  const f = formato(fid), d = datosIniciales(fid, {});
+  for (const c of f.encabezado) d[c.id] = '';
+  for (const s of f.secciones) {
+    if (s.tipo === 'pallets') d.pallets = Array.from({ length: s.max }, (_, i) => ({ ...palletVacio(i + 1), id: `Pallet ${i + 1}: ____________` }));
+    if (s.tipo === 'campos') for (const c of s.campos) d[c.id] = '';
+  }
+  return d;
+}
 export const palletVacio = (n) => ({ id: 'Pallet ' + n, items: ITEMS_PALLET.map((it) => ({ n: it.n, valor: '', obs: '', foto: '' })) });
 export const lineaVacia = () => ({ sku: '', descripcion: '', contado: '', sistema: '', trocado: false, obs: '' });
 
@@ -364,7 +374,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const marca = (v) => (v === 'si' ? '✔' : v === 'no' ? '✘' : v === 'na' ? 'N/A' : '');
 function img(src, alto) { return src && /^data:image\//.test(src) ? `<img src="${src}" style="max-height:${alto}px;max-width:100%">` : ''; }
 
-export function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {} } = {}) {
+export function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {}, enBlanco = false } = {}) {
   const f = formato(fid);
   const m = calcular(fid, d);
   const foto = (id) => (id ? fotos[id] || (String(id).startsWith('data:') ? id : '') : '');
@@ -383,14 +393,16 @@ export function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {} 
       partes.push(f.instrucciones ? `<p><i>Instrucciones: ${esc(f.instrucciones)}</i></p>` : '');
       for (const p of d.pallets || []) {
         partes.push(`<table class="t"><tr><th colspan="4">${esc(p.id)}</th></tr><tr><th>N°</th><th>Aspecto a Verificar en el Pallet Liberado</th><th>Cumple</th><th>Observaciones / Hallazgo</th></tr>
-          ${p.items.map((it) => { const def = ITEMS_PALLET.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${marca(it.valor)}</td><td>${esc(it.obs)}${img(foto(it.foto), 120)}</td></tr>`; }).join('')}</table>`);
+          ${p.items.map((it) => { const def = ITEMS_PALLET.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${enBlanco ? '☐ Sí ☐ No' : marca(it.valor)}</td><td>${esc(it.obs)}${img(foto(it.foto), 120)}</td></tr>`; }).join('')}</table>`);
       }
-      partes.push(`<table class="t"><tr><td><b>Total Pallets Revisados:</b> ${m.revisados}</td><td><b>Pallets Aprobados sin Hallazgos:</b> ${m.aprobados}</td></tr>
+      partes.push(enBlanco ? `<table class="t"><tr><td><b>Total Pallets Revisados:</b> ____</td><td><b>Pallets Aprobados sin Hallazgos:</b> ____</td></tr>
+        <tr><td><b>% Conformidad de Inspección:</b> ____ %</td><td><b>¿Requiere Reproceso Inmediato?:</b> [ ] Sí [ ] No</td></tr></table>`
+        : `<table class="t"><tr><td><b>Total Pallets Revisados:</b> ${m.revisados}</td><td><b>Pallets Aprobados sin Hallazgos:</b> ${m.aprobados}</td></tr>
         <tr><td><b>% Conformidad de Inspección:</b> ${m.conformidad ?? '—'}%</td><td><b>¿Requiere Reproceso Inmediato?:</b> ${m.reproceso === 'Sí' ? '[X] Sí [ ] No' : '[ ] Sí [X] No'}</td></tr></table>`);
     }
     if (s.tipo === 'checklist') {
       partes.push(`<table class="t"><tr><th colspan="4">${esc(s.titulo)}</th></tr><tr><th>N°</th><th>Aspecto</th><th>Cumple</th><th>Observaciones</th></tr>
-        ${(d[s.id] || []).map((it) => { const def = s.items.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${marca(it.valor)}</td><td>${esc(it.obs)}</td></tr>`; }).join('')}</table>`);
+        ${(d[s.id] || []).map((it) => { const def = s.items.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${enBlanco ? '☐ Sí ☐ No ☐ N/A' : marca(it.valor)}</td><td>${esc(it.obs)}</td></tr>`; }).join('')}</table>`);
     }
     if (s.tipo === 'campos') {
       partes.push(`<table class="t"><tr><th colspan="2">${esc(s.titulo)}</th></tr>${s.campos.map((c) => c.tipo === 'foto'
@@ -400,14 +412,15 @@ export function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {} 
     if (s.tipo === 'lineas') {
       partes.push(f.instrucciones ? `<p><i>${esc(f.instrucciones)}</i></p>` : '');
       partes.push(`<table class="t"><tr><th>Código</th><th>Descripción</th><th>Contado</th><th>Sistema</th><th>Diferencia</th><th>Trocado</th><th>Obs.</th></tr>
-        ${(d.lineas || []).filter((l) => l.sku || l.contado !== '').map((l) => { const dif = numero(l.contado) !== null && numero(l.sistema) !== null ? numero(l.contado) - numero(l.sistema) : ''; return `<tr><td>${esc(l.sku)}</td><td>${esc(l.descripcion)}</td><td class="c">${esc(l.contado)}</td><td class="c">${esc(l.sistema)}</td><td class="c ${dif ? 'mal' : ''}">${dif === '' ? '' : dif > 0 ? '+' + dif : dif}</td><td class="c">${l.trocado ? '✘' : ''}</td><td>${esc(l.obs)}</td></tr>`; }).join('')}
+        ${(enBlanco ? Array.from({ length: 15 }, lineaVacia) : (d.lineas || []).filter((l) => l.sku || l.contado !== '')).map((l) => { const dif = numero(l.contado) !== null && numero(l.sistema) !== null ? numero(l.contado) - numero(l.sistema) : ''; return `<tr><td>${esc(l.sku)}</td><td>${esc(l.descripcion)}</td><td class="c">${esc(l.contado)}</td><td class="c">${esc(l.sistema)}</td><td class="c ${dif ? 'mal' : ''}">${dif === '' ? '' : dif > 0 ? '+' + dif : dif}</td><td class="c">${l.trocado ? '✘' : ''}</td><td>${esc(l.obs)}</td></tr>`; }).join('')}
         <tr><td colspan="7"><b>Exactitud por línea:</b> ${m.exactitud ?? '—'}% · Faltantes ${m.faltantes} · Sobrantes ${m.sobrantes} · Trocados ${m.trocados}</td></tr></table>`);
     }
-    if (s.tipo === 'liberacion') partes.push(`<p><b>¿Pallet liberado?</b> ${esc(d.liberado)}</p>`);
+    if (s.tipo === 'liberacion') partes.push(`<p><b>¿Pallet liberado?</b> ${enBlanco ? '[ ] Sí [ ] No, reproceso' : esc(d.liberado)}</p>`);
     if (s.tipo === 'reproceso') { /* va en la tabla de totales */ }
     if (s.tipo === 'area') partes.push(`<div class="caja"><b>${esc(s.etiqueta)}:</b><br>${esc(d[s.id]).replace(/\n/g, '<br>') || '&nbsp;'}</div>`);
   }
-  if (fid === 'f3') partes.push(`<p><b>Resultado:</b> ${esc(m.resumen)}</p>`);
+  if (fid === 'f3' && !enBlanco) partes.push(`<p><b>Resultado:</b> ${esc(m.resumen)}</p>`);
+  if (d.foto_escaneo && foto(d.foto_escaneo)) partes.push(`<div class="caja"><b>Anexo: formato en papel escaneado</b> (leído con IA y revisado por quien lo envió)<br>${img(foto(d.foto_escaneo), 520)}</div>`);
   const firmas = (f.firmas || []).map((fi) => `<td class="firma">${img(d[fi.id], 70) || '<div style="height:60px"></div>'}<div class="linea">${esc(fi.etiqueta)}</div><small>${esc(fi.pie)}</small></td>`).join('');
   const fecha = registro.creado ? new Date(new Date(registro.creado).getTime() - 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : '';
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(f.codigo)} · ${esc(auditor.nombre || d.auditor || '')}</title>
@@ -425,7 +438,7 @@ td.firma{border:none;text-align:center;width:50%;padding-top:16px}.linea{border-
 <table class="enc">${filasEnc.join('')}</table>
 ${partes.join('\n')}
 <table><tr>${firmas}</tr></table>
-<div class="pie">${esc(auditor.nombre || d.auditor || '')} · SAP ${esc(auditor.sap || d.sap || '')} · Registro ${esc(registro.id || 'borrador')}${fecha ? ' · ' + esc(fecha) : ''} · ${esc(m.resumen)}</div>
+<div class="pie">${esc(auditor.nombre || d.auditor || '')} · SAP ${esc(auditor.sap || d.sap || '')} · Registro ${esc(registro.id || 'borrador')}${fecha ? ' · ' + esc(fecha) : ''}${enBlanco ? ' · Para llenar a mano y escanear con la app' : ' · ' + esc(m.resumen)}</div>
 </body></html>`;
 }
 
@@ -435,4 +448,92 @@ export function nombreArchivo(fid, d, auditor = {}) {
   const limpio = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, ' ');
   const fecha = d.fecha || d.periodo || new Date().toISOString().slice(0, 10);
   return `${f.codigo} - ${limpio(f.corto)} - ${limpio(fecha)} - ${limpio(auditor.nombre || d.auditor)} - SAP ${limpio(auditor.sap || d.sap)}.pdf`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// ESCÁNER: la IA lee la foto de un formato en papel y la app lo pasa al formulario digital.
+// esquemaEscaneo(fid) describe a la IA qué JSON devolver; aplicarEscaneo() valida lo leído y lo copia
+// encima de los datos (nunca toca nombre, SAP ni firmas: eso lo pone la app).
+const camposLegibles = (lista) => lista.filter((c) => c.tipo !== 'auto' && c.tipo !== 'foto' && !c.de);
+export function esquemaEscaneo(fid) {
+  const lista = fid ? [formato(fid)].filter(Boolean) : FORMATOS;
+  const desc = (c) => `"${c.id}": ${c.tipo === 'numero' ? 'número' : c.tipo === 'fecha' ? '"AAAA-MM-DD"' : c.tipo === 'hora' ? '"HH:MM"' : c.tipo === 'mes' ? '"AAAA-MM"' : c.tipo === 'opciones' ? c.opciones.map((o) => JSON.stringify(o)).join(' | ') : 'texto'} (${c.etiqueta})`;
+  return lista.map((f) => {
+    const l = [`FORMATO "${f.id}" = ${f.codigo}: ${f.titulo} (${f.subtitulo})`, 'Campos del encabezado:'];
+    camposLegibles(f.encabezado).forEach((c) => l.push('  ' + desc(c)));
+    for (const s of f.secciones) {
+      if (s.tipo === 'kpis') l.push('"kpis": lista de 5 objetos {"id", "resultado": número leído, "puntaje": 1 a 5 si está marcado} con id ' + KPIS.map((k) => `"${k.id}" = ${k.nombre}`).join('; '));
+      if (s.tipo === 'pallets') l.push(`"pallets": lista de ${s.min} a ${s.max} objetos {"id": identificación del pallet, "items": [{"n": 1 a 8, "valor": "si" | "no", "obs": texto del hallazgo}]}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
+      if (s.tipo === 'reproceso') l.push('"reproceso": "Sí" | "No"');
+      if (s.tipo === 'checklist') l.push(`"${s.id}": lista de {"n", "valor": "si" | "no" | "na", "obs"}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
+      if (s.tipo === 'campos') camposLegibles(s.campos).forEach((c) => l.push('  ' + desc(c)));
+      if (s.tipo === 'lineas') l.push('"lineas": lista de {"sku", "descripcion", "contado": número, "sistema": número, "trocado": true | false, "obs"}');
+      if (s.tipo === 'liberacion') l.push('"liberado": "Sí" | "No, reproceso"');
+      if (s.tipo === 'area') l.push(`"${s.id}": texto (${s.etiqueta})`);
+    }
+    return l.join('\n');
+  }).join('\n\n');
+}
+
+const sinoDe = (v, conNA) => { const t = String(v ?? '').trim().toLowerCase(); if (/^(si|sí|s|x|✔|✓|cumple|true|1|ok)$/.test(t)) return 'si'; if (/^(no|n|✘|✗|no cumple|false|0)$/.test(t)) return 'no'; if (conNA && /^(na|n\/a|no aplica)$/.test(t)) return 'na'; return ''; };
+const textoLeido = (v, max = 400) => (v === null || v === undefined ? '' : String(v).replace(/\s+/g, ' ').trim().slice(0, max));
+const numeroLeido = (v) => { if (v === null || v === undefined || v === '') return ''; const n = Number(String(v).replace(/[^\d.,-]/g, '').replace(',', '.')); return isNaN(n) ? '' : n; };
+function valorCampo(c, v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (c.tipo === 'numero') { const n = numeroLeido(v); return n === '' ? '' : String(n); }
+  if (c.tipo === 'fecha') { const m = String(v).match(/(\d{4})-(\d{1,2})-(\d{1,2})/) || String(v).match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/); if (!m) return ''; const [a, me, di] = m[1].length === 4 ? [m[1], m[2], m[3]] : [m[3], m[2], m[1]]; return `${a}-${me.padStart(2, '0')}-${di.padStart(2, '0')}`; }
+  if (c.tipo === 'mes') { const m = String(v).match(/(\d{4})[-/.](\d{1,2})/); return m ? `${m[1]}-${m[2].padStart(2, '0')}` : ''; }
+  if (c.tipo === 'hora') { const m = String(v).match(/(\d{1,2}):(\d{2})/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; }
+  if (c.tipo === 'opciones') { const sin = (z) => String(z).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase(); const t = sin(v); return c.opciones.find((o) => sin(o) === t) || (t.length >= 2 ? c.opciones.find((o) => sin(o).startsWith(t.slice(0, 4))) : '') || ''; }
+  const s = textoLeido(v, c.tipo === 'area' ? 1500 : 200);
+  return c.mayusculas ? s.toUpperCase() : s;
+}
+
+// Devuelve { datos, cambios, campos: [nombres de lo que se llenó] }. "leido" es el JSON de la IA (o lo que sea: se valida todo).
+export function aplicarEscaneo(fid, datos, leido) {
+  const f = formato(fid);
+  if (!f) throw new Error('Formato desconocido: ' + fid);
+  const d = JSON.parse(JSON.stringify(datos)), x = leido && typeof leido === 'object' ? leido : {};
+  const llenos = [];
+  const poner = (c) => { const v = valorCampo(c, x[c.id]); if (v !== '') { d[c.id] = v; llenos.push(c.etiqueta); } };
+  camposLegibles(f.encabezado).forEach(poner);
+  for (const s of f.secciones) {
+    if (s.tipo === 'campos') camposLegibles(s.campos).forEach(poner);
+    if (s.tipo === 'kpis' && Array.isArray(x.kpis)) {
+      x.kpis.forEach((k, i) => {
+        const j = KPIS.findIndex((y) => y.id === k?.id); const pos = j >= 0 ? j : i;
+        if (!d.kpis[pos]) return;
+        const r = numeroLeido(k?.resultado); if (r !== '') { d.kpis[pos].resultado = String(r); llenos.push(KPIS[pos].nombre); }
+        const p = Number(k?.puntaje); if (p >= 1 && p <= 5 && Number.isInteger(p)) d.kpis[pos].puntaje = p;
+      });
+    }
+    if (s.tipo === 'pallets' && Array.isArray(x.pallets) && x.pallets.length) {
+      const leidos = x.pallets.slice(0, s.max);
+      while (d.pallets.length < Math.max(s.min, leidos.length)) d.pallets.push(palletVacio(d.pallets.length + 1));
+      leidos.forEach((p, i) => {
+        const dest = d.pallets[i];
+        if (p?.id) dest.id = textoLeido(p.id, 60);
+        (Array.isArray(p?.items) ? p.items : []).forEach((it, k) => {
+          const n = Number(it?.n) || k + 1, t = dest.items.find((y) => y.n === n); if (!t) return;
+          const v = sinoDe(it?.valor); if (v) t.valor = v;
+          const o = textoLeido(it?.obs); if (o) t.obs = o;
+        });
+      });
+      llenos.push(`${leidos.length} pallet(s)`);
+    }
+    if (s.tipo === 'reproceso') { const v = sinoDe(x.reproceso); if (v) d.reproceso = v === 'si' ? 'Sí' : 'No'; }
+    if (s.tipo === 'checklist' && Array.isArray(x[s.id])) {
+      let n2 = 0;
+      x[s.id].forEach((it, k) => { const n = Number(it?.n) || k + 1, t = d[s.id].find((y) => y.n === n); if (!t) return; const v = sinoDe(it?.valor, true); if (v) { t.valor = v; n2++; } const o = textoLeido(it?.obs); if (o) t.obs = o; });
+      if (n2) llenos.push(`${s.titulo} (${n2} ítems)`);
+    }
+    if (s.tipo === 'lineas' && Array.isArray(x.lineas)) {
+      const ls = x.lineas.slice(0, s.max || 40).map((l) => ({ sku: textoLeido(l?.sku, 30), descripcion: textoLeido(l?.descripcion, 120), contado: String(numeroLeido(l?.contado)), sistema: String(numeroLeido(l?.sistema)), trocado: l?.trocado === true || sinoDe(l?.trocado) === 'si', obs: textoLeido(l?.obs, 200) }))
+        .filter((l) => l.sku || l.contado !== '');
+      if (ls.length) { d.lineas = ls; llenos.push(`${ls.length} línea(s)`); }
+    }
+    if (s.tipo === 'liberacion') { const v = String(x.liberado ?? '').toLowerCase(); if (/^s[ií]/.test(v)) d.liberado = 'Sí'; else if (/^no/.test(v)) d.liberado = 'No, reproceso'; }
+    if (s.tipo === 'area') { const v = textoLeido(x[s.id], 1500); if (v) { d[s.id] = v; llenos.push(s.etiqueta); } }
+  }
+  return { datos: d, cambios: llenos.length, campos: llenos };
 }

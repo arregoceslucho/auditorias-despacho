@@ -215,6 +215,16 @@ function datosIniciales(fid, auditor = {}, hoy = new Date()) {
   for (const fi of f.firmas || []) d[fi.id] = '';
   return d;
 }
+// Formato vacío para imprimir y llenar a mano (sin fecha de hoy, con los 5 pallets y 15 líneas)
+function datosEnBlanco(fid) {
+  const f = formato(fid), d = datosIniciales(fid, {});
+  for (const c of f.encabezado) d[c.id] = '';
+  for (const s of f.secciones) {
+    if (s.tipo === 'pallets') d.pallets = Array.from({ length: s.max }, (_, i) => ({ ...palletVacio(i + 1), id: `Pallet ${i + 1}: ____________` }));
+    if (s.tipo === 'campos') for (const c of s.campos) d[c.id] = '';
+  }
+  return d;
+}
 const palletVacio = (n) => ({ id: 'Pallet ' + n, items: ITEMS_PALLET.map((it) => ({ n: it.n, valor: '', obs: '', foto: '' })) });
 const lineaVacia = () => ({ sku: '', descripcion: '', contado: '', sistema: '', trocado: false, obs: '' });
 
@@ -369,7 +379,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const marca = (v) => (v === 'si' ? '✔' : v === 'no' ? '✘' : v === 'na' ? 'N/A' : '');
 function img(src, alto) { return src && /^data:image\//.test(src) ? `<img src="${src}" style="max-height:${alto}px;max-width:100%">` : ''; }
 
-function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {} } = {}) {
+function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {}, enBlanco = false } = {}) {
   const f = formato(fid);
   const m = calcular(fid, d);
   const foto = (id) => (id ? fotos[id] || (String(id).startsWith('data:') ? id : '') : '');
@@ -388,14 +398,16 @@ function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {} } = {})
       partes.push(f.instrucciones ? `<p><i>Instrucciones: ${esc(f.instrucciones)}</i></p>` : '');
       for (const p of d.pallets || []) {
         partes.push(`<table class="t"><tr><th colspan="4">${esc(p.id)}</th></tr><tr><th>N°</th><th>Aspecto a Verificar en el Pallet Liberado</th><th>Cumple</th><th>Observaciones / Hallazgo</th></tr>
-          ${p.items.map((it) => { const def = ITEMS_PALLET.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${marca(it.valor)}</td><td>${esc(it.obs)}${img(foto(it.foto), 120)}</td></tr>`; }).join('')}</table>`);
+          ${p.items.map((it) => { const def = ITEMS_PALLET.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${enBlanco ? '☐ Sí ☐ No' : marca(it.valor)}</td><td>${esc(it.obs)}${img(foto(it.foto), 120)}</td></tr>`; }).join('')}</table>`);
       }
-      partes.push(`<table class="t"><tr><td><b>Total Pallets Revisados:</b> ${m.revisados}</td><td><b>Pallets Aprobados sin Hallazgos:</b> ${m.aprobados}</td></tr>
+      partes.push(enBlanco ? `<table class="t"><tr><td><b>Total Pallets Revisados:</b> ____</td><td><b>Pallets Aprobados sin Hallazgos:</b> ____</td></tr>
+        <tr><td><b>% Conformidad de Inspección:</b> ____ %</td><td><b>¿Requiere Reproceso Inmediato?:</b> [ ] Sí [ ] No</td></tr></table>`
+        : `<table class="t"><tr><td><b>Total Pallets Revisados:</b> ${m.revisados}</td><td><b>Pallets Aprobados sin Hallazgos:</b> ${m.aprobados}</td></tr>
         <tr><td><b>% Conformidad de Inspección:</b> ${m.conformidad ?? '—'}%</td><td><b>¿Requiere Reproceso Inmediato?:</b> ${m.reproceso === 'Sí' ? '[X] Sí [ ] No' : '[ ] Sí [X] No'}</td></tr></table>`);
     }
     if (s.tipo === 'checklist') {
       partes.push(`<table class="t"><tr><th colspan="4">${esc(s.titulo)}</th></tr><tr><th>N°</th><th>Aspecto</th><th>Cumple</th><th>Observaciones</th></tr>
-        ${(d[s.id] || []).map((it) => { const def = s.items.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${marca(it.valor)}</td><td>${esc(it.obs)}</td></tr>`; }).join('')}</table>`);
+        ${(d[s.id] || []).map((it) => { const def = s.items.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${enBlanco ? '☐ Sí ☐ No ☐ N/A' : marca(it.valor)}</td><td>${esc(it.obs)}</td></tr>`; }).join('')}</table>`);
     }
     if (s.tipo === 'campos') {
       partes.push(`<table class="t"><tr><th colspan="2">${esc(s.titulo)}</th></tr>${s.campos.map((c) => c.tipo === 'foto'
@@ -405,14 +417,15 @@ function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {} } = {})
     if (s.tipo === 'lineas') {
       partes.push(f.instrucciones ? `<p><i>${esc(f.instrucciones)}</i></p>` : '');
       partes.push(`<table class="t"><tr><th>Código</th><th>Descripción</th><th>Contado</th><th>Sistema</th><th>Diferencia</th><th>Trocado</th><th>Obs.</th></tr>
-        ${(d.lineas || []).filter((l) => l.sku || l.contado !== '').map((l) => { const dif = numero(l.contado) !== null && numero(l.sistema) !== null ? numero(l.contado) - numero(l.sistema) : ''; return `<tr><td>${esc(l.sku)}</td><td>${esc(l.descripcion)}</td><td class="c">${esc(l.contado)}</td><td class="c">${esc(l.sistema)}</td><td class="c ${dif ? 'mal' : ''}">${dif === '' ? '' : dif > 0 ? '+' + dif : dif}</td><td class="c">${l.trocado ? '✘' : ''}</td><td>${esc(l.obs)}</td></tr>`; }).join('')}
+        ${(enBlanco ? Array.from({ length: 15 }, lineaVacia) : (d.lineas || []).filter((l) => l.sku || l.contado !== '')).map((l) => { const dif = numero(l.contado) !== null && numero(l.sistema) !== null ? numero(l.contado) - numero(l.sistema) : ''; return `<tr><td>${esc(l.sku)}</td><td>${esc(l.descripcion)}</td><td class="c">${esc(l.contado)}</td><td class="c">${esc(l.sistema)}</td><td class="c ${dif ? 'mal' : ''}">${dif === '' ? '' : dif > 0 ? '+' + dif : dif}</td><td class="c">${l.trocado ? '✘' : ''}</td><td>${esc(l.obs)}</td></tr>`; }).join('')}
         <tr><td colspan="7"><b>Exactitud por línea:</b> ${m.exactitud ?? '—'}% · Faltantes ${m.faltantes} · Sobrantes ${m.sobrantes} · Trocados ${m.trocados}</td></tr></table>`);
     }
-    if (s.tipo === 'liberacion') partes.push(`<p><b>¿Pallet liberado?</b> ${esc(d.liberado)}</p>`);
+    if (s.tipo === 'liberacion') partes.push(`<p><b>¿Pallet liberado?</b> ${enBlanco ? '[ ] Sí [ ] No, reproceso' : esc(d.liberado)}</p>`);
     if (s.tipo === 'reproceso') { /* va en la tabla de totales */ }
     if (s.tipo === 'area') partes.push(`<div class="caja"><b>${esc(s.etiqueta)}:</b><br>${esc(d[s.id]).replace(/\n/g, '<br>') || '&nbsp;'}</div>`);
   }
-  if (fid === 'f3') partes.push(`<p><b>Resultado:</b> ${esc(m.resumen)}</p>`);
+  if (fid === 'f3' && !enBlanco) partes.push(`<p><b>Resultado:</b> ${esc(m.resumen)}</p>`);
+  if (d.foto_escaneo && foto(d.foto_escaneo)) partes.push(`<div class="caja"><b>Anexo: formato en papel escaneado</b> (leído con IA y revisado por quien lo envió)<br>${img(foto(d.foto_escaneo), 520)}</div>`);
   const firmas = (f.firmas || []).map((fi) => `<td class="firma">${img(d[fi.id], 70) || '<div style="height:60px"></div>'}<div class="linea">${esc(fi.etiqueta)}</div><small>${esc(fi.pie)}</small></td>`).join('');
   const fecha = registro.creado ? new Date(new Date(registro.creado).getTime() - 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : '';
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(f.codigo)} · ${esc(auditor.nombre || d.auditor || '')}</title>
@@ -430,7 +443,7 @@ td.firma{border:none;text-align:center;width:50%;padding-top:16px}.linea{border-
 <table class="enc">${filasEnc.join('')}</table>
 ${partes.join('\n')}
 <table><tr>${firmas}</tr></table>
-<div class="pie">${esc(auditor.nombre || d.auditor || '')} · SAP ${esc(auditor.sap || d.sap || '')} · Registro ${esc(registro.id || 'borrador')}${fecha ? ' · ' + esc(fecha) : ''} · ${esc(m.resumen)}</div>
+<div class="pie">${esc(auditor.nombre || d.auditor || '')} · SAP ${esc(auditor.sap || d.sap || '')} · Registro ${esc(registro.id || 'borrador')}${fecha ? ' · ' + esc(fecha) : ''}${enBlanco ? ' · Para llenar a mano y escanear con la app' : ' · ' + esc(m.resumen)}</div>
 </body></html>`;
 }
 
@@ -442,7 +455,95 @@ function nombreArchivo(fid, d, auditor = {}) {
   return `${f.codigo} - ${limpio(f.corto)} - ${limpio(fecha)} - ${limpio(auditor.nombre || d.auditor)} - SAP ${limpio(auditor.sap || d.sap)}.pdf`;
 }
 
-return { VERSION_FORMATOS, EMPRESA, NAVES, TURNOS, ESCALA, nivelDeNota, KPIS, ITEMS_PALLET, ITEMS_VEHICULO, TIPOS_NOVEDAD, RESPONSABLES, FORMATOS, formato, datosIniciales, palletVacio, lineaVacia, calcular, validar, htmlImpresion, nombreArchivo };
+// ---------------------------------------------------------------------------------------------
+// ESCÁNER: la IA lee la foto de un formato en papel y la app lo pasa al formulario digital.
+// esquemaEscaneo(fid) describe a la IA qué JSON devolver; aplicarEscaneo() valida lo leído y lo copia
+// encima de los datos (nunca toca nombre, SAP ni firmas: eso lo pone la app).
+const camposLegibles = (lista) => lista.filter((c) => c.tipo !== 'auto' && c.tipo !== 'foto' && !c.de);
+function esquemaEscaneo(fid) {
+  const lista = fid ? [formato(fid)].filter(Boolean) : FORMATOS;
+  const desc = (c) => `"${c.id}": ${c.tipo === 'numero' ? 'número' : c.tipo === 'fecha' ? '"AAAA-MM-DD"' : c.tipo === 'hora' ? '"HH:MM"' : c.tipo === 'mes' ? '"AAAA-MM"' : c.tipo === 'opciones' ? c.opciones.map((o) => JSON.stringify(o)).join(' | ') : 'texto'} (${c.etiqueta})`;
+  return lista.map((f) => {
+    const l = [`FORMATO "${f.id}" = ${f.codigo}: ${f.titulo} (${f.subtitulo})`, 'Campos del encabezado:'];
+    camposLegibles(f.encabezado).forEach((c) => l.push('  ' + desc(c)));
+    for (const s of f.secciones) {
+      if (s.tipo === 'kpis') l.push('"kpis": lista de 5 objetos {"id", "resultado": número leído, "puntaje": 1 a 5 si está marcado} con id ' + KPIS.map((k) => `"${k.id}" = ${k.nombre}`).join('; '));
+      if (s.tipo === 'pallets') l.push(`"pallets": lista de ${s.min} a ${s.max} objetos {"id": identificación del pallet, "items": [{"n": 1 a 8, "valor": "si" | "no", "obs": texto del hallazgo}]}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
+      if (s.tipo === 'reproceso') l.push('"reproceso": "Sí" | "No"');
+      if (s.tipo === 'checklist') l.push(`"${s.id}": lista de {"n", "valor": "si" | "no" | "na", "obs"}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
+      if (s.tipo === 'campos') camposLegibles(s.campos).forEach((c) => l.push('  ' + desc(c)));
+      if (s.tipo === 'lineas') l.push('"lineas": lista de {"sku", "descripcion", "contado": número, "sistema": número, "trocado": true | false, "obs"}');
+      if (s.tipo === 'liberacion') l.push('"liberado": "Sí" | "No, reproceso"');
+      if (s.tipo === 'area') l.push(`"${s.id}": texto (${s.etiqueta})`);
+    }
+    return l.join('\n');
+  }).join('\n\n');
+}
+
+const sinoDe = (v, conNA) => { const t = String(v ?? '').trim().toLowerCase(); if (/^(si|sí|s|x|✔|✓|cumple|true|1|ok)$/.test(t)) return 'si'; if (/^(no|n|✘|✗|no cumple|false|0)$/.test(t)) return 'no'; if (conNA && /^(na|n\/a|no aplica)$/.test(t)) return 'na'; return ''; };
+const textoLeido = (v, max = 400) => (v === null || v === undefined ? '' : String(v).replace(/\s+/g, ' ').trim().slice(0, max));
+const numeroLeido = (v) => { if (v === null || v === undefined || v === '') return ''; const n = Number(String(v).replace(/[^\d.,-]/g, '').replace(',', '.')); return isNaN(n) ? '' : n; };
+function valorCampo(c, v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (c.tipo === 'numero') { const n = numeroLeido(v); return n === '' ? '' : String(n); }
+  if (c.tipo === 'fecha') { const m = String(v).match(/(\d{4})-(\d{1,2})-(\d{1,2})/) || String(v).match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/); if (!m) return ''; const [a, me, di] = m[1].length === 4 ? [m[1], m[2], m[3]] : [m[3], m[2], m[1]]; return `${a}-${me.padStart(2, '0')}-${di.padStart(2, '0')}`; }
+  if (c.tipo === 'mes') { const m = String(v).match(/(\d{4})[-/.](\d{1,2})/); return m ? `${m[1]}-${m[2].padStart(2, '0')}` : ''; }
+  if (c.tipo === 'hora') { const m = String(v).match(/(\d{1,2}):(\d{2})/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; }
+  if (c.tipo === 'opciones') { const sin = (z) => String(z).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase(); const t = sin(v); return c.opciones.find((o) => sin(o) === t) || (t.length >= 2 ? c.opciones.find((o) => sin(o).startsWith(t.slice(0, 4))) : '') || ''; }
+  const s = textoLeido(v, c.tipo === 'area' ? 1500 : 200);
+  return c.mayusculas ? s.toUpperCase() : s;
+}
+
+// Devuelve { datos, cambios, campos: [nombres de lo que se llenó] }. "leido" es el JSON de la IA (o lo que sea: se valida todo).
+function aplicarEscaneo(fid, datos, leido) {
+  const f = formato(fid);
+  if (!f) throw new Error('Formato desconocido: ' + fid);
+  const d = JSON.parse(JSON.stringify(datos)), x = leido && typeof leido === 'object' ? leido : {};
+  const llenos = [];
+  const poner = (c) => { const v = valorCampo(c, x[c.id]); if (v !== '') { d[c.id] = v; llenos.push(c.etiqueta); } };
+  camposLegibles(f.encabezado).forEach(poner);
+  for (const s of f.secciones) {
+    if (s.tipo === 'campos') camposLegibles(s.campos).forEach(poner);
+    if (s.tipo === 'kpis' && Array.isArray(x.kpis)) {
+      x.kpis.forEach((k, i) => {
+        const j = KPIS.findIndex((y) => y.id === k?.id); const pos = j >= 0 ? j : i;
+        if (!d.kpis[pos]) return;
+        const r = numeroLeido(k?.resultado); if (r !== '') { d.kpis[pos].resultado = String(r); llenos.push(KPIS[pos].nombre); }
+        const p = Number(k?.puntaje); if (p >= 1 && p <= 5 && Number.isInteger(p)) d.kpis[pos].puntaje = p;
+      });
+    }
+    if (s.tipo === 'pallets' && Array.isArray(x.pallets) && x.pallets.length) {
+      const leidos = x.pallets.slice(0, s.max);
+      while (d.pallets.length < Math.max(s.min, leidos.length)) d.pallets.push(palletVacio(d.pallets.length + 1));
+      leidos.forEach((p, i) => {
+        const dest = d.pallets[i];
+        if (p?.id) dest.id = textoLeido(p.id, 60);
+        (Array.isArray(p?.items) ? p.items : []).forEach((it, k) => {
+          const n = Number(it?.n) || k + 1, t = dest.items.find((y) => y.n === n); if (!t) return;
+          const v = sinoDe(it?.valor); if (v) t.valor = v;
+          const o = textoLeido(it?.obs); if (o) t.obs = o;
+        });
+      });
+      llenos.push(`${leidos.length} pallet(s)`);
+    }
+    if (s.tipo === 'reproceso') { const v = sinoDe(x.reproceso); if (v) d.reproceso = v === 'si' ? 'Sí' : 'No'; }
+    if (s.tipo === 'checklist' && Array.isArray(x[s.id])) {
+      let n2 = 0;
+      x[s.id].forEach((it, k) => { const n = Number(it?.n) || k + 1, t = d[s.id].find((y) => y.n === n); if (!t) return; const v = sinoDe(it?.valor, true); if (v) { t.valor = v; n2++; } const o = textoLeido(it?.obs); if (o) t.obs = o; });
+      if (n2) llenos.push(`${s.titulo} (${n2} ítems)`);
+    }
+    if (s.tipo === 'lineas' && Array.isArray(x.lineas)) {
+      const ls = x.lineas.slice(0, s.max || 40).map((l) => ({ sku: textoLeido(l?.sku, 30), descripcion: textoLeido(l?.descripcion, 120), contado: String(numeroLeido(l?.contado)), sistema: String(numeroLeido(l?.sistema)), trocado: l?.trocado === true || sinoDe(l?.trocado) === 'si', obs: textoLeido(l?.obs, 200) }))
+        .filter((l) => l.sku || l.contado !== '');
+      if (ls.length) { d.lineas = ls; llenos.push(`${ls.length} línea(s)`); }
+    }
+    if (s.tipo === 'liberacion') { const v = String(x.liberado ?? '').toLowerCase(); if (/^s[ií]/.test(v)) d.liberado = 'Sí'; else if (/^no/.test(v)) d.liberado = 'No, reproceso'; }
+    if (s.tipo === 'area') { const v = textoLeido(x[s.id], 1500); if (v) { d[s.id] = v; llenos.push(s.etiqueta); } }
+  }
+  return { datos: d, cambios: llenos.length, campos: llenos };
+}
+
+return { VERSION_FORMATOS, EMPRESA, NAVES, TURNOS, ESCALA, nivelDeNota, KPIS, ITEMS_PALLET, ITEMS_VEHICULO, TIPOS_NOVEDAD, RESPONSABLES, FORMATOS, formato, datosIniciales, datosEnBlanco, palletVacio, lineaVacia, calcular, validar, htmlImpresion, nombreArchivo, esquemaEscaneo, aplicarEscaneo };
 })();
 var VERSION_FORMATOS = __formatos.VERSION_FORMATOS;
 var EMPRESA = __formatos.EMPRESA;
@@ -458,12 +559,15 @@ var RESPONSABLES = __formatos.RESPONSABLES;
 var FORMATOS = __formatos.FORMATOS;
 var formato = __formatos.formato;
 var datosIniciales = __formatos.datosIniciales;
+var datosEnBlanco = __formatos.datosEnBlanco;
 var palletVacio = __formatos.palletVacio;
 var lineaVacia = __formatos.lineaVacia;
 var calcular = __formatos.calcular;
 var validar = __formatos.validar;
 var htmlImpresion = __formatos.htmlImpresion;
 var nombreArchivo = __formatos.nombreArchivo;
+var esquemaEscaneo = __formatos.esquemaEscaneo;
+var aplicarEscaneo = __formatos.aplicarEscaneo;
 
 // ---- movil/js/tablero.js (compartido con la app) ----
 var __tablero = (function () {
@@ -660,15 +764,15 @@ var htmlTablero = __tablero.htmlTablero;
 //    SUBIR_APK     clave para que GitHub suba la APK nueva        [opcional]
 // =====================================================================================
 
-var VERSION_NUBE = '1.0.0';
+var VERSION_NUBE = '1.1.0';
 var CARPETA_RAIZ = 'Auditorías de despacho (no borrar)';
 var LIBRO = 'Auditorías de despacho - datos (no borrar)';
 var TZ = 'America/Bogota';
 
 var TABLAS = {
-  auditores: ['id', 'nombre', 'sap', 'cedula', 'nave', 'turno', 'telefono', 'token', 'activo', 'carpeta_id', 'creado', 'actualizado'],
-  tareas: ['id', 'auditor_id', 'formatos', 'titulo', 'nota', 'vence', 'estado', 'hechos', 'creado', 'por', 'actualizado'],
-  registros: ['id', 'tarea_id', 'auditor_id', 'formato', 'fecha', 'resumen', 'metricas', 'datos_id', 'pdf_id', 'pdf_url', 'fotos', 'creado', 'por', 'cliente_id'],
+  auditores: ['id', 'nombre', 'sap', 'cedula', 'nave', 'turno', 'telefono', 'token', 'activo', 'carpeta_id', 'creado', 'actualizado', 'correo'],
+  tareas: ['id', 'auditor_id', 'formatos', 'titulo', 'nota', 'vence', 'estado', 'hechos', 'creado', 'por', 'actualizado', 'evento_id'],
+  registros: ['id', 'tarea_id', 'auditor_id', 'formato', 'fecha', 'resumen', 'metricas', 'datos_id', 'pdf_id', 'pdf_url', 'fotos', 'creado', 'por', 'cliente_id', 'escaneo_id'],
   lecciones: ['fecha', 'quien', 'pregunta', 'respuesta', 'util'],
 };
 
@@ -712,6 +816,7 @@ function atender(b) {
   if (a === 'mis_registros') return { registros: registrosDe(q.auditor ? q.auditor.id : String(b.auditor_id || ''), 60) };
   if (a === 'registro') return registroVer(q, b);
   if (a === 'agente') return agente(q, b);
+  if (a === 'escanear') return escanear(q, b);
   if (a === 'biblioteca_estado') return bibliotecaEstado();
 
   // Solo administrador
@@ -725,6 +830,11 @@ function atender(b) {
   if (a === 'registros') return { registros: registrosLista(b) };
   if (a === 'tablero') return tableroNube(b);
   if (a === 'tablero_pdf') return tableroPdf(b);
+  if (a === 'tablero_correo') return tableroCorreo(b);
+  if (a === 'tablero_hoja') return tableroHoja(b);
+  if (a === 'informe_doc') return informeDoc(b);
+  if (a === 'plantillas') return plantillas();
+  if (a === 'google') return googleConfig(b);
   if (a === 'exportar') return exportarDatos(b);
   if (a === 'config') return config(b);
   if (a === 'biblioteca_importar') return conCandado(function () { return importarBiblioteca(b.documentos || [], !!b.reemplazar, 'admin'); });
@@ -771,7 +881,7 @@ function yo(q) {
 function auditoresLista(conToken) {
   return tabla('auditores').filas().map(function (a) { a.activo = a.activo !== false && a.activo !== 'false'; return conToken ? a : publico(a); });
 }
-function publico(a) { return { id: a.id, nombre: a.nombre, sap: a.sap, cedula: a.cedula, nave: a.nave, turno: a.turno, telefono: a.telefono, activo: a.activo !== false && a.activo !== 'false' }; }
+function publico(a) { return { id: a.id, nombre: a.nombre, sap: a.sap, cedula: a.cedula, nave: a.nave, turno: a.turno, telefono: a.telefono, correo: a.correo || '', activo: a.activo !== false && a.activo !== 'false' }; }
 function auditorPorId(id) { return auditoresLista(true).filter(function (a) { return a.id === id; })[0] || null; }
 function auditorPorToken(t) {
   var c = CacheService.getScriptCache(), id = c.get('tok_' + t);
@@ -792,7 +902,7 @@ function auditorGuardar(b) {
   if (repetido) throw err('Ya existe un auditor con el SAP ' + sap + ' (' + repetido.nombre + ')', 409);
   var ahora = new Date().toISOString();
   var campos = { nombre: nombre, sap: sap, cedula: texto(d.cedula, 20), nave: texto(d.nave, 20), turno: texto(d.turno, 20),
-    telefono: texto(d.telefono, 20).replace(/[^\d+]/g, ''), activo: d.activo === false ? false : true, actualizado: ahora };
+    telefono: texto(d.telefono, 20).replace(/[^\d+]/g, ''), correo: /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(String(d.correo || '').trim()) ? String(d.correo).trim().slice(0, 80) : '', activo: d.activo === false ? false : true, actualizado: ahora };
   var a;
   if (d.id) {
     a = lista.filter(function (x) { return x.id === d.id; })[0];
@@ -838,8 +948,12 @@ function tareaCrear(b) {
     if (!a) return;
     var tarea = { id: 'T' + aleatorio(8), auditor_id: a.id, formatos: JSON.stringify(fs), titulo: texto(b.titulo, 100) || 'Formatos de auditoría', nota: texto(b.nota, 500),
       vence: /^\d{4}-\d{2}-\d{2}$/.test(String(b.vence || '')) ? b.vence : '', estado: 'pendiente', hechos: '{}', creado: ahora, por: 'admin', actualizado: ahora };
+    tarea.formatos = fs;
+    var aviso = '';
+    if (b.calendario !== false) { try { tarea.evento_id = eventoTarea(tarea, a, !!b.invitar); } catch (x) { aviso = 'Calendar: ' + x.message; } }
+    tarea.formatos = JSON.stringify(fs);
     t.agregar(tarea);
-    tarea.formatos = fs; tarea.hechos = {};
+    tarea.formatos = fs; tarea.hechos = {}; if (aviso) tarea.aviso = aviso;
     creadas.push({ tarea: tarea, auditor: publico(a), enlace: enlaceDe(a), telefono: a.telefono });
   });
   if (!creadas.length) throw err('Ninguno de los auditores elegidos está activo', 400);
@@ -851,6 +965,7 @@ function tareaEstado(b) {
   if (!x) throw err('No encontré esa tarea', 404);
   if (['pendiente', 'en curso', 'completa', 'cerrada'].indexOf(b.estado) < 0) throw err('Estado inválido', 400);
   x.estado = b.estado; x.actualizado = new Date().toISOString(); t.actualizar(x);
+  eventoMarcar(x, b.estado);
   return { ok: true };
 }
 
@@ -862,7 +977,7 @@ function config(b) {
     if (p && !/^https:\/\/[\w.-]+\.[a-z]{2,}(\/[\w.\-\/]*)?$/i.test(p)) throw err('La página debe ser una dirección https://', 400);
     pr.setProperty('PAGINA_URL', p);
   }
-  return { pagina: pr.getProperty('PAGINA_URL') || '', ia: iaConfigurada(), libro: libro().getUrl(), carpeta: carpetaRaiz().getUrl(), biblioteca: bibliotecaEstado() };
+  return { pagina: pr.getProperty('PAGINA_URL') || '', ia: iaConfigurada(), google: ajustesGoogle(), libro: libro().getUrl(), carpeta: carpetaRaiz().getUrl(), biblioteca: bibliotecaEstado() };
 }
 function iaConfigurada() { var pr = PropertiesService.getScriptProperties(); return { gemini: !!pr.getProperty('GEMINI_KEY'), groq: !!(pr.getProperty('GROQ_KEY') || pr.getProperty('NUBE_KEY')) }; }
 
@@ -897,6 +1012,7 @@ function libro() {
 function tabla(nombre) {
   var cols = TABLAS[nombre], l = libro(), h = l.getSheetByName(nombre);
   if (!h) { h = l.insertSheet(nombre); h.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold'); h.setFrozenRows(1); }
+  else if (h.getLastColumn() < cols.length) h.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold'); // columnas nuevas de una versión nueva
   function aFila(o) { return cols.map(function (c) { var v = o[c]; if (v === undefined || v === null) return ''; if (typeof v === 'object') return JSON.stringify(v); return v; }); }
   return {
     filas: function () {
@@ -1270,6 +1386,332 @@ function sacarDeCache(clave) {
 }
 
 
+// ---- google/nube/Escaner.gs ----
+// Escáner: la foto de un formato en papel (ya "virtualizada" por la app: recortada a 1600 px, gris y con contraste)
+// se guarda en Drive y la IA la lee (Gemini con imagen; si falla, Groq con un modelo de visión).
+// La app muestra lo leído para que la persona lo revise antes de enviar. Nunca se guarda un registro solo con la IA.
+
+var MAX_ESCANEO = 2500000; // 2,5 MB
+var MODELO_VISION_GROQ = 'meta-llama/llama-4-scout-17b-16e-instruct';
+
+function escanear(q, b) {
+  var b64 = String(b.base64 || '').replace(/^data:[^,]+,/, '');
+  if (b64.length < 2000) throw err('Falta la foto del formato', 400);
+  var bytes = Utilities.base64Decode(b64);
+  if (bytes.length > MAX_ESCANEO) throw err('La foto es muy grande (máx. 2,5 MB)', 413);
+  limitarAgente(q);
+  var fid = formato(String(b.formato || '')) ? String(b.formato) : '';
+
+  // 1) Guardar la imagen en Drive (carpeta del auditor › mes › Escaneos, o Escaneos general)
+  var carpeta = q.auditor ? subcarpeta(subcarpeta(carpetaAuditor(q.auditor), mesDe(hoyCol())), 'Escaneos') : subcarpeta(carpetaRaiz(), 'Escaneos');
+  var nombre = 'Escaneo ' + (fid || 'formato') + ' ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HHmmss') + '.jpg';
+  var archivo = carpeta.createFile(Utilities.newBlob(bytes, 'image/jpeg', nombre));
+
+  // 2) Leer con IA
+  var instrucciones = [
+    'Eres Arrego, auditor senior de despacho del CEDI Jerónimo Martins / Tiendas ARA.',
+    'Te paso la FOTO de un formato de auditoría en papel, llenado a mano o impreso. Tu trabajo es transcribirlo a JSON, sin inventar.',
+    fid ? 'El formato es "' + fid + '".' : 'Primero identifica cuál de los formatos es (por el título "FORMATO 1..5" o por su contenido).',
+    'Reglas:',
+    '- Copia exactamente lo que está escrito. Si algo no se lee o está vacío, NO lo pongas.',
+    '- Casillas: una X, chulo o marca en la columna "Cumple"/"Sí" = "si"; en "No" = "no"; en "N/A" = "na".',
+    '- Fechas en formato AAAA-MM-DD (en Colombia se escribe día/mes/año).',
+    '- Números sin unidades (99,6 % → 99.6).',
+    '- No incluyas nombre del auditor, SAP ni firmas: eso lo pone la app.',
+    '- En "dudas" anota lo que no se lee bien o es ambiguo, para que la persona lo revise.',
+    'Devuelve SOLO este JSON: {"formato": "f1".."f5", "confianza": número de 0 a 1, "datos": { ...campos del formato... }, "dudas": ["..."]}',
+    '',
+    'CAMPOS DE CADA FORMATO:',
+    esquemaEscaneo(fid),
+  ].join('\n');
+
+  var pr = PropertiesService.getScriptProperties(), gk = pr.getProperty('GEMINI_KEY'), qk = pr.getProperty('GROQ_KEY') || pr.getProperty('NUBE_KEY');
+  if (!gk && !qk) return { foto_id: archivo.getId(), formato: fid, datos: {}, cambios: 0, dudas: ['La nube no tiene llaves de IA: la foto quedó adjunta, pero hay que llenar el formato a mano.'], modelo: 'sin IA' };
+  var errores = [], crudo = '', modelo = '';
+  if (gk) { try { crudo = visionGemini(gk, pr.getProperty('GEMINI_MODELO'), b64, instrucciones); modelo = 'Gemini'; } catch (x) { errores.push('Gemini: ' + x.message); } }
+  if (!crudo && qk) { try { crudo = visionGroq(qk, pr.getProperty('GROQ_VISION') || MODELO_VISION_GROQ, b64, instrucciones); modelo = 'Groq'; } catch (x) { errores.push('Groq: ' + x.message); } }
+  if (!crudo) return { foto_id: archivo.getId(), formato: fid, datos: {}, cambios: 0, dudas: ['La IA no pudo leer la foto ahora (' + errores.join(' · ').slice(0, 160) + '). La foto quedó adjunta.'], modelo: 'sin respuesta' };
+
+  var r = jsonDeTexto(crudo);
+  var fLeido = fid || (formato(String(r.formato || '')) ? String(r.formato) : '');
+  if (!fLeido) return { foto_id: archivo.getId(), formato: '', datos: {}, cambios: 0, dudas: ['No reconocí qué formato es. Elige el formato y vuelve a escanear.'], modelo: modelo };
+  // Se valida todo lo leído con las mismas reglas de la app
+  var base = datosIniciales(fLeido, q.auditor || {});
+  var ap = aplicarEscaneo(fLeido, base, r.datos || {});
+  var dudas = (Array.isArray(r.dudas) ? r.dudas : []).map(function (x) { return texto(x, 200); }).slice(0, 12);
+  return { foto_id: archivo.getId(), formato: fLeido, leido: r.datos || {}, cambios: ap.cambios, campos: ap.campos, dudas: dudas,
+    confianza: Math.max(0, Math.min(1, Number(r.confianza) || 0)), modelo: modelo };
+}
+
+function jsonDeTexto(t) {
+  var s = String(t || '').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+  try { return JSON.parse(s); } catch (x) { /* se busca el objeto */ }
+  var i = s.indexOf('{'), j = s.lastIndexOf('}');
+  if (i >= 0 && j > i) { try { return JSON.parse(s.slice(i, j + 1)); } catch (x) { /* nada */ } }
+  return {};
+}
+
+function visionGemini(clave, fijo, b64, instrucciones) {
+  var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modeloGemini(clave, fijo) + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': clave },
+    payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/jpeg', data: b64 } }, { text: instrucciones }] }],
+      generationConfig: { temperature: 0.1, maxOutputTokens: 4096, responseMimeType: 'application/json' } }),
+  });
+  var code = r.getResponseCode();
+  if (code === 429) throw err('cupo de Gemini agotado por ahora', 429);
+  if (code !== 200) throw err('respuesta ' + code, 502);
+  var c = (JSON.parse(r.getContentText()).candidates || [])[0];
+  var t = c && c.content && (c.content.parts || []).map(function (p) { return p.text || ''; }).join('').trim();
+  if (!t) throw err('respuesta vacía', 502);
+  return t;
+}
+
+function visionGroq(clave, modelo, b64, instrucciones) {
+  var r = UrlFetchApp.fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + clave },
+    payload: JSON.stringify({ model: modelo, temperature: 0.1, max_tokens: 4096, response_format: { type: 'json_object' },
+      messages: [{ role: 'user', content: [{ type: 'text', text: instrucciones }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b64 } }] }] }),
+  });
+  var code = r.getResponseCode();
+  if (code === 429) throw err('cupo de Groq agotado por ahora', 429);
+  if (code !== 200) throw err('respuesta ' + code, 502);
+  var m = ((JSON.parse(r.getContentText()).choices || [])[0] || {}).message;
+  var t = m && String(m.content || '').trim();
+  if (!t) throw err('respuesta vacía', 502);
+  return t;
+}
+
+// ---- google/nube/Google.gs ----
+// Herramientas gratis de Google conectadas a la nube:
+//   Gmail (avisos y PDF), Google Calendar (plazos de las tareas), Google Docs (informes de Arrego),
+//   Google Sheets (tablero con gráficos, sirve también para Looker Studio), Drive (plantillas para imprimir)
+//   y activadores automáticos (vencidas cada mañana y resumen semanal). Todo con la cuenta dueña de la nube.
+// Nada de esto borra información: los eventos se marcan con ✔, los archivos se crean nuevos.
+
+var NOMBRE_CALENDARIO = 'Auditorías de despacho';
+
+function ajustesGoogle() {
+  var pr = PropertiesService.getScriptProperties();
+  return {
+    correo: correoAdmin(),
+    aviso_auditor: pr.getProperty('AVISO_AUDITOR') !== 'no',
+    aviso_critico: pr.getProperty('AVISO_CRITICO') !== 'no',
+    calendario: pr.getProperty('USAR_CALENDARIO') !== 'no',
+    automaticos: ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'revisarVencidas'; }),
+    correos_restantes: (function () { try { return MailApp.getRemainingDailyQuota(); } catch (x) { return null; } })(),
+  };
+}
+
+function googleConfig(b) {
+  var pr = PropertiesService.getScriptProperties();
+  if (b.correo !== undefined) {
+    var c = String(b.correo || '').trim();
+    if (c && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(c)) throw err('Ese correo no se ve bien', 400);
+    pr.setProperty('ADMIN_CORREO', c);
+  }
+  ['aviso_auditor', 'aviso_critico', 'calendario'].forEach(function (k) {
+    var p = { aviso_auditor: 'AVISO_AUDITOR', aviso_critico: 'AVISO_CRITICO', calendario: 'USAR_CALENDARIO' }[k];
+    if (b[k] !== undefined) pr.setProperty(p, b[k] ? 'si' : 'no');
+  });
+  if (b.automaticos !== undefined) automaticos(!!b.automaticos);
+  return ajustesGoogle();
+}
+
+function correoAdmin() {
+  var c = PropertiesService.getScriptProperties().getProperty('ADMIN_CORREO');
+  if (c) return c;
+  try { return Session.getEffectiveUser().getEmail() || ''; } catch (x) { return ''; }
+}
+var escH = function (v) { return String(v === undefined || v === null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+// ---------------------------------------------------------------- Gmail
+// Después de guardar un formato: al auditor su PDF (si tiene correo) y al administrador si hay hallazgos críticos.
+function avisosRegistro(a, fila, m, pdf) {
+  var pr = PropertiesService.getScriptProperties(), hechos = [];
+  var titulo = (NOMBRES_FORMATO[fila.formato] || fila.formato) + ' · ' + fila.fecha;
+  try {
+    if (a.correo && pr.getProperty('AVISO_AUDITOR') !== 'no') {
+      MailApp.sendEmail({ to: a.correo, subject: 'Formato guardado: ' + titulo, name: 'Auditorías de despacho',
+        htmlBody: '<p>Hola ' + escH(a.nombre) + ',</p><p>Tu formato <b>' + escH(titulo) + '</b> quedó guardado en tu carpeta (SAP ' + escH(a.sap) + ').</p><p>' + escH(fila.resumen) + '</p><p>Va adjunto el PDF.</p>',
+        attachments: [pdf.getBlob()] });
+      hechos.push('correo al auditor');
+    }
+  } catch (x) { hechos.push('correo al auditor falló: ' + x.message); }
+  try {
+    var criticos = (m.hallazgos || []).filter(function (h) { return h.critico; });
+    if ((criticos.length || (fila.formato === 'f5' && m.critico)) && pr.getProperty('AVISO_CRITICO') !== 'no' && correoAdmin()) {
+      MailApp.sendEmail({ to: correoAdmin(), subject: '⚠ Hallazgo crítico: ' + titulo + ' · ' + a.nombre, name: 'Auditorías de despacho',
+        htmlBody: '<p><b>' + escH(a.nombre) + '</b> (SAP ' + escH(a.sap) + ') registró hallazgos críticos.</p><ul>' +
+          (criticos.length ? criticos : [{ item: 'Reclamo crítico', texto: fila.resumen }]).slice(0, 10).map(function (h) { return '<li><b>' + escH(h.item) + ':</b> ' + escH(h.texto) + '</li>'; }).join('') +
+          '</ul><p><a href="' + fila.pdf_url + '">Ver el PDF en Drive</a></p>' });
+      hechos.push('aviso crítico al administrador');
+    }
+  } catch (x) { hechos.push('aviso crítico falló: ' + x.message); }
+  return hechos;
+}
+
+function tableroCorreo(b) {
+  var para = String(b.para || correoAdmin()).trim();
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}(\s*,\s*[^@\s]+@[^@\s]+\.[a-z]{2,})*$/i.test(para)) throw err('Escribe un correo válido', 400);
+  var r = tableroPdf(b);
+  var f = DriveApp.getFileById(r.pdf_url.match(/\/d\/([\w-]+)/)[1]);
+  MailApp.sendEmail({ to: para, subject: r.nombre.replace(/\.pdf$/, ''), name: 'Auditorías de despacho',
+    htmlBody: '<p>Va adjunto el tablero de auditorías de despacho.</p>' + (b.analisis ? '<pre style="white-space:pre-wrap;font-family:Arial">' + escH(String(b.analisis).slice(0, 6000)) + '</pre>' : '') + '<p><a href="' + r.pdf_url + '">Abrir en Drive</a></p>',
+    attachments: [f.getBlob()] });
+  return { ok: true, para: para, pdf_url: r.pdf_url };
+}
+
+// ---------------------------------------------------------------- Google Calendar
+function calendario() {
+  var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('CALENDARIO_ID');
+  if (id) { var c = CalendarApp.getCalendarById(id); if (c) return c; }
+  var l = CalendarApp.getCalendarsByName(NOMBRE_CALENDARIO);
+  var cal = l.length ? l[0] : CalendarApp.createCalendar(NOMBRE_CALENDARIO, { summary: 'Plazos de los formatos de auditoría de despacho (lo llena la app)', color: CalendarApp.Color.BLUE });
+  pr.setProperty('CALENDARIO_ID', cal.getId());
+  return cal;
+}
+
+// Evento de todo el día en el plazo de la tarea; si el auditor tiene correo y se pidió, queda invitado.
+function eventoTarea(tarea, a, invitar) {
+  if (!tarea.vence || PropertiesService.getScriptProperties().getProperty('USAR_CALENDARIO') === 'no') return '';
+  var p = tarea.vence.split('-').map(Number), dia = new Date(p[0], p[1] - 1, p[2]);
+  var fs = (Array.isArray(tarea.formatos) ? tarea.formatos : json(tarea.formatos, [])).map(function (f) { return NOMBRES_FORMATO[f] || f; });
+  var op = { description: 'Auditor: ' + a.nombre + ' (SAP ' + a.sap + ')\nFormatos: ' + fs.join(', ') + (tarea.nota ? '\nNota: ' + tarea.nota : '') + '\nTarea ' + tarea.id };
+  if (invitar && a.correo) { op.guests = a.correo; op.sendInvites = true; }
+  var ev = calendario().createAllDayEvent('Vence: ' + tarea.titulo + ' – ' + a.nombre, dia, op);
+  try { ev.addPopupReminder(900); } catch (x) { /* sin recordatorio */ }
+  return ev.getId();
+}
+function eventoMarcar(tarea, estado) {
+  if (!tarea.evento_id) return;
+  try {
+    var ev = calendario().getEventById(tarea.evento_id);
+    if (!ev) return;
+    var t = ev.getTitle().replace(/^(✔|✖) /, '');
+    ev.setTitle((estado === 'completa' ? '✔ ' : estado === 'cerrada' ? '✖ ' : '') + t);
+  } catch (x) { /* el evento ya no existe */ }
+}
+
+// ---------------------------------------------------------------- Google Docs
+// Guarda un texto (informe, plan de acción, correo de Arrego) como documento de Google en Drive › Informes.
+function informeDoc(b) {
+  var titulo = texto(b.titulo, 120) || ('Informe de auditoría ' + hoyCol());
+  var cuerpo = String(b.texto || '').slice(0, 60000);
+  if (cuerpo.length < 10) throw err('No hay texto para guardar', 400);
+  var doc = DocumentApp.create(titulo), body = doc.getBody();
+  body.appendParagraph(titulo).setHeading(DocumentApp.ParagraphHeading.TITLE);
+  body.appendParagraph(EMPRESA + ' · ' + hoyCol()).setItalic(true);
+  cuerpo.split(/\n/).forEach(function (l) {
+    var s = l.replace(/\*\*/g, '').replace(/\s+$/, '');
+    if (!s.trim()) return;
+    var h = s.match(/^(#{1,3})\s+(.*)$/);
+    if (h) { body.appendParagraph(h[2]).setHeading([0, DocumentApp.ParagraphHeading.HEADING1, DocumentApp.ParagraphHeading.HEADING2, DocumentApp.ParagraphHeading.HEADING3][h[1].length]); return; }
+    var li = s.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)$/);
+    if (li) { body.appendListItem(li[1]).setGlyphType(/^\s*\d/.test(s) ? DocumentApp.GlyphType.NUMBER : DocumentApp.GlyphType.BULLET); return; }
+    body.appendParagraph(s);
+  });
+  var p0 = body.getParagraphs()[0]; if (p0 && !p0.getText()) p0.removeFromParent();
+  doc.saveAndClose();
+  DriveApp.getFileById(doc.getId()).moveTo(subcarpeta(carpetaRaiz(), 'Informes'));
+  return { url: doc.getUrl(), titulo: titulo };
+}
+
+// ---------------------------------------------------------------- Google Sheets (tablero con gráficos)
+function tableroHoja(b) {
+  var d = datosTablero();
+  var t = armarTablero(d, { desde: texto(b.desde, 10), hasta: texto(b.hasta, 10), nave: texto(b.nave, 20), auditor: texto(b.auditor, 20) });
+  var hojas = hojasExcel(t, d.registros, d.auditores), l = libro();
+  var urls = {};
+  ['Tablero', 'Auditores', 'Pareto'].forEach(function (n) {
+    var filas = hojas[n] || [];
+    var nombre = 'Panel ' + n, h = l.getSheetByName(nombre) || l.insertSheet(nombre);
+    h.clear(); h.getCharts().forEach(function (c) { h.removeChart(c); });
+    if (!filas.length) return;
+    var ancho = Math.max.apply(null, filas.map(function (f) { return f.length; }));
+    var datos = filas.map(function (f) { var x = f.slice(); while (x.length < ancho) x.push(''); return x; });
+    h.getRange(1, 1, datos.length, ancho).setValues(datos);
+    h.getRange(1, 1, 1, ancho).setFontWeight('bold').setBackground('#16324f').setFontColor('#ffffff');
+    h.setFrozenRows(1); h.autoResizeColumns(1, ancho);
+    if (n === 'Pareto' && datos.length > 2) {
+      h.insertChart(h.newChart().asColumnChart().addRange(h.getRange(1, 1, Math.min(datos.length, 11), 2)).setPosition(2, ancho + 2, 0, 0)
+        .setOption('title', 'Pareto de hallazgos').setOption('legend', { position: 'none' }).build());
+    }
+    if (n === 'Auditores' && datos.length > 1) {
+      var cols = datos[0], iNom = cols.indexOf('Auditor'), iConf = cols.indexOf('Conformidad muelle %'), iNota = cols.indexOf('Nota mensual');
+      if (iNom >= 0 && (iConf >= 0 || iNota >= 0)) {
+        var g = h.newChart().asBarChart().addRange(h.getRange(1, iNom + 1, datos.length, 1));
+        if (iNota >= 0) g.addRange(h.getRange(1, iNota + 1, datos.length, 1));
+        if (iConf >= 0) g.addRange(h.getRange(1, iConf + 1, datos.length, 1));
+        h.insertChart(g.setPosition(datos.length + 3, 1, 0, 0).setOption('title', 'Nota y conformidad por auditor').build());
+      }
+      var iSem = cols.indexOf('Semáforo');
+      if (iSem >= 0) {
+        var rango = h.getRange(2, iSem + 1, datos.length - 1, 1);
+        h.setConditionalFormatRules([['rojo', '#f4c7c3'], ['amarillo', '#fce8b2'], ['verde', '#b7e1cd']].map(function (c) {
+          return SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(c[0]).setBackground(c[1]).setRanges([rango]).build();
+        }));
+      }
+    }
+    urls[n] = l.getUrl() + '#gid=' + h.getSheetId();
+  });
+  return { url: urls.Tablero || l.getUrl(), hojas: urls, nota: 'Este libro también se puede conectar a Looker Studio (gratis) para tableros en línea.' };
+}
+
+// ---------------------------------------------------------------- Plantillas para imprimir (Drive)
+// Los 5 formatos en blanco en PDF: se imprimen, se llenan a mano y luego se escanean con la app.
+function plantillas() {
+  var c = subcarpeta(carpetaRaiz(), 'Plantillas para imprimir'), out = [];
+  FORMATOS.forEach(function (f) {
+    var nombre = f.codigo + ' - ' + f.corto.replace(/[\\\/:*?"<>|]+/g, ' ') + ' (en blanco, v' + VERSION_FORMATOS + ').pdf';
+    var it = c.getFilesByName(nombre), archivo;
+    if (it.hasNext()) archivo = it.next();
+    else {
+      var html = htmlImpresion(f.id, datosEnBlanco(f.id), { auditor: {}, registro: { id: 'EN BLANCO' }, enBlanco: true });
+      archivo = c.createFile(HtmlService.createHtmlOutput(html).getBlob().getAs('application/pdf').setName(nombre));
+    }
+    out.push({ formato: f.id, nombre: nombre, url: 'https://drive.google.com/file/d/' + archivo.getId() + '/view' });
+  });
+  return { plantillas: out, carpeta: c.getUrl() };
+}
+
+// ---------------------------------------------------------------- automáticos (activadores de tiempo)
+function automaticos(activar) {
+  var nombres = ['revisarVencidas', 'resumenSemanal'];
+  var existentes = ScriptApp.getProjectTriggers().filter(function (t) { return nombres.indexOf(t.getHandlerFunction()) >= 0; });
+  if (!activar) { existentes.forEach(function (t) { ScriptApp.deleteTrigger(t); }); return false; }
+  if (!existentes.some(function (t) { return t.getHandlerFunction() === 'revisarVencidas'; }))
+    ScriptApp.newTrigger('revisarVencidas').timeBased().everyDays(1).atHour(6).inTimezone(TZ).create();
+  if (!existentes.some(function (t) { return t.getHandlerFunction() === 'resumenSemanal'; }))
+    ScriptApp.newTrigger('resumenSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).inTimezone(TZ).create();
+  return true;
+}
+
+// Cada mañana: tareas vencidas y las que vencen hoy, con enlace de WhatsApp para recordar.
+function revisarVencidas() {
+  var para = correoAdmin(); if (!para) return 'sin correo';
+  var hoy = hoyCol(), auds = {}; auditoresLista(true).forEach(function (a) { auds[a.id] = a; });
+  var abiertas = tareasLista({}).filter(function (t) { return t.vence && t.vence <= hoy && ['completa', 'cerrada'].indexOf(t.estado) < 0; });
+  if (!abiertas.length) return 'nada vencido';
+  var filas = abiertas.map(function (t) {
+    var a = auds[t.auditor_id] || {}, faltan = t.formatos.filter(function (f) { return !t.hechos[f]; }).map(function (f) { return NOMBRES_FORMATO[f]; });
+    var tel = String(a.telefono || '').replace(/\D/g, ''); if (tel.length === 10) tel = '57' + tel;
+    var wa = 'https://wa.me/' + tel + '?text=' + encodeURIComponent('Hola ' + (a.nombre || '') + ', te recuerdo los formatos pendientes de «' + t.titulo + '»: ' + faltan.join(', ') + '. ' + (enlaceDe(a) || ''));
+    return '<tr><td>' + escH(a.nombre) + '</td><td>' + escH(t.titulo) + '</td><td>' + (t.vence < hoy ? '<b style="color:#b42318">' + t.vence + '</b>' : 'hoy') + '</td><td>' + escH(faltan.join(', ')) + '</td><td><a href="' + wa + '">WhatsApp</a></td></tr>';
+  });
+  MailApp.sendEmail({ to: para, subject: 'Tareas de auditoría vencidas o que vencen hoy (' + abiertas.length + ')', name: 'Auditorías de despacho',
+    htmlBody: '<table border="1" cellpadding="5" style="border-collapse:collapse"><tr><th>Auditor</th><th>Tarea</th><th>Plazo</th><th>Faltan</th><th>Recordar</th></tr>' + filas.join('') + '</table>' });
+  return abiertas.length + ' tareas';
+}
+
+// Cada lunes: tablero de los últimos 7 días en PDF y el diagnóstico.
+function resumenSemanal() {
+  var para = correoAdmin(); if (!para) return 'sin correo';
+  var desde = Utilities.formatDate(new Date(Date.now() - 7 * 864e5), TZ, 'yyyy-MM-dd');
+  var t = armarTablero(datosTablero(), { desde: desde });
+  var diag = t.diagnostico.map(function (x) { return '• [' + x.nivel + '] ' + x.texto + ' → ' + x.accion; }).join('\n');
+  return tableroCorreo({ desde: desde, para: para, analisis: 'Diagnóstico de la semana:\n' + diag });
+}
+
 // ---- google/nube/Registros.gs ----
 // Registros: cada formato lleno queda en la carpeta del auditor (PDF con nombre y SAP + datos + fotos).
 
@@ -1318,10 +1760,11 @@ function registroGuardar(q, b) {
   var pdf = carpeta.createFile(HtmlService.createHtmlOutput(html).getBlob().getAs('application/pdf').setName(nombre));
   var datosArchivo = carpeta.createFile(Utilities.newBlob(JSON.stringify({ formato: fid, datos: d, metricas: m, auditor: publico(a), id: id }), 'application/json', nombre.replace(/\.pdf$/, '.json')));
   var fila = { id: id, tarea_id: texto(b.tarea_id, 20), auditor_id: a.id, formato: fid, fecha: fecha, resumen: m.resumen, metricas: JSON.stringify(recortar(m)),
-    datos_id: datosArchivo.getId(), pdf_id: pdf.getId(), pdf_url: 'https://drive.google.com/file/d/' + pdf.getId() + '/view', fotos: JSON.stringify(fotosIds), creado: reg.creado, por: q.admin ? 'admin' : 'auditor', cliente_id: cid };
+    datos_id: datosArchivo.getId(), pdf_id: pdf.getId(), pdf_url: 'https://drive.google.com/file/d/' + pdf.getId() + '/view', fotos: JSON.stringify(fotosIds), creado: reg.creado, por: q.admin ? 'admin' : 'auditor', cliente_id: cid, escaneo_id: /^[\w-]{20,}$/.test(String(d.foto_escaneo || '')) ? d.foto_escaneo : '' };
   t.agregar(fila);
   if (fila.tarea_id) marcarTarea(fila.tarea_id, a.id, fid, id);
-  return { registro: limpiarRegistro(fila), metricas: m };
+  var avisos = avisosRegistro(a, fila, m, pdf);
+  return { registro: limpiarRegistro(fila), metricas: m, avisos: avisos };
 }
 
 function recogerFotos(d) {
@@ -1347,6 +1790,7 @@ function marcarTarea(tid, aid, fid, rid) {
   x.estado = fs.every(function (f) { return hechos[f]; }) ? 'completa' : 'en curso';
   x.actualizado = new Date().toISOString();
   t.actualizar(x);
+  if (x.estado === 'completa') eventoMarcar(x, 'completa');
 }
 
 function limpiarRegistro(r) {

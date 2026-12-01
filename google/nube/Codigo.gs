@@ -13,15 +13,15 @@
 //    SUBIR_APK     clave para que GitHub suba la APK nueva        [opcional]
 // =====================================================================================
 
-var VERSION_NUBE = '1.0.0';
+var VERSION_NUBE = '1.1.0';
 var CARPETA_RAIZ = 'Auditorías de despacho (no borrar)';
 var LIBRO = 'Auditorías de despacho - datos (no borrar)';
 var TZ = 'America/Bogota';
 
 var TABLAS = {
-  auditores: ['id', 'nombre', 'sap', 'cedula', 'nave', 'turno', 'telefono', 'token', 'activo', 'carpeta_id', 'creado', 'actualizado'],
-  tareas: ['id', 'auditor_id', 'formatos', 'titulo', 'nota', 'vence', 'estado', 'hechos', 'creado', 'por', 'actualizado'],
-  registros: ['id', 'tarea_id', 'auditor_id', 'formato', 'fecha', 'resumen', 'metricas', 'datos_id', 'pdf_id', 'pdf_url', 'fotos', 'creado', 'por', 'cliente_id'],
+  auditores: ['id', 'nombre', 'sap', 'cedula', 'nave', 'turno', 'telefono', 'token', 'activo', 'carpeta_id', 'creado', 'actualizado', 'correo'],
+  tareas: ['id', 'auditor_id', 'formatos', 'titulo', 'nota', 'vence', 'estado', 'hechos', 'creado', 'por', 'actualizado', 'evento_id'],
+  registros: ['id', 'tarea_id', 'auditor_id', 'formato', 'fecha', 'resumen', 'metricas', 'datos_id', 'pdf_id', 'pdf_url', 'fotos', 'creado', 'por', 'cliente_id', 'escaneo_id'],
   lecciones: ['fecha', 'quien', 'pregunta', 'respuesta', 'util'],
 };
 
@@ -65,6 +65,7 @@ function atender(b) {
   if (a === 'mis_registros') return { registros: registrosDe(q.auditor ? q.auditor.id : String(b.auditor_id || ''), 60) };
   if (a === 'registro') return registroVer(q, b);
   if (a === 'agente') return agente(q, b);
+  if (a === 'escanear') return escanear(q, b);
   if (a === 'biblioteca_estado') return bibliotecaEstado();
 
   // Solo administrador
@@ -78,6 +79,11 @@ function atender(b) {
   if (a === 'registros') return { registros: registrosLista(b) };
   if (a === 'tablero') return tableroNube(b);
   if (a === 'tablero_pdf') return tableroPdf(b);
+  if (a === 'tablero_correo') return tableroCorreo(b);
+  if (a === 'tablero_hoja') return tableroHoja(b);
+  if (a === 'informe_doc') return informeDoc(b);
+  if (a === 'plantillas') return plantillas();
+  if (a === 'google') return googleConfig(b);
   if (a === 'exportar') return exportarDatos(b);
   if (a === 'config') return config(b);
   if (a === 'biblioteca_importar') return conCandado(function () { return importarBiblioteca(b.documentos || [], !!b.reemplazar, 'admin'); });
@@ -124,7 +130,7 @@ function yo(q) {
 function auditoresLista(conToken) {
   return tabla('auditores').filas().map(function (a) { a.activo = a.activo !== false && a.activo !== 'false'; return conToken ? a : publico(a); });
 }
-function publico(a) { return { id: a.id, nombre: a.nombre, sap: a.sap, cedula: a.cedula, nave: a.nave, turno: a.turno, telefono: a.telefono, activo: a.activo !== false && a.activo !== 'false' }; }
+function publico(a) { return { id: a.id, nombre: a.nombre, sap: a.sap, cedula: a.cedula, nave: a.nave, turno: a.turno, telefono: a.telefono, correo: a.correo || '', activo: a.activo !== false && a.activo !== 'false' }; }
 function auditorPorId(id) { return auditoresLista(true).filter(function (a) { return a.id === id; })[0] || null; }
 function auditorPorToken(t) {
   var c = CacheService.getScriptCache(), id = c.get('tok_' + t);
@@ -145,7 +151,7 @@ function auditorGuardar(b) {
   if (repetido) throw err('Ya existe un auditor con el SAP ' + sap + ' (' + repetido.nombre + ')', 409);
   var ahora = new Date().toISOString();
   var campos = { nombre: nombre, sap: sap, cedula: texto(d.cedula, 20), nave: texto(d.nave, 20), turno: texto(d.turno, 20),
-    telefono: texto(d.telefono, 20).replace(/[^\d+]/g, ''), activo: d.activo === false ? false : true, actualizado: ahora };
+    telefono: texto(d.telefono, 20).replace(/[^\d+]/g, ''), correo: /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(String(d.correo || '').trim()) ? String(d.correo).trim().slice(0, 80) : '', activo: d.activo === false ? false : true, actualizado: ahora };
   var a;
   if (d.id) {
     a = lista.filter(function (x) { return x.id === d.id; })[0];
@@ -191,8 +197,12 @@ function tareaCrear(b) {
     if (!a) return;
     var tarea = { id: 'T' + aleatorio(8), auditor_id: a.id, formatos: JSON.stringify(fs), titulo: texto(b.titulo, 100) || 'Formatos de auditoría', nota: texto(b.nota, 500),
       vence: /^\d{4}-\d{2}-\d{2}$/.test(String(b.vence || '')) ? b.vence : '', estado: 'pendiente', hechos: '{}', creado: ahora, por: 'admin', actualizado: ahora };
+    tarea.formatos = fs;
+    var aviso = '';
+    if (b.calendario !== false) { try { tarea.evento_id = eventoTarea(tarea, a, !!b.invitar); } catch (x) { aviso = 'Calendar: ' + x.message; } }
+    tarea.formatos = JSON.stringify(fs);
     t.agregar(tarea);
-    tarea.formatos = fs; tarea.hechos = {};
+    tarea.formatos = fs; tarea.hechos = {}; if (aviso) tarea.aviso = aviso;
     creadas.push({ tarea: tarea, auditor: publico(a), enlace: enlaceDe(a), telefono: a.telefono });
   });
   if (!creadas.length) throw err('Ninguno de los auditores elegidos está activo', 400);
@@ -204,6 +214,7 @@ function tareaEstado(b) {
   if (!x) throw err('No encontré esa tarea', 404);
   if (['pendiente', 'en curso', 'completa', 'cerrada'].indexOf(b.estado) < 0) throw err('Estado inválido', 400);
   x.estado = b.estado; x.actualizado = new Date().toISOString(); t.actualizar(x);
+  eventoMarcar(x, b.estado);
   return { ok: true };
 }
 
@@ -215,7 +226,7 @@ function config(b) {
     if (p && !/^https:\/\/[\w.-]+\.[a-z]{2,}(\/[\w.\-\/]*)?$/i.test(p)) throw err('La página debe ser una dirección https://', 400);
     pr.setProperty('PAGINA_URL', p);
   }
-  return { pagina: pr.getProperty('PAGINA_URL') || '', ia: iaConfigurada(), libro: libro().getUrl(), carpeta: carpetaRaiz().getUrl(), biblioteca: bibliotecaEstado() };
+  return { pagina: pr.getProperty('PAGINA_URL') || '', ia: iaConfigurada(), google: ajustesGoogle(), libro: libro().getUrl(), carpeta: carpetaRaiz().getUrl(), biblioteca: bibliotecaEstado() };
 }
 function iaConfigurada() { var pr = PropertiesService.getScriptProperties(); return { gemini: !!pr.getProperty('GEMINI_KEY'), groq: !!(pr.getProperty('GROQ_KEY') || pr.getProperty('NUBE_KEY')) }; }
 
@@ -250,6 +261,7 @@ function libro() {
 function tabla(nombre) {
   var cols = TABLAS[nombre], l = libro(), h = l.getSheetByName(nombre);
   if (!h) { h = l.insertSheet(nombre); h.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold'); h.setFrozenRows(1); }
+  else if (h.getLastColumn() < cols.length) h.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold'); // columnas nuevas de una versión nueva
   function aFila(o) { return cols.map(function (c) { var v = o[c]; if (v === undefined || v === null) return ''; if (typeof v === 'object') return JSON.stringify(v); return v; }); }
   return {
     filas: function () {

@@ -1,0 +1,66 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Número de compilación de GitHub (NUMERO_COMPILACION): versionCode = n, versionName = 1.0.n
+def numero = Integer.parseInt(System.getenv('NUMERO_COMPILACION') ?: '1')
+// Llave oficial de Auditorías: viene del secreto AUDITORIAS_LLAVE (el flujo la deja en LLAVE_RUTA). Nunca va en el repositorio.
+def llaveRuta = System.getenv('LLAVE_RUTA')
+
+// La pantalla del celular (carpeta movil/ del repositorio) se copia dentro del APK en assets/movil
+// (sin las pruebas: no hacen falta en el teléfono)
+def assetsMovil = layout.buildDirectory.dir('generado/assets-movil').get().asFile
+def copiarMovil = tasks.register('copiarMovil', Sync) {
+    from(rootProject.file('../movil')) {
+        exclude 'pruebas/**'
+    }
+    into(new File(assetsMovil, 'movil'))
+}
+
+android {
+    namespace 'com.luis.auditorias'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.luis.auditorias"
+        minSdk 26
+        targetSdk 34
+        versionCode Math.max(1, numero)
+        versionName "1.0." + numero
+    }
+
+    sourceSets {
+        main.assets.srcDir(assetsMovil)
+    }
+
+    signingConfigs {
+        oficial {
+            if (llaveRuta) {
+                storeFile file(llaveRuta)
+                storePassword System.getenv('LLAVE_CLAVE') ?: 'auditorias'
+                keyAlias System.getenv('LLAVE_ALIAS') ?: 'auditorias'
+                keyPassword System.getenv('LLAVE_CLAVE') ?: 'auditorias'
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Sin la llave (compilación de prueba en un PC) el APK sale sin firmar y no se puede instalar encima
+            if (llaveRuta) signingConfig signingConfigs.oficial
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.named('preBuild') { dependsOn copiarMovil }
+
+dependencies {
+    // Solo para FileProvider (fotos de la cámara a tamaño completo)
+    implementation 'androidx.core:core:1.13.1'
+}

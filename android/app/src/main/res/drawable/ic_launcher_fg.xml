@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono de Auditorías: tablero con lista y visto bueno, sobre fondo azul -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M36,30 L72,30 Q75,30 75,33 L75,78 Q75,81 72,81 L36,81 Q33,81 33,78 L33,33 Q33,30 36,30 Z" />
+    <path android:fillColor="#F2B705" android:pathData="M45,26 L63,26 Q65,26 65,28 L65,34 L43,34 L43,28 Q43,26 45,26 Z" />
+    <path android:fillColor="#C8D3DE" android:pathData="M40,44 L68,44 L68,47 L40,47 Z M40,52 L68,52 L68,55 L40,55 Z" />
+    <path android:fillColor="#1F7A44" android:pathData="M42,66 L47,61 L52,66 L64,54 L69,59 L52,76 Z" />
+</vector>

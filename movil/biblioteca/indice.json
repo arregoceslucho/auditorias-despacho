@@ -1,0 +1,305 @@
+{
+ "version": 1,
+ "documentos": [
+  {
+   "nombre": "auditoria-despacho-senior.md",
+   "titulo": "Senior en auditoría de despacho (CEDI Jerónimo Martins / Tiendas ARA)",
+   "origen": "Arrego",
+   "largo": 4530
+  },
+  {
+   "nombre": "cargue-vehiculos-cadena-frio.md",
+   "titulo": "Cargue de vehículos, precintos y cadena de frío",
+   "origen": "Arrego",
+   "largo": 2894
+  },
+  {
+   "nombre": "conteo-ciego-picking.md",
+   "titulo": "Conteo ciego y verificación de picking",
+   "origen": "Arrego",
+   "largo": 1787
+  },
+  {
+   "nombre": "diagnostico-tablero-auditorias.md",
+   "titulo": "Diagnóstico con el tablero de auditorías",
+   "origen": "Arrego",
+   "largo": 2006
+  },
+  {
+   "nombre": "evaluacion-desempeno-auditores.md",
+   "titulo": "Evaluación de desempeño de auditores de despacho",
+   "origen": "Arrego",
+   "largo": 2669
+  },
+  {
+   "nombre": "muestreo-auditoria-pallets.md",
+   "titulo": "Muestreo para auditar pallets y despachos",
+   "origen": "Arrego",
+   "largo": 2947
+  },
+  {
+   "nombre": "reclamos-tienda-causa-raiz.md",
+   "titulo": "Reclamos de tienda y causa raíz",
+   "origen": "Arrego",
+   "largo": 2294
+  },
+  {
+   "nombre": "redaccion-auditoria-despacho.md",
+   "titulo": "Redacción para auditoría de despacho (hallazgos, correos, WhatsApp e informes)",
+   "origen": "Arrego",
+   "largo": 2282
+  },
+  {
+   "nombre": "aslumen-calidad-de-codigo.md",
+   "titulo": "Calidad de código (depurar, revisar, probar, Git y seguridad)",
+   "origen": "THEMENDO",
+   "largo": 4745
+  },
+  {
+   "nombre": "aslumen-calidad-de-datos.md",
+   "titulo": "Calidad y limpieza de datos (Excel y CSV del CEDI)",
+   "origen": "THEMENDO",
+   "largo": 3865
+  },
+  {
+   "nombre": "aslumen-desarrollo-de-apps.md",
+   "titulo": "Desarrollo de apps y automatizaciones (método y herramientas de ASLUMEN)",
+   "origen": "THEMENDO",
+   "largo": 8099
+  },
+  {
+   "nombre": "aslumen-ingles-logistica.md",
+   "titulo": "Inglés para logística y CEDI (glosario práctico)",
+   "origen": "THEMENDO",
+   "largo": 3472
+  },
+  {
+   "nombre": "aslumen-laboral-colombia.md",
+   "titulo": "Orientación laboral básica en Colombia (turnos, recargos y prestaciones)",
+   "origen": "THEMENDO",
+   "largo": 3382
+  },
+  {
+   "nombre": "aslumen-metodos-de-trabajo.md",
+   "titulo": "Métodos de trabajo para tareas complejas (proyectos, investigación, enseñanza, prompts y agentes)",
+   "origen": "THEMENDO",
+   "largo": 4860
+  },
+  {
+   "nombre": "aslumen-picking-y-pedidos-cedi.md",
+   "titulo": "Pedidos y picking con el maestro de ubicaciones (método del Especialista CEDI de ASLUMEN)",
+   "origen": "THEMENDO",
+   "largo": 5945
+  },
+  {
+   "nombre": "aslumen-sst-bodega.md",
+   "titulo": "Seguridad y salud en el trabajo en bodega (práctica diaria)",
+   "origen": "THEMENDO",
+   "largo": 4529
+  },
+  {
+   "nombre": "auditoria-cedi.md",
+   "titulo": "Senior en auditorías de centro de distribución (enfoque Jerónimo Martins / Tiendas Ara)",
+   "origen": "THEMENDO",
+   "largo": 5337
+  },
+  {
+   "nombre": "bodega-inventarios.md",
+   "titulo": "Inventarios y logística de bodega",
+   "origen": "THEMENDO",
+   "largo": 2691
+  },
+  {
+   "nombre": "cadena-de-suministro.md",
+   "titulo": "Especialista en cadena de suministro",
+   "origen": "THEMENDO",
+   "largo": 2418
+  },
+  {
+   "nombre": "correos-e-informes.md",
+   "titulo": "Redactar correos e informes de trabajo",
+   "origen": "THEMENDO",
+   "largo": 3160
+  },
+  {
+   "nombre": "dashboards.md",
+   "titulo": "Dashboards en Excel",
+   "origen": "THEMENDO",
+   "largo": 1859
+  },
+  {
+   "nombre": "datos-y-pruebas.md",
+   "titulo": "Datos del artículo, reglas del CEDI y validación del paletizado",
+   "origen": "THEMENDO",
+   "largo": 7906
+  },
+  {
+   "nombre": "demanda-e-inventarios.md",
+   "titulo": "Planificación de demanda e inventarios",
+   "origen": "THEMENDO",
+   "largo": 1910
+  },
+  {
+   "nombre": "diagnostico-y-verificacion.md",
+   "titulo": "Diagnóstico y verificación de artículos y posiciones",
+   "origen": "THEMENDO",
+   "largo": 3729
+  },
+  {
+   "nombre": "distribucion-y-transporte.md",
+   "titulo": "Distribución, transporte y entregas",
+   "origen": "THEMENDO",
+   "largo": 2709
+  },
+  {
+   "nombre": "estadistica-probabilidad.md",
+   "titulo": "Estadística y probabilidad para logística",
+   "origen": "THEMENDO",
+   "largo": 3917
+  },
+  {
+   "nombre": "estadistica.md",
+   "titulo": "Estadística aplicada (Excel)",
+   "origen": "THEMENDO",
+   "largo": 1852
+  },
+  {
+   "nombre": "excel-avanzado-logistica.md",
+   "titulo": "Excel avanzado para logística",
+   "origen": "THEMENDO",
+   "largo": 4036
+  },
+  {
+   "nombre": "excel.md",
+   "titulo": "Experto en Excel",
+   "origen": "THEMENDO",
+   "largo": 4696
+  },
+  {
+   "nombre": "fichas-del-agente.md",
+   "titulo": "Fichas del agente de Paletizado 3D",
+   "origen": "THEMENDO",
+   "largo": 39769
+  },
+  {
+   "nombre": "logistica-empresarial.md",
+   "titulo": "Senior en logística empresarial",
+   "origen": "THEMENDO",
+   "largo": 3950
+  },
+  {
+   "nombre": "master-logistica-cedi.md",
+   "titulo": "Máster en logística de CEDI (visión estratégica)",
+   "origen": "THEMENDO",
+   "largo": 3830
+  },
+  {
+   "nombre": "matematica-logistica.md",
+   "titulo": "Matemática aplicada a la logística",
+   "origen": "THEMENDO",
+   "largo": 3206
+  },
+  {
+   "nombre": "mejora-continua-y-tiempos.md",
+   "titulo": "Management logístico, propuestas de mejora y desarrollo de la app – Cronómetro CEDI",
+   "origen": "THEMENDO",
+   "largo": 3837
+  },
+  {
+   "nombre": "motor-de-arrume.md",
+   "titulo": "Motor de arrume de palets (conformación de estibas)",
+   "origen": "THEMENDO",
+   "largo": 9567
+  },
+  {
+   "nombre": "normas-iso-cedi.md",
+   "titulo": "Normas ISO y normas técnicas para slotting y operación de CEDI",
+   "origen": "THEMENDO",
+   "largo": 4789
+  },
+  {
+   "nombre": "paletizado-cedi.md",
+   "titulo": "Agente del proyecto Paletizado 3D (CEDI ATS R10 Valledupar)",
+   "origen": "THEMENDO",
+   "largo": 2072
+  },
+  {
+   "nombre": "powerbi.md",
+   "titulo": "Power BI y Power Query",
+   "origen": "THEMENDO",
+   "largo": 2454
+  },
+  {
+   "nombre": "programacion-lineal.md",
+   "titulo": "Programación lineal y optimización en logística",
+   "origen": "THEMENDO",
+   "largo": 3807
+  },
+  {
+   "nombre": "programacion-logistica.md",
+   "titulo": "Programación aplicada a la logística",
+   "origen": "THEMENDO",
+   "largo": 4238
+  },
+  {
+   "nombre": "recibo-de-mercancia.md",
+   "titulo": "Recibo de mercancía y conferencia (auditoría) de recibo",
+   "origen": "THEMENDO",
+   "largo": 2812
+  },
+  {
+   "nombre": "redaccion.md",
+   "titulo": "Redacción de trabajo (correos, informes, actas)",
+   "origen": "THEMENDO",
+   "largo": 1955
+  },
+  {
+   "nombre": "reubicacion-por-pasillos.md",
+   "titulo": "Reubicación de artículos por pasillo para una buena conformación de palets",
+   "origen": "THEMENDO",
+   "largo": 12798
+  },
+  {
+   "nombre": "sap-logistica.md",
+   "titulo": "SAP para logística y CEDI (MM, WM y EWM)",
+   "origen": "THEMENDO",
+   "largo": 3873
+  },
+  {
+   "nombre": "senior-inventario.md",
+   "titulo": "Senior en inventario (control y gobierno del inventario)",
+   "origen": "THEMENDO",
+   "largo": 3641
+  },
+  {
+   "nombre": "senior-logistica.md",
+   "titulo": "Senior en logística (gestión de operación y equipo)",
+   "origen": "THEMENDO",
+   "largo": 4270
+  },
+  {
+   "nombre": "slotting-avanzado.md",
+   "titulo": "Slotting avanzado (asignación de ubicaciones)",
+   "origen": "THEMENDO",
+   "largo": 3968
+  },
+  {
+   "nombre": "tecnicas-inventario.md",
+   "titulo": "Técnicas de inventario",
+   "origen": "THEMENDO",
+   "largo": 3866
+  },
+  {
+   "nombre": "ubicacion-cedi.md",
+   "titulo": "Ubicaciones y layout del CEDI",
+   "origen": "THEMENDO",
+   "largo": 3839
+  },
+  {
+   "nombre": "wpms-wms.md",
+   "titulo": "WPMS y sistemas WMS de bodega",
+   "origen": "THEMENDO",
+   "largo": 3369
+  }
+ ]
+}

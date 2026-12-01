@@ -1,0 +1,48 @@
+name: Publicar la página (GitHub Pages)
+
+# La misma pantalla de la app (movil/) queda en https://<usuario>.github.io/auditorias-despacho/
+# para que el enlace que el administrador manda por WhatsApp abra en cualquier celular, sin instalar nada.
+# Requisito: Settings → Pages → Source: «GitHub Actions».
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'movil/**'
+      - 'biblioteca/**'
+      - '.github/workflows/publicar-pagina.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Armar la biblioteca y revisar
+        run: |
+          node scripts/armar-biblioteca.js
+          node --test pruebas/formatos.test.mjs
+      - name: Preparar la carpeta
+        run: |
+          mkdir -p sitio
+          cp -r movil/. sitio/
+          rm -rf sitio/pruebas
+          touch sitio/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sitio
+      - id: despliegue
+        uses: actions/deploy-pages@v4

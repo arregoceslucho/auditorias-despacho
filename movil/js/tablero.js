@@ -2,12 +2,19 @@
 // registros: [{ id, auditor_id, formato, fecha 'AAAA-MM-DD', metricas: {...}, tarea_id }]
 // auditores: [{ id, nombre, sap, nave, turno, activo }]
 // tareas: [{ id, auditor_id, formatos: [], estado, vence, creado }]
+import { formato } from './formatos.js';
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const prom = (l) => (l.length ? r1(l.reduce((s, x) => s + x, 0) / l.length) : null);
 const hoyCol = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 
-export const NOMBRES_FORMATO = { f1: 'Evaluación mensual', f2: 'Chequeo en muelle', f3: 'Cargue de vehículo', f4: 'Conteo ciego', f5: 'Reclamo de tienda' };
+// Nombres cortos de los 5 fijos; los formatos personalizados (p-xxxxxx) se resuelven con su nombre corto.
+const NOMBRES_FIJOS = { f1: 'Evaluación mensual', f2: 'Chequeo en muelle', f3: 'Cargue de vehículo', f4: 'Conteo ciego', f5: 'Reclamo de tienda' };
+const nombrePersonalizado = (k) => { const f = typeof k === 'string' && /^p-/.test(k) ? formato(k) : null; return f ? f.corto : undefined; };
+export const NOMBRES_FORMATO = new Proxy(NOMBRES_FIJOS, {
+  get: (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : nombrePersonalizado(k)),
+  has: (o, k) => Object.prototype.hasOwnProperty.call(o, k) || !!nombrePersonalizado(k),
+});
 export const METAS = { nota: 3.5, conformidad: 95, exactitud: 99, aptos: 95, tareas: 90 };
 
 export function armarTablero({ registros = [], auditores = [], tareas = [] }, { desde = '', hasta = '', nave = '', auditor = '' } = {}) {

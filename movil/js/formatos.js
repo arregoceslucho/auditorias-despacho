@@ -182,7 +182,162 @@ export const FORMATOS = [
   },
 ];
 
-export const formato = (id) => FORMATOS.find((f) => f.id === id) || null;
+// ---------------------------------------------------------------------------------------------
+// FORMATOS PERSONALIZADOS: el administrador copia un formato en papel desde una foto (la IA arma su
+// estructura), lo revisa y queda igual que los 5 fijos (se llena, se asigna, sale en PDF y en el tablero).
+// Se guardan en la nube (hoja «plantillas») y en el celular (para llenar sin señal).
+// Esquema: { id: 'p-xxxxxx', codigo, titulo, subtitulo, corto, descripcion, instrucciones, version, activo,
+//   encabezado: [campos], secciones: [checklist | campos | lineas (con columnas) | area], firmas: [] }
+export const PERSONALIZADOS = [];
+export const formato = (id) => FORMATOS.find((f) => f.id === id) || PERSONALIZADOS.find((f) => f.id === id) || null;
+export const esPersonalizado = (id) => /^p-[a-z0-9]{4,12}$/.test(String(id || ''));
+// Carga (o recarga) los personalizados. lista: definiciones, o filas { id, version, activo, definicion }.
+export function registrarFormatos(lista = []) {
+  const nuevos = [];
+  for (const x of Array.isArray(lista) ? lista : []) {
+    try {
+      const def = x && x.definicion && typeof x.definicion === 'object' ? { ...x.definicion, id: x.id, version: x.version ?? x.definicion.version, activo: x.activo } : x;
+      const f = limpiarPlantilla(def).formato;
+      if (f.id && !nuevos.some((y) => y.id === f.id)) nuevos.push(f);
+    } catch { /* la definición dañada se ignora */ }
+  }
+  PERSONALIZADOS.splice(0, PERSONALIZADOS.length, ...nuevos);
+  return PERSONALIZADOS.length;
+}
+// Los 5 fijos + los personalizados activos (con todos: true, también los desactivados)
+export const formatosDisponibles = ({ todos = false } = {}) => FORMATOS.concat(PERSONALIZADOS.filter((f) => todos || f.activo !== false));
+
+const TIPOS_CAMPO = ['texto', 'numero', 'fecha', 'hora', 'mes', 'opciones', 'area', 'foto'];
+const TIPOS_COLUMNA = ['texto', 'numero', 'fecha', 'hora', 'opciones', 'sino'];
+const AUTOMATICOS = { nombre: { id: 'auditor', etiqueta: 'Nombre del auditor', tipo: 'auto' }, sap: { id: 'sap', etiqueta: 'SAP del auditor', tipo: 'auto' }, nave: { id: 'nave', etiqueta: 'Nave', tipo: 'opciones' }, turno: { id: 'turno', etiqueta: 'Turno', tipo: 'opciones' } };
+const txtP = (v, max = 120) => (v === null || v === undefined || typeof v === 'object' ? '' : String(v).replace(/\s+/g, ' ').trim().slice(0, max));
+const slug = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30);
+const verdad = (v) => v === true || v === 'true' || v === 'si' || v === 'sí' || v === 1;
+// ¿Este campo del encabezado es uno de los que pone la app sola (nombre, SAP, nave, turno)?
+function automaticoDe(c, etiqueta) {
+  if (AUTOMATICOS[c.de]) return c.de;
+  if (c.tipo && !['texto', 'auto', 'opciones'].includes(c.tipo)) return '';
+  const e = etiqueta.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (/supervisor|firma|evaluador|jefe|conductor|operador/.test(e)) return '';
+  if (/\bsap\b|id empleado|codigo del auditor/.test(e)) return 'sap';
+  if (/\bauditor\b/.test(e) && !/cedula/.test(e)) return 'nombre';
+  if (/^(cedi \/ )?nave\b/.test(e)) return 'nave';
+  if (/^turno\b/.test(e)) return 'turno';
+  return '';
+}
+
+// Valida y limpia la estructura que propone la IA (o la que edita el administrador). Función pura:
+// la usan la nube (antes de guardar) y la app (al cargar y al revisar). Devuelve { formato, avisos }.
+export function limpiarPlantilla(x, { id = '' } = {}) {
+  const avisos = [];
+  const src = x && typeof x === 'object' ? (x.formato && typeof x.formato === 'object' ? x.formato : x) : {};
+  const usados = new Set(['auditor', 'sap', 'nave', 'turno', 'fecha', 'kpis', 'pallets', 'lineas', 'reproceso', 'liberado', 'foto_escaneo']);
+  const unico = (base, pref) => { let b = slug(base) || pref; if (/^\d/.test(b)) b = pref + '_' + b; let k = b, i = 2; while (usados.has(k)) k = `${b}_${i++}`; usados.add(k); return k; };
+  const vistos = new Set();
+  const numeroP = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v)) ? undefined : Number(v));
+  const campoLimpio = (c, enEncabezado) => {
+    if (typeof c === 'string') c = { etiqueta: c };
+    if (!c || typeof c !== 'object') return null;
+    const etiqueta = txtP(c.etiqueta || c.nombre || c.label, 80);
+    if (!etiqueta) return null;
+    if (enEncabezado) {
+      const de = automaticoDe(c, etiqueta);
+      if (de) {
+        const a = AUTOMATICOS[de];
+        if (vistos.has(a.id)) return null;
+        vistos.add(a.id);
+        return a.tipo === 'auto' ? { id: a.id, etiqueta, tipo: 'auto', de } : { id: a.id, etiqueta, tipo: 'opciones', opciones: de === 'nave' ? NAVES : TURNOS, de };
+      }
+    }
+    const o = { id: '', etiqueta, tipo: TIPOS_CAMPO.includes(c.tipo) ? c.tipo : 'texto' };
+    if (o.tipo === 'foto' && enEncabezado) o.tipo = 'texto';
+    if (o.tipo === 'opciones') {
+      const ops = [...new Set((Array.isArray(c.opciones) ? c.opciones : String(c.opciones || '').split(/[,;|]/)).map((z) => txtP(z, 40)).filter(Boolean))].slice(0, 20);
+      if (ops.length < 2) o.tipo = 'texto'; else o.opciones = ops;
+    }
+    if (enEncabezado && o.tipo === 'fecha' && !vistos.has('fecha')) { vistos.add('fecha'); o.id = 'fecha'; o.hoy = true; }
+    else o.id = unico(c.id || etiqueta, 'campo');
+    if (verdad(c.requerido)) o.requerido = true;
+    if (o.tipo === 'numero') { const mi = numeroP(c.min), ma = numeroP(c.max); if (mi !== undefined) o.min = mi; if (ma !== undefined) o.max = ma; if (verdad(c.decimales) || Number(c.decimales) > 0) o.decimales = 1; }
+    if (o.tipo === 'texto' && verdad(c.mayusculas)) o.mayusculas = true;
+    return o;
+  };
+
+  // Encabezado: siempre con fecha, nombre y SAP del auditor (los dos últimos los pone la app)
+  const enc = (Array.isArray(src.encabezado) ? src.encabezado : []).slice(0, 24).map((c) => campoLimpio(c, true)).filter(Boolean).slice(0, 20);
+  if (!vistos.has('fecha')) enc.unshift({ id: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', requerido: true, hoy: true });
+  if (!vistos.has('auditor')) enc.splice(enc.findIndex((c) => c.id === 'fecha') + 1, 0, { id: 'auditor', etiqueta: 'Nombre del auditor', tipo: 'auto', de: 'nombre' });
+  if (!vistos.has('sap')) enc.splice(enc.findIndex((c) => c.id === 'auditor') + 1, 0, { id: 'sap', etiqueta: 'SAP del auditor', tipo: 'auto', de: 'sap' });
+
+  const secciones = [];
+  for (const s of (Array.isArray(src.secciones) ? src.secciones : []).slice(0, 12)) {
+    if (!s || typeof s !== 'object') continue;
+    if (s.tipo === 'checklist') {
+      const items = (Array.isArray(s.items) ? s.items : []).slice(0, 80).map((it) => (typeof it === 'string' ? { titulo: it } : it)).filter((it) => it && typeof it === 'object')
+        .map((it) => {
+          const titulo = txtP(it.titulo || it.texto || it.detalle, 120);
+          const texto = txtP(it.detalle !== undefined ? it.detalle : it.texto, 300);
+          return titulo ? { titulo, texto: texto === titulo ? '' : texto, critico: verdad(it.critico) } : null;
+        }).filter(Boolean).slice(0, 60).map((it, i) => ({ n: i + 1, ...it }));
+      if (!items.length) { avisos.push(`Se quitó la lista «${txtP(s.titulo, 60) || 'sin título'}» porque no tenía ítems.`); continue; }
+      secciones.push({ tipo: 'checklist', id: unico(s.id || s.titulo || 'lista', 'lista'), titulo: txtP(s.titulo, 100) || 'Lista de chequeo', escala: s.escala === 'puntaje' ? 'puntaje' : 'sino', items });
+    } else if (s.tipo === 'campos') {
+      const campos = (Array.isArray(s.campos) ? s.campos : []).slice(0, 40).map((c) => campoLimpio(c, false)).filter(Boolean).slice(0, 30);
+      if (campos.length) secciones.push({ tipo: 'campos', titulo: txtP(s.titulo, 100) || 'Datos', campos });
+    } else if (s.tipo === 'lineas') {
+      const ids = new Set();
+      const columnas = (Array.isArray(s.columnas) ? s.columnas : []).slice(0, 10).map((c) => (typeof c === 'string' ? { etiqueta: c } : c)).filter((c) => c && typeof c === 'object').map((c) => {
+        const etiqueta = txtP(c.etiqueta || c.nombre, 60); if (!etiqueta) return null;
+        let cid = slug(c.id || etiqueta) || 'col'; if (/^\d/.test(cid)) cid = 'c_' + cid; let k = cid, i = 2; while (ids.has(k)) k = `${cid}_${i++}`; ids.add(k);
+        const o = { id: k, etiqueta, tipo: TIPOS_COLUMNA.includes(c.tipo) ? c.tipo : 'texto' };
+        if (o.tipo === 'opciones') { const ops = [...new Set((Array.isArray(c.opciones) ? c.opciones : String(c.opciones || '').split(/[,;|]/)).map((z) => txtP(z, 40)).filter(Boolean))].slice(0, 20); if (ops.length < 2) o.tipo = 'texto'; else o.opciones = ops; }
+        if (o.tipo === 'sino' && verdad(c.critico)) o.critico = true;
+        return o;
+      }).filter(Boolean).slice(0, 8);
+      if (!columnas.length) { avisos.push(`Se quitó la tabla «${txtP(s.titulo, 60) || 'sin título'}» porque no tenía columnas.`); continue; }
+      const max = Math.max(1, Math.min(60, Math.floor(Number(s.max)) || 30));
+      secciones.push({ tipo: 'lineas', id: unico(s.id || s.titulo || 'tabla', 'tabla'), titulo: txtP(s.titulo, 100) || 'Tabla', columnas, min: Math.max(0, Math.min(max, Math.floor(Number(s.min)) || 0)), max, filas: Math.max(1, Math.min(30, Math.floor(Number(s.filas)) || 10)) });
+    } else if (s.tipo === 'area') {
+      const etiqueta = txtP(s.etiqueta || s.titulo, 100) || 'Observaciones';
+      secciones.push({ tipo: 'area', id: unico(s.id || etiqueta, 'texto'), etiqueta });
+    }
+  }
+  if (!secciones.length) { avisos.push('No se encontraron secciones: se dejó un espacio de observaciones.'); secciones.push({ tipo: 'area', id: unico('observaciones', 'texto'), etiqueta: 'Observaciones' }); }
+
+  let firmas = (Array.isArray(src.firmas) ? src.firmas : []).slice(0, 4).map((fi) => (typeof fi === 'string' ? { etiqueta: fi } : fi)).filter((fi) => fi && typeof fi === 'object' && txtP(fi.etiqueta, 80))
+    .map((fi) => ({ id: unico(fi.id && /^firma/.test(fi.id) ? fi.id : 'firma_' + slug(fi.etiqueta).replace(/^firma_?(de(l)?_)?/, ''), 'firma'), etiqueta: txtP(fi.etiqueta, 80), pie: txtP(fi.pie, 60) || 'Nombre y cargo' }));
+  if (!firmas.length) firmas = [{ id: unico('firma_auditor', 'firma'), etiqueta: 'Firma del auditor', pie: 'Nombre y SAP' }];
+
+  const pid = esPersonalizado(src.id) ? src.id : esPersonalizado(id) ? id : '';
+  const titulo = txtP(src.titulo, 120) || 'FORMATO PERSONALIZADO';
+  const f = {
+    id: pid, personalizado: true,
+    codigo: txtP(src.codigo, 40) || (pid ? 'FORMATO ' + pid.slice(2).toUpperCase() : 'FORMATO NUEVO'),
+    titulo, subtitulo: txtP(src.subtitulo, 120),
+    corto: txtP(src.corto, 60) || (titulo.length > 60 ? titulo.slice(0, 57) + '…' : titulo),
+    descripcion: txtP(src.descripcion, 300) || 'Formato copiado desde una foto del papel.',
+    instrucciones: txtP(src.instrucciones, 500),
+    version: Math.max(1, Math.floor(Number(src.version)) || 1),
+    activo: src.activo !== false && src.activo !== 'false',
+    encabezado: enc, secciones, firmas,
+  };
+  if (!f.instrucciones) delete f.instrucciones;
+  if (!f.subtitulo) delete f.subtitulo;
+  return { formato: f, avisos };
+}
+
+// Pone en los datos lo que le falte según la definición (p. ej. un borrador de una versión anterior del formato)
+export function completarDatos(fid, d) {
+  const f = formato(fid); if (!f || !d) return d;
+  const base = datosIniciales(fid, {});
+  for (const k of Object.keys(base)) if (d[k] === undefined) d[k] = base[k];
+  for (const s of f.secciones) {
+    if (s.tipo === 'checklist') d[s.id] = s.items.map((it) => (Array.isArray(d[s.id]) ? d[s.id].find((x) => x && x.n === it.n) : null) || { n: it.n, valor: '', obs: '' });
+    if (s.tipo === 'lineas' && s.columnas && !Array.isArray(d[s.id])) d[s.id] = [filaVacia(s)];
+  }
+  return d;
+}
+export const filaVacia = (s) => Object.fromEntries((s.columnas || []).map((c) => [c.id, '']));
 
 // ---------------------------------------------------------------------------------------------
 // Datos vacíos de un formato para un auditor (con lo que se llena solo).
@@ -202,7 +357,7 @@ export function datosIniciales(fid, auditor = {}, hoy = new Date()) {
     if (s.tipo === 'pallets') d.pallets = Array.from({ length: s.min }, (_, i) => palletVacio(i + 1));
     if (s.tipo === 'checklist') d[s.id] = s.items.map((it) => ({ n: it.n, valor: '', obs: '' }));
     if (s.tipo === 'campos') for (const c of s.campos) d[c.id] = c.tipo === 'opciones' && c.opciones[0] === 'No' ? 'No' : '';
-    if (s.tipo === 'lineas') d.lineas = [lineaVacia()];
+    if (s.tipo === 'lineas') { if (s.columnas) d[s.id] = Array.from({ length: Math.max(1, s.min || 0) }, () => filaVacia(s)); else d.lineas = [lineaVacia()]; }
     if (s.tipo === 'reproceso') d.reproceso = '';
     if (s.tipo === 'liberacion') d.liberado = '';
     if (s.tipo === 'area') d[s.id] = '';
@@ -217,6 +372,7 @@ export function datosEnBlanco(fid) {
   for (const s of f.secciones) {
     if (s.tipo === 'pallets') d.pallets = Array.from({ length: s.max }, (_, i) => ({ ...palletVacio(i + 1), id: `Pallet ${i + 1}: ____________` }));
     if (s.tipo === 'campos') for (const c of s.campos) d[c.id] = '';
+    if (s.tipo === 'lineas' && s.columnas) d[s.id] = Array.from({ length: s.filas || 10 }, () => filaVacia(s));
   }
   return d;
 }
@@ -230,6 +386,8 @@ const r2 = (x) => Math.round(x * 100) / 100;
 // ---------------------------------------------------------------------------------------------
 // Cálculos de cada formato. Devuelve { resumen (texto corto), nota, nivel, conformidad, ... , hallazgos: [] }
 export function calcular(fid, d) {
+  const fp = formato(fid);
+  if (fp && fp.personalizado) return calcularPersonalizado(fp, d || {});
   const m = { hallazgos: [] };
   if (fid === 'f1') {
     let total = 0, completo = true;
@@ -335,6 +493,45 @@ export function calcular(fid, d) {
   throw new Error('Formato desconocido: ' + fid);
 }
 
+// Formatos personalizados: % de cumplimiento de sus listas de chequeo (Sí/No o puntaje 1 a 5),
+// hallazgos de cada «No cumple» o puntaje de 1 o 2 (crítico si el ítem es crítico) y de los «No» de sus tablas.
+function calcularPersonalizado(f, d) {
+  const m = { hallazgos: [] };
+  let aplica = 0, cumple = 0, filas = 0;
+  for (const s of f.secciones) {
+    if (s.tipo === 'checklist') {
+      for (const it of d[s.id] || []) {
+        const def = s.items.find((x) => x.n === it.n); if (!def) continue;
+        if (s.escala === 'puntaje') {
+          const p = numero(it.valor); if (p === null || p < 1 || p > 5) continue;
+          aplica++; cumple += p / 5;
+          if (p <= 2) m.hallazgos.push({ item: `${it.n}. ${def.titulo}`, texto: it.obs || `Puntaje ${p} de 5`, critico: !!def.critico });
+        } else {
+          if (it.valor !== 'si' && it.valor !== 'no') continue;
+          aplica++;
+          if (it.valor === 'si') cumple++;
+          else m.hallazgos.push({ item: `${it.n}. ${def.titulo}`, texto: it.obs || def.texto || '', critico: !!def.critico });
+        }
+      }
+    }
+    if (s.tipo === 'lineas' && s.columnas) {
+      for (const fila of d[s.id] || []) {
+        if (!fila || !s.columnas.some((c) => String(fila[c.id] ?? '').trim() !== '')) continue;
+        filas++;
+        const quien = s.columnas.filter((c) => c.tipo !== 'sino').map((c) => fila[c.id]).filter((v) => String(v ?? '').trim()).slice(0, 2).join(' · ');
+        for (const c of s.columnas) if (c.tipo === 'sino' && fila[c.id] === 'no') m.hallazgos.push({ item: `${s.titulo} · ${c.etiqueta}`, texto: quien || 'No', critico: !!c.critico });
+      }
+    }
+  }
+  const criticos = m.hallazgos.filter((h) => h.critico).length;
+  m.items = aplica; m.filas = filas; m.criticos = criticos;
+  m.conformidad = aplica ? r1((cumple / aplica) * 100) : null;
+  m.apto = criticos === 0;
+  const hall = m.hallazgos.length ? ` · ${m.hallazgos.length} hallazgo(s)${criticos ? ` (${criticos} crítico(s))` : ''}` : ' · sin hallazgos';
+  m.resumen = aplica ? `${m.conformidad}% de cumplimiento${hall}` : filas ? `${filas} fila(s) registradas${hall}` : 'Formato diligenciado';
+  return m;
+}
+
 // Revisión antes de enviar: lista de lo que falta o está mal (vacía = se puede enviar).
 export function validar(fid, d) {
   const f = formato(fid), faltan = [];
@@ -356,9 +553,13 @@ export function validar(fid, d) {
     if (s.tipo === 'checklist') {
       const sin = (d[s.id] || []).filter((it) => !it.valor);
       if (sin.length) faltan.push(`${s.titulo}: faltan ${sin.length} ítem(s) por marcar`);
-      for (const it of d[s.id] || []) if (it.valor === 'no' && vacio(it.obs)) faltan.push(`${s.titulo} · ítem ${it.n}: escribir el hallazgo`);
+      const malo = (it) => it.valor === 'no' || (s.escala === 'puntaje' && Number(it.valor) >= 1 && Number(it.valor) <= 2);
+      for (const it of d[s.id] || []) if (malo(it) && vacio(it.obs)) faltan.push(`${s.titulo} · ítem ${it.n}: escribir el hallazgo`);
     }
-    if (s.tipo === 'lineas') {
+    if (s.tipo === 'lineas' && s.columnas) {
+      const con = (d[s.id] || []).filter((fila) => fila && s.columnas.some((c) => !vacio(fila[c.id])));
+      if (con.length < (s.min || 0)) faltan.push(`${s.titulo}: llenar al menos ${s.min} fila(s)`);
+    } else if (s.tipo === 'lineas') {
       const con = (d.lineas || []).filter((l) => !vacio(l.sku) || !vacio(l.contado));
       if (!con.length) faltan.push('Contar al menos una línea');
       for (const l of con) if (vacio(l.contado) || vacio(l.sistema)) faltan.push(`Línea ${l.sku || 'sin código'}: falta contado o sistema`);
@@ -401,15 +602,21 @@ export function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {},
         <tr><td><b>% Conformidad de Inspección:</b> ${m.conformidad ?? '—'}%</td><td><b>¿Requiere Reproceso Inmediato?:</b> ${m.reproceso === 'Sí' ? '[X] Sí [ ] No' : '[ ] Sí [X] No'}</td></tr></table>`);
     }
     if (s.tipo === 'checklist') {
-      partes.push(`<table class="t"><tr><th colspan="4">${esc(s.titulo)}</th></tr><tr><th>N°</th><th>Aspecto</th><th>Cumple</th><th>Observaciones</th></tr>
-        ${(d[s.id] || []).map((it) => { const def = s.items.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${enBlanco ? '☐ Sí ☐ No ☐ N/A' : marca(it.valor)}</td><td>${esc(it.obs)}</td></tr>`; }).join('')}</table>`);
+      const pts = s.escala === 'puntaje';
+      partes.push(`<table class="t"><tr><th colspan="4">${esc(s.titulo)}</th></tr><tr><th>N°</th><th>Aspecto</th><th>${pts ? 'Puntaje (1 a 5)' : 'Cumple'}</th><th>Observaciones</th></tr>
+        ${(d[s.id] || []).map((it) => { const def = s.items.find((x) => x.n === it.n); if (!def) return ''; const mal = it.valor === 'no' || (pts && Number(it.valor) >= 1 && Number(it.valor) <= 2); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}${def.texto ? ':' : ''}</b> ${esc(def.texto)}${def.critico && f.personalizado ? ' <small>(crítico)</small>' : ''}</td><td class="c ${mal ? 'mal' : ''}">${enBlanco ? (pts ? '1 · 2 · 3 · 4 · 5' : '☐ Sí ☐ No ☐ N/A') : pts ? esc(it.valor) : marca(it.valor)}</td><td>${esc(it.obs)}</td></tr>`; }).join('')}</table>`);
     }
     if (s.tipo === 'campos') {
       partes.push(`<table class="t"><tr><th colspan="2">${esc(s.titulo)}</th></tr>${s.campos.map((c) => c.tipo === 'foto'
         ? `<tr><td><b>${esc(c.etiqueta)}</b></td><td>${img(foto(d[c.id]), 180) || '—'}</td></tr>`
         : `<tr><td><b>${esc(c.etiqueta)}</b></td><td>${esc(d[c.id]).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>`);
     }
-    if (s.tipo === 'lineas') {
+    if (s.tipo === 'lineas' && s.columnas) {
+      const filas = (d[s.id] || []).filter((x) => x && (enBlanco || s.columnas.some((c) => String(x[c.id] ?? '').trim() !== '')));
+      const celda = (c, v) => (c.tipo === 'sino' ? (enBlanco ? '☐ Sí ☐ No' : marca(v)) : esc(v));
+      partes.push(`<table class="t"><tr><th colspan="${s.columnas.length + 1}">${esc(s.titulo)}</th></tr><tr><th>N°</th>${s.columnas.map((c) => `<th>${esc(c.etiqueta)}</th>`).join('')}</tr>
+        ${filas.map((x, i) => `<tr><td class="c">${i + 1}</td>${s.columnas.map((c) => `<td class="${c.tipo === 'sino' || c.tipo === 'numero' ? 'c' : ''} ${c.tipo === 'sino' && x[c.id] === 'no' ? 'mal' : ''}">${celda(c, x[c.id])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${s.columnas.length + 1}">Sin filas</td></tr>`}</table>`);
+    } else if (s.tipo === 'lineas') {
       partes.push(f.instrucciones ? `<p><i>${esc(f.instrucciones)}</i></p>` : '');
       partes.push(`<table class="t"><tr><th>Código</th><th>Descripción</th><th>Contado</th><th>Sistema</th><th>Diferencia</th><th>Trocado</th><th>Obs.</th></tr>
         ${(enBlanco ? Array.from({ length: 15 }, lineaVacia) : (d.lineas || []).filter((l) => l.sku || l.contado !== '')).map((l) => { const dif = numero(l.contado) !== null && numero(l.sistema) !== null ? numero(l.contado) - numero(l.sistema) : ''; return `<tr><td>${esc(l.sku)}</td><td>${esc(l.descripcion)}</td><td class="c">${esc(l.contado)}</td><td class="c">${esc(l.sistema)}</td><td class="c ${dif ? 'mal' : ''}">${dif === '' ? '' : dif > 0 ? '+' + dif : dif}</td><td class="c">${l.trocado ? '✘' : ''}</td><td>${esc(l.obs)}</td></tr>`; }).join('')}
@@ -419,7 +626,8 @@ export function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {},
     if (s.tipo === 'reproceso') { /* va en la tabla de totales */ }
     if (s.tipo === 'area') partes.push(`<div class="caja"><b>${esc(s.etiqueta)}:</b><br>${esc(d[s.id]).replace(/\n/g, '<br>') || '&nbsp;'}</div>`);
   }
-  if (fid === 'f3' && !enBlanco) partes.push(`<p><b>Resultado:</b> ${esc(m.resumen)}</p>`);
+  if ((fid === 'f3' || f.personalizado) && !enBlanco) partes.push(`<p><b>Resultado:</b> ${esc(m.resumen)}</p>`);
+  if (f.personalizado && f.instrucciones) partes.unshift(`<p><i>Instrucciones: ${esc(f.instrucciones)}</i></p>`);
   if (d.foto_escaneo && foto(d.foto_escaneo)) partes.push(`<div class="caja"><b>Anexo: formato en papel escaneado</b> (leído con IA y revisado por quien lo envió)<br>${img(foto(d.foto_escaneo), 520)}</div>`);
   const firmas = (f.firmas || []).map((fi) => `<td class="firma">${img(d[fi.id], 70) || '<div style="height:60px"></div>'}<div class="linea">${esc(fi.etiqueta)}</div><small>${esc(fi.pie)}</small></td>`).join('');
   const fecha = registro.creado ? new Date(new Date(registro.creado).getTime() - 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : '';
@@ -434,7 +642,7 @@ table.enc td{border:none;border-bottom:1px solid #bbb}.c{text-align:center}.mal{
 td.firma{border:none;text-align:center;width:50%;padding-top:16px}.linea{border-top:1px solid #333;margin:4px 20px 0;padding-top:2px}
 .pie{margin-top:14px;font-size:9px;color:#555;border-top:1px solid #ccc;padding-top:4px}
 </style></head><body>
-<h1>${esc(f.titulo)}</h1><h2>${esc(EMPRESA)}</h2><h3>${esc(f.codigo)}: ${esc(f.subtitulo)}</h3>
+<h1>${esc(f.titulo)}</h1><h2>${esc(EMPRESA)}</h2><h3>${esc(f.codigo)}${f.subtitulo ? ': ' + esc(f.subtitulo) : f.personalizado ? ' · versión ' + esc(f.version) : ''}</h3>
 <table class="enc">${filasEnc.join('')}</table>
 ${partes.join('\n')}
 <table><tr>${firmas}</tr></table>
@@ -456,18 +664,19 @@ export function nombreArchivo(fid, d, auditor = {}) {
 // encima de los datos (nunca toca nombre, SAP ni firmas: eso lo pone la app).
 const camposLegibles = (lista) => lista.filter((c) => c.tipo !== 'auto' && c.tipo !== 'foto' && !c.de);
 export function esquemaEscaneo(fid) {
-  const lista = fid ? [formato(fid)].filter(Boolean) : FORMATOS;
+  const lista = fid ? [formato(fid)].filter(Boolean) : formatosDisponibles();
   const desc = (c) => `"${c.id}": ${c.tipo === 'numero' ? 'número' : c.tipo === 'fecha' ? '"AAAA-MM-DD"' : c.tipo === 'hora' ? '"HH:MM"' : c.tipo === 'mes' ? '"AAAA-MM"' : c.tipo === 'opciones' ? c.opciones.map((o) => JSON.stringify(o)).join(' | ') : 'texto'} (${c.etiqueta})`;
   return lista.map((f) => {
-    const l = [`FORMATO "${f.id}" = ${f.codigo}: ${f.titulo} (${f.subtitulo})`, 'Campos del encabezado:'];
+    const l = [`FORMATO "${f.id}" = ${f.codigo}: ${f.titulo}${f.subtitulo ? ` (${f.subtitulo})` : ''}${f.personalizado ? ' [formato propio del CEDI]' : ''}`, 'Campos del encabezado:'];
     camposLegibles(f.encabezado).forEach((c) => l.push('  ' + desc(c)));
     for (const s of f.secciones) {
       if (s.tipo === 'kpis') l.push('"kpis": lista de 5 objetos {"id", "resultado": número leído, "puntaje": 1 a 5 si está marcado} con id ' + KPIS.map((k) => `"${k.id}" = ${k.nombre}`).join('; '));
       if (s.tipo === 'pallets') l.push(`"pallets": lista de ${s.min} a ${s.max} objetos {"id": identificación del pallet, "items": [{"n": 1 a 8, "valor": "si" | "no", "obs": texto del hallazgo}]}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
       if (s.tipo === 'reproceso') l.push('"reproceso": "Sí" | "No"');
-      if (s.tipo === 'checklist') l.push(`"${s.id}": lista de {"n", "valor": "si" | "no" | "na", "obs"}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
+      if (s.tipo === 'checklist') l.push(`"${s.id}": lista de {"n", "valor": ${s.escala === 'puntaje' ? 'número de 1 a 5 (el puntaje marcado)' : '"si" | "no" | "na"'}, "obs"}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
       if (s.tipo === 'campos') camposLegibles(s.campos).forEach((c) => l.push('  ' + desc(c)));
-      if (s.tipo === 'lineas') l.push('"lineas": lista de {"sku", "descripcion", "contado": número, "sistema": número, "trocado": true | false, "obs"}');
+      if (s.tipo === 'lineas' && s.columnas) l.push(`"${s.id}": lista de filas (${s.titulo}), cada una {${s.columnas.map((c) => `"${c.id}": ${c.tipo === 'numero' ? 'número' : c.tipo === 'sino' ? '"si" | "no" | "na"' : c.tipo === 'fecha' ? '"AAAA-MM-DD"' : c.tipo === 'hora' ? '"HH:MM"' : c.tipo === 'opciones' ? c.opciones.map((o) => JSON.stringify(o)).join(' | ') : 'texto'} (${c.etiqueta})`).join(', ')}}`);
+      else if (s.tipo === 'lineas') l.push('"lineas": lista de {"sku", "descripcion", "contado": número, "sistema": número, "trocado": true | false, "obs"}');
       if (s.tipo === 'liberacion') l.push('"liberado": "Sí" | "No, reproceso"');
       if (s.tipo === 'area') l.push(`"${s.id}": texto (${s.etiqueta})`);
     }
@@ -524,10 +733,23 @@ export function aplicarEscaneo(fid, datos, leido) {
     if (s.tipo === 'reproceso') { const v = sinoDe(x.reproceso); if (v) d.reproceso = v === 'si' ? 'Sí' : 'No'; }
     if (s.tipo === 'checklist' && Array.isArray(x[s.id])) {
       let n2 = 0;
-      x[s.id].forEach((it, k) => { const n = Number(it?.n) || k + 1, t = d[s.id].find((y) => y.n === n); if (!t) return; const v = sinoDe(it?.valor, true); if (v) { t.valor = v; n2++; } const o = textoLeido(it?.obs); if (o) t.obs = o; });
+      x[s.id].forEach((it, k) => {
+        const n = Number(it?.n) || k + 1, t = (d[s.id] || []).find((y) => y.n === n); if (!t) return;
+        if (s.escala === 'puntaje') { const p = Number(it?.valor); if (Number.isInteger(p) && p >= 1 && p <= 5) { t.valor = p; n2++; } }
+        else { const v = sinoDe(it?.valor, true); if (v) { t.valor = v; n2++; } }
+        const o = textoLeido(it?.obs); if (o) t.obs = o;
+      });
       if (n2) llenos.push(`${s.titulo} (${n2} ítems)`);
     }
-    if (s.tipo === 'lineas' && Array.isArray(x.lineas)) {
+    if (s.tipo === 'lineas' && s.columnas && Array.isArray(x[s.id])) {
+      const ls = x[s.id].slice(0, s.max || 30).filter((fila) => fila && typeof fila === 'object').map((fila) => Object.fromEntries(s.columnas.map((c) => {
+        const v = fila[c.id];
+        if (c.tipo === 'sino') return [c.id, sinoDe(v, true)];
+        if (c.tipo === 'texto') return [c.id, textoLeido(v, 200)];
+        return [c.id, valorCampo(c, v)];
+      }))).filter((fila) => s.columnas.some((c) => fila[c.id] !== ''));
+      if (ls.length) { d[s.id] = ls; llenos.push(`${s.titulo} (${ls.length} fila(s))`); }
+    } else if (s.tipo === 'lineas' && Array.isArray(x.lineas)) {
       const ls = x.lineas.slice(0, s.max || 40).map((l) => ({ sku: textoLeido(l?.sku, 30), descripcion: textoLeido(l?.descripcion, 120), contado: String(numeroLeido(l?.contado)), sistema: String(numeroLeido(l?.sistema)), trocado: l?.trocado === true || sinoDe(l?.trocado) === 'si', obs: textoLeido(l?.obs, 200) }))
         .filter((l) => l.sku || l.contado !== '');
       if (ls.length) { d.lineas = ls; llenos.push(`${ls.length} línea(s)`); }

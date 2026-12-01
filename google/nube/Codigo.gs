@@ -24,6 +24,7 @@ var TABLAS = {
   tareas: ['id', 'auditor_id', 'formatos', 'titulo', 'nota', 'vence', 'estado', 'hechos', 'creado', 'por', 'actualizado', 'evento_id'],
   registros: ['id', 'tarea_id', 'auditor_id', 'formato', 'fecha', 'resumen', 'metricas', 'datos_id', 'pdf_id', 'pdf_url', 'fotos', 'creado', 'por', 'cliente_id', 'escaneo_id'],
   lecciones: ['fecha', 'quien', 'pregunta', 'respuesta', 'util'],
+  plantillas: ['id', 'codigo', 'titulo', 'definicion', 'version', 'activo', 'creado', 'actualizado', 'por', 'foto_id'],
 };
 
 // ---------------------------------------------------------------- arranque
@@ -60,12 +61,15 @@ function atender(b) {
 
   // Auditor (con su enlace) o administrador
   var q = quienEs(b);
+  cargarPlantillas(); // formatos personalizados (hoja «plantillas») para validar, PDF, tablero y escáner
+  if (a === 'plantillas_lista') return plantillasLista(q);
   if (a === 'yo') return yo(q);
   if (a === 'foto_subir') return fotoSubir(q, b);
   if (a === 'registro_guardar') return conCandado(function () { return registroGuardar(q, b); });
   if (a === 'mis_registros') return { registros: registrosDe(q.auditor ? q.auditor.id : String(b.auditor_id || ''), 60) };
   if (a === 'registro') return registroVer(q, b);
   if (a === 'agente') return agente(q, b);
+  if (/^agente_/.test(a)) return agenteAccion(q, a, b); // valorar 👍/👎, aprender, cronograma en Sheets, habilidades, lecciones (Habilidades.gs)
   if (a === 'escanear') return escanear(q, b);
   if (a === 'biblioteca_estado') return bibliotecaEstado();
 
@@ -84,6 +88,9 @@ function atender(b) {
   if (a === 'tablero_hoja') return tableroHoja(b);
   if (a === 'informe_doc') return informeDoc(b);
   if (a === 'plantillas') return plantillas();
+  if (a === 'plantilla_desde_foto') return plantillaDesdeFoto(q, b);
+  if (a === 'plantilla_guardar') return conCandado(function () { return plantillaGuardar(b); });
+  if (a === 'plantilla_estado') return conCandado(function () { return plantillaEstado(b); });
   if (a === 'google') return googleConfig(b);
   if (a === 'exportar') return exportarDatos(b);
   if (a === 'config') return config(b);
@@ -189,7 +196,9 @@ function tareasLista(b) {
 
 function tareaCrear(b) {
   var ids = Array.isArray(b.auditores) ? b.auditores : [];
-  var fs = (Array.isArray(b.formatos) ? b.formatos : []).filter(function (f) { return !!formato(f); });
+  // Formatos permitidos: los 5 fijos + los personalizados activos
+  var permitidos = formatosDisponibles().map(function (f) { return f.id; });
+  var fs = (Array.isArray(b.formatos) ? b.formatos : []).filter(function (f) { return permitidos.indexOf(f) >= 0; });
   if (!ids.length) throw err('Elige al menos un auditor', 400);
   if (!fs.length) throw err('Elige al menos un formato', 400);
   var lista = auditoresLista(true), t = tabla('tareas'), ahora = new Date().toISOString(), creadas = [];

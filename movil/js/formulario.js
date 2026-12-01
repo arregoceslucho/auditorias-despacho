@@ -1,6 +1,6 @@
 // Formulario de cualquier formato (definido en formatos.js): campos, KPIs con puntaje sugerido,
 // pallets (3 a 5) con Sí/No, lista de chequeo, líneas de conteo ciego, fotos comprimidas y firmas.
-import { formato, KPIS, ESCALA, calcular, palletVacio, lineaVacia } from './formatos.js';
+import { formato, KPIS, ESCALA, calcular, palletVacio, lineaVacia, filaVacia } from './formatos.js';
 import { esc } from './base.js';
 
 const valorDe = (o, ruta) => ruta.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
@@ -77,14 +77,28 @@ export function montarFormulario(cont, { fid, datos, fotos = new Map(), alFoto, 
       }
       if (s.tipo === 'checklist') {
         p.push(`<h3>${esc(s.titulo)}</h3>`);
-        datos[s.id].forEach((it, j) => {
-          const def = s.items.find((x) => x.n === it.n);
-          p.push(`<div class="item ${it.valor === 'no' ? 'mal' : ''}"><div class="tit">${it.n}. ${esc(def.titulo)}${def.critico ? ' <span class="chip rojo">crítico</span>' : ''}</div><div class="txt">${esc(def.texto)}</div>
-            ${sino(`${s.id}.${j}.valor`, true)}${it.valor === 'no' ? `<label>Hallazgo *<textarea data-ruta="${s.id}.${j}.obs">${esc(it.obs)}</textarea></label>` : ''}</div>`);
+        (datos[s.id] || []).forEach((it, j) => {
+          const def = s.items.find((x) => x.n === it.n); if (!def) return;
+          const pts = s.escala === 'puntaje', mal = it.valor === 'no' || (pts && Number(it.valor) >= 1 && Number(it.valor) <= 2);
+          p.push(`<div class="item ${mal ? 'mal' : ''}"><div class="tit">${it.n}. ${esc(def.titulo)}${def.critico ? ' <span class="chip rojo">crítico</span>' : ''}</div><div class="txt">${esc(def.texto)}</div>
+            ${pts ? `<div class="puntos" role="group" aria-label="Puntaje de 1 a 5">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-pitem="${s.id}.${j}.valor" data-n="${n}" class="${Number(it.valor) === n ? 'activo' : ''}" aria-pressed="${Number(it.valor) === n}">${n}</button>`).join('')}</div>` : sino(`${s.id}.${j}.valor`, true)}
+            ${mal ? `<label>Hallazgo *<textarea data-ruta="${s.id}.${j}.obs">${esc(it.obs)}</textarea></label>` : ''}</div>`);
         });
       }
       if (s.tipo === 'campos') p.push(`<h3>${esc(s.titulo)}</h3><div class="fila">${s.campos.map((c) => campo(c, c.id)).join('')}</div>`);
-      if (s.tipo === 'lineas') {
+      if (s.tipo === 'lineas' && s.columnas) {
+        p.push(`<h3>${esc(s.titulo)}</h3>`);
+        (datos[s.id] || []).forEach((fila, i) => {
+          p.push(`<div class="linea-f"><div class="tit"><b>Fila ${i + 1}</b></div>${s.columnas.map((c) => {
+            const ruta = `${s.id}.${i}.${c.id}`, v = fila[c.id] ?? '';
+            if (c.tipo === 'sino') return `<label>${esc(c.etiqueta)}<select data-ruta="${ruta}"><option value="">—</option>${[['si', 'Sí'], ['no', 'No'], ['na', 'N/A']].map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+            if (c.tipo === 'opciones') return `<label>${esc(c.etiqueta)}<select data-ruta="${ruta}"><option value="">—</option>${c.opciones.map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+            const tipo = { numero: 'number', fecha: 'date', hora: 'time' }[c.tipo] || 'text';
+            return `<label>${esc(c.etiqueta)}<input type="${tipo}" data-ruta="${ruta}" value="${esc(v)}"${c.tipo === 'numero' ? ' inputmode="decimal" step="any"' : ''}></label>`;
+          }).join('')}</div>`);
+        });
+        p.push(`<div class="rapidas">${(datos[s.id] || []).length < (s.max || 30) ? `<button type="button" class="boton sec" data-accion="mas-fila" data-sec="${s.id}">+ Otra fila</button>` : ''}${(datos[s.id] || []).length > Math.max(1, s.min || 0) ? `<button type="button" class="boton sec" data-accion="menos-fila" data-sec="${s.id}">Quitar la última</button>` : ''}</div>`);
+      } else if (s.tipo === 'lineas') {
         p.push('<h3>Líneas contadas</h3>');
         datos.lineas.forEach((l, i) => {
           const c = l.contado === '' ? null : Number(l.contado), sis = l.sistema === '' ? null : Number(l.sistema);
@@ -118,7 +132,7 @@ export function montarFormulario(cont, { fid, datos, fotos = new Map(), alFoto, 
 
   function resultado() {
     const r = cont.querySelector('#resF');
-    try { const m = calcular(fid, datos); r.textContent = m.resumen + (m.hallazgos?.length ? ` · ${m.hallazgos.length} hallazgo(s)` : ''); } catch { r.textContent = ''; }
+    try { const m = calcular(fid, datos); r.textContent = m.resumen + (m.hallazgos?.length && !f.personalizado ? ` · ${m.hallazgos.length} hallazgo(s)` : ''); } catch { r.textContent = ''; }
   }
   const cambio = (repintar = false) => { alCambiar(datos); if (repintar) pintar(); else resultado(); };
 
@@ -140,6 +154,7 @@ export function montarFormulario(cont, { fid, datos, fotos = new Map(), alFoto, 
       ponerEn(datos, ruta, v);
       cambio(true);
     }));
+    cont.querySelectorAll('[data-pitem]').forEach((b) => b.addEventListener('click', () => { const ruta = b.dataset.pitem, n = Number(b.dataset.n); ponerEn(datos, ruta, Number(valorDe(datos, ruta)) === n ? '' : n); cambio(true); }));
     cont.querySelectorAll('[data-punto]').forEach((b) => b.addEventListener('click', () => { datos.kpis[Number(b.dataset.punto)].puntaje = Number(b.dataset.n); cambio(true); }));
     cont.querySelectorAll('[data-accion]').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.accion;
@@ -147,6 +162,9 @@ export function montarFormulario(cont, { fid, datos, fotos = new Map(), alFoto, 
       if (a === 'menos-pallet') datos.pallets.pop();
       if (a === 'mas-linea') datos.lineas.push(lineaVacia());
       if (a === 'menos-linea') datos.lineas.pop();
+      const sec = b.dataset.sec && f.secciones.find((x) => x.id === b.dataset.sec);
+      if (a === 'mas-fila' && sec) { if (!Array.isArray(datos[sec.id])) datos[sec.id] = []; datos[sec.id].push(filaVacia(sec)); }
+      if (a === 'menos-fila' && sec) datos[sec.id].pop();
       cambio(true);
     }));
     cont.querySelectorAll('[data-foto]').forEach((inp) => inp.addEventListener('change', async () => {

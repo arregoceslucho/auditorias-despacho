@@ -22,7 +22,7 @@ function escanear(q, b) {
   var instrucciones = [
     'Eres Arrego, auditor senior de despacho de un CEDI (centro de distribución) en Colombia.',
     'Te paso la FOTO de un formato de auditoría en papel, llenado a mano o impreso. Tu trabajo es transcribirlo a JSON, sin inventar.',
-    fid ? 'El formato es "' + fid + '".' : 'Primero identifica cuál de los formatos es (por el título "FORMATO 1..5" o por su contenido).',
+    fid ? 'El formato es "' + fid + '".' : 'Primero identifica cuál de los formatos es (por su título y código, p. ej. "FORMATO 1..5" o el código de un formato propio del CEDI, o por su contenido).',
     'Reglas:',
     '- Copia exactamente lo que está escrito. Si algo no se lee o está vacío, NO lo pongas.',
     '- Casillas: una X, chulo o marca en la columna "Cumple"/"Sí" = "si"; en "No" = "no"; en "N/A" = "na".',
@@ -30,7 +30,7 @@ function escanear(q, b) {
     '- Números sin unidades (99,6 % → 99.6).',
     '- No incluyas nombre del auditor, SAP ni firmas: eso lo pone la app.',
     '- En "dudas" anota lo que no se lee bien o es ambiguo, para que la persona lo revise.',
-    'Devuelve SOLO este JSON: {"formato": "f1".."f5", "confianza": número de 0 a 1, "datos": { ...campos del formato... }, "dudas": ["..."]}',
+    'Devuelve SOLO este JSON: {"formato": ' + (fid ? '"' + fid + '"' : 'el id del formato ("f1".."f5" o "p-…")') + ', "confianza": número de 0 a 1, "datos": { ...campos del formato... }, "dudas": ["..."]}',
     '',
     'CAMPOS DE CADA FORMATO:',
     esquemaEscaneo(fid),

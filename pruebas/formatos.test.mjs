@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FORMATOS, KPIS, datosIniciales, calcular, validar, htmlImpresion, nombreArchivo, nivelDeNota } from '../movil/js/formatos.js';
+import { FORMATOS, KPIS, datosIniciales, calcular, validar, htmlImpresion, nombreArchivo, nivelDeNota, limpiarPlantilla, registrarFormatos, formatosDisponibles, formato } from '../movil/js/formatos.js';
+import { NOMBRES_FORMATO } from '../movil/js/tablero.js';
 
 const aud = { nombre: 'Ana Pérez', sap: '50012345', nave: 'Secos', turno: 'Mañana' };
 
@@ -80,4 +81,31 @@ test('hoja de impresión con nombre y SAP; nombre del PDF', () => {
   assert.match(h, /AUDITORÍA AL AUDITOR/); assert.match(h, /SAP 50012345/); assert.match(h, /Ana Pérez/);
   assert.equal(nombreArchivo('f2', d, aud), 'FORMATO 2 - Chequeo en muelle 3 a 5 pallets - ' + d.fecha + ' - Ana Perez - SAP 50012345.pdf');
   assert.doesNotMatch(htmlImpresion('f1', { ...datosIniciales('f1', aud), supervisor: '<script>' }, { auditor: aud }), /<script>/);
+});
+
+test('formato personalizado: se limpia, se registra y funciona como los fijos', () => {
+  const ia = { codigo: 'FT-01', titulo: 'Revisión de muelle', encabezado: [{ etiqueta: 'Auditor' }, { etiqueta: 'Muelle', requerido: true }],
+    secciones: [{ tipo: 'checklist', titulo: 'Muelle', items: [{ titulo: 'Piso limpio', critico: true }, 'Luz'] }, { tipo: 'kpis' }, { tipo: 'lineas', titulo: 'Pallets', columnas: ['Pallet', { etiqueta: 'OK', tipo: 'sino' }] }] };
+  const { formato: def } = limpiarPlantilla(ia, { id: 'p-test01' });
+  assert.deepEqual(limpiarPlantilla(def).formato, def, 'limpiar dos veces da lo mismo');
+  assert.deepEqual(def.encabezado.map((c) => c.id), ['fecha', 'auditor', 'sap', 'muelle']);
+  assert.deepEqual(def.secciones.map((s) => s.tipo), ['checklist', 'lineas']);
+  registrarFormatos([{ id: 'p-test01', version: 3, activo: true, definicion: def }]);
+  assert.equal(FORMATOS.length, 5);
+  assert.equal(formatosDisponibles().length, 6);
+  assert.equal(formato('p-test01').version, 3);
+  assert.equal(NOMBRES_FORMATO['p-test01'], 'Revisión de muelle');
+  const d = datosIniciales('p-test01', aud);
+  assert.equal(d.auditor, 'Ana Pérez'); assert.equal(d.sap, '50012345');
+  d.muelle = '4';
+  const lista = def.secciones[0].id;
+  d[lista] = [{ n: 1, valor: 'no', obs: 'Hay vinipel' }, { n: 2, valor: 'si', obs: '' }];
+  assert.deepEqual(validar('p-test01', d), []);
+  const m = calcular('p-test01', d);
+  assert.equal(m.conformidad, 50); assert.equal(m.hallazgos[0].critico, true);
+  assert.match(htmlImpresion('p-test01', d, { auditor: aud }), /SAP 50012345/);
+  registrarFormatos([{ id: 'p-test01', activo: false, definicion: def }]);
+  assert.equal(formatosDisponibles().length, 5);
+  assert.ok(formato('p-test01'), 'el desactivado se sigue encontrando (para sus registros)');
+  registrarFormatos([]);
 });

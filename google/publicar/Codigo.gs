@@ -187,7 +187,162 @@ const FORMATOS = [
   },
 ];
 
-const formato = (id) => FORMATOS.find((f) => f.id === id) || null;
+// ---------------------------------------------------------------------------------------------
+// FORMATOS PERSONALIZADOS: el administrador copia un formato en papel desde una foto (la IA arma su
+// estructura), lo revisa y queda igual que los 5 fijos (se llena, se asigna, sale en PDF y en el tablero).
+// Se guardan en la nube (hoja «plantillas») y en el celular (para llenar sin señal).
+// Esquema: { id: 'p-xxxxxx', codigo, titulo, subtitulo, corto, descripcion, instrucciones, version, activo,
+//   encabezado: [campos], secciones: [checklist | campos | lineas (con columnas) | area], firmas: [] }
+const PERSONALIZADOS = [];
+const formato = (id) => FORMATOS.find((f) => f.id === id) || PERSONALIZADOS.find((f) => f.id === id) || null;
+const esPersonalizado = (id) => /^p-[a-z0-9]{4,12}$/.test(String(id || ''));
+// Carga (o recarga) los personalizados. lista: definiciones, o filas { id, version, activo, definicion }.
+function registrarFormatos(lista = []) {
+  const nuevos = [];
+  for (const x of Array.isArray(lista) ? lista : []) {
+    try {
+      const def = x && x.definicion && typeof x.definicion === 'object' ? { ...x.definicion, id: x.id, version: x.version ?? x.definicion.version, activo: x.activo } : x;
+      const f = limpiarPlantilla(def).formato;
+      if (f.id && !nuevos.some((y) => y.id === f.id)) nuevos.push(f);
+    } catch { /* la definición dañada se ignora */ }
+  }
+  PERSONALIZADOS.splice(0, PERSONALIZADOS.length, ...nuevos);
+  return PERSONALIZADOS.length;
+}
+// Los 5 fijos + los personalizados activos (con todos: true, también los desactivados)
+const formatosDisponibles = ({ todos = false } = {}) => FORMATOS.concat(PERSONALIZADOS.filter((f) => todos || f.activo !== false));
+
+const TIPOS_CAMPO = ['texto', 'numero', 'fecha', 'hora', 'mes', 'opciones', 'area', 'foto'];
+const TIPOS_COLUMNA = ['texto', 'numero', 'fecha', 'hora', 'opciones', 'sino'];
+const AUTOMATICOS = { nombre: { id: 'auditor', etiqueta: 'Nombre del auditor', tipo: 'auto' }, sap: { id: 'sap', etiqueta: 'SAP del auditor', tipo: 'auto' }, nave: { id: 'nave', etiqueta: 'Nave', tipo: 'opciones' }, turno: { id: 'turno', etiqueta: 'Turno', tipo: 'opciones' } };
+const txtP = (v, max = 120) => (v === null || v === undefined || typeof v === 'object' ? '' : String(v).replace(/\s+/g, ' ').trim().slice(0, max));
+const slug = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30);
+const verdad = (v) => v === true || v === 'true' || v === 'si' || v === 'sí' || v === 1;
+// ¿Este campo del encabezado es uno de los que pone la app sola (nombre, SAP, nave, turno)?
+function automaticoDe(c, etiqueta) {
+  if (AUTOMATICOS[c.de]) return c.de;
+  if (c.tipo && !['texto', 'auto', 'opciones'].includes(c.tipo)) return '';
+  const e = etiqueta.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (/supervisor|firma|evaluador|jefe|conductor|operador/.test(e)) return '';
+  if (/\bsap\b|id empleado|codigo del auditor/.test(e)) return 'sap';
+  if (/\bauditor\b/.test(e) && !/cedula/.test(e)) return 'nombre';
+  if (/^(cedi \/ )?nave\b/.test(e)) return 'nave';
+  if (/^turno\b/.test(e)) return 'turno';
+  return '';
+}
+
+// Valida y limpia la estructura que propone la IA (o la que edita el administrador). Función pura:
+// la usan la nube (antes de guardar) y la app (al cargar y al revisar). Devuelve { formato, avisos }.
+function limpiarPlantilla(x, { id = '' } = {}) {
+  const avisos = [];
+  const src = x && typeof x === 'object' ? (x.formato && typeof x.formato === 'object' ? x.formato : x) : {};
+  const usados = new Set(['auditor', 'sap', 'nave', 'turno', 'fecha', 'kpis', 'pallets', 'lineas', 'reproceso', 'liberado', 'foto_escaneo']);
+  const unico = (base, pref) => { let b = slug(base) || pref; if (/^\d/.test(b)) b = pref + '_' + b; let k = b, i = 2; while (usados.has(k)) k = `${b}_${i++}`; usados.add(k); return k; };
+  const vistos = new Set();
+  const numeroP = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v)) ? undefined : Number(v));
+  const campoLimpio = (c, enEncabezado) => {
+    if (typeof c === 'string') c = { etiqueta: c };
+    if (!c || typeof c !== 'object') return null;
+    const etiqueta = txtP(c.etiqueta || c.nombre || c.label, 80);
+    if (!etiqueta) return null;
+    if (enEncabezado) {
+      const de = automaticoDe(c, etiqueta);
+      if (de) {
+        const a = AUTOMATICOS[de];
+        if (vistos.has(a.id)) return null;
+        vistos.add(a.id);
+        return a.tipo === 'auto' ? { id: a.id, etiqueta, tipo: 'auto', de } : { id: a.id, etiqueta, tipo: 'opciones', opciones: de === 'nave' ? NAVES : TURNOS, de };
+      }
+    }
+    const o = { id: '', etiqueta, tipo: TIPOS_CAMPO.includes(c.tipo) ? c.tipo : 'texto' };
+    if (o.tipo === 'foto' && enEncabezado) o.tipo = 'texto';
+    if (o.tipo === 'opciones') {
+      const ops = [...new Set((Array.isArray(c.opciones) ? c.opciones : String(c.opciones || '').split(/[,;|]/)).map((z) => txtP(z, 40)).filter(Boolean))].slice(0, 20);
+      if (ops.length < 2) o.tipo = 'texto'; else o.opciones = ops;
+    }
+    if (enEncabezado && o.tipo === 'fecha' && !vistos.has('fecha')) { vistos.add('fecha'); o.id = 'fecha'; o.hoy = true; }
+    else o.id = unico(c.id || etiqueta, 'campo');
+    if (verdad(c.requerido)) o.requerido = true;
+    if (o.tipo === 'numero') { const mi = numeroP(c.min), ma = numeroP(c.max); if (mi !== undefined) o.min = mi; if (ma !== undefined) o.max = ma; if (verdad(c.decimales) || Number(c.decimales) > 0) o.decimales = 1; }
+    if (o.tipo === 'texto' && verdad(c.mayusculas)) o.mayusculas = true;
+    return o;
+  };
+
+  // Encabezado: siempre con fecha, nombre y SAP del auditor (los dos últimos los pone la app)
+  const enc = (Array.isArray(src.encabezado) ? src.encabezado : []).slice(0, 24).map((c) => campoLimpio(c, true)).filter(Boolean).slice(0, 20);
+  if (!vistos.has('fecha')) enc.unshift({ id: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', requerido: true, hoy: true });
+  if (!vistos.has('auditor')) enc.splice(enc.findIndex((c) => c.id === 'fecha') + 1, 0, { id: 'auditor', etiqueta: 'Nombre del auditor', tipo: 'auto', de: 'nombre' });
+  if (!vistos.has('sap')) enc.splice(enc.findIndex((c) => c.id === 'auditor') + 1, 0, { id: 'sap', etiqueta: 'SAP del auditor', tipo: 'auto', de: 'sap' });
+
+  const secciones = [];
+  for (const s of (Array.isArray(src.secciones) ? src.secciones : []).slice(0, 12)) {
+    if (!s || typeof s !== 'object') continue;
+    if (s.tipo === 'checklist') {
+      const items = (Array.isArray(s.items) ? s.items : []).slice(0, 80).map((it) => (typeof it === 'string' ? { titulo: it } : it)).filter((it) => it && typeof it === 'object')
+        .map((it) => {
+          const titulo = txtP(it.titulo || it.texto || it.detalle, 120);
+          const texto = txtP(it.detalle !== undefined ? it.detalle : it.texto, 300);
+          return titulo ? { titulo, texto: texto === titulo ? '' : texto, critico: verdad(it.critico) } : null;
+        }).filter(Boolean).slice(0, 60).map((it, i) => ({ n: i + 1, ...it }));
+      if (!items.length) { avisos.push(`Se quitó la lista «${txtP(s.titulo, 60) || 'sin título'}» porque no tenía ítems.`); continue; }
+      secciones.push({ tipo: 'checklist', id: unico(s.id || s.titulo || 'lista', 'lista'), titulo: txtP(s.titulo, 100) || 'Lista de chequeo', escala: s.escala === 'puntaje' ? 'puntaje' : 'sino', items });
+    } else if (s.tipo === 'campos') {
+      const campos = (Array.isArray(s.campos) ? s.campos : []).slice(0, 40).map((c) => campoLimpio(c, false)).filter(Boolean).slice(0, 30);
+      if (campos.length) secciones.push({ tipo: 'campos', titulo: txtP(s.titulo, 100) || 'Datos', campos });
+    } else if (s.tipo === 'lineas') {
+      const ids = new Set();
+      const columnas = (Array.isArray(s.columnas) ? s.columnas : []).slice(0, 10).map((c) => (typeof c === 'string' ? { etiqueta: c } : c)).filter((c) => c && typeof c === 'object').map((c) => {
+        const etiqueta = txtP(c.etiqueta || c.nombre, 60); if (!etiqueta) return null;
+        let cid = slug(c.id || etiqueta) || 'col'; if (/^\d/.test(cid)) cid = 'c_' + cid; let k = cid, i = 2; while (ids.has(k)) k = `${cid}_${i++}`; ids.add(k);
+        const o = { id: k, etiqueta, tipo: TIPOS_COLUMNA.includes(c.tipo) ? c.tipo : 'texto' };
+        if (o.tipo === 'opciones') { const ops = [...new Set((Array.isArray(c.opciones) ? c.opciones : String(c.opciones || '').split(/[,;|]/)).map((z) => txtP(z, 40)).filter(Boolean))].slice(0, 20); if (ops.length < 2) o.tipo = 'texto'; else o.opciones = ops; }
+        if (o.tipo === 'sino' && verdad(c.critico)) o.critico = true;
+        return o;
+      }).filter(Boolean).slice(0, 8);
+      if (!columnas.length) { avisos.push(`Se quitó la tabla «${txtP(s.titulo, 60) || 'sin título'}» porque no tenía columnas.`); continue; }
+      const max = Math.max(1, Math.min(60, Math.floor(Number(s.max)) || 30));
+      secciones.push({ tipo: 'lineas', id: unico(s.id || s.titulo || 'tabla', 'tabla'), titulo: txtP(s.titulo, 100) || 'Tabla', columnas, min: Math.max(0, Math.min(max, Math.floor(Number(s.min)) || 0)), max, filas: Math.max(1, Math.min(30, Math.floor(Number(s.filas)) || 10)) });
+    } else if (s.tipo === 'area') {
+      const etiqueta = txtP(s.etiqueta || s.titulo, 100) || 'Observaciones';
+      secciones.push({ tipo: 'area', id: unico(s.id || etiqueta, 'texto'), etiqueta });
+    }
+  }
+  if (!secciones.length) { avisos.push('No se encontraron secciones: se dejó un espacio de observaciones.'); secciones.push({ tipo: 'area', id: unico('observaciones', 'texto'), etiqueta: 'Observaciones' }); }
+
+  let firmas = (Array.isArray(src.firmas) ? src.firmas : []).slice(0, 4).map((fi) => (typeof fi === 'string' ? { etiqueta: fi } : fi)).filter((fi) => fi && typeof fi === 'object' && txtP(fi.etiqueta, 80))
+    .map((fi) => ({ id: unico(fi.id && /^firma/.test(fi.id) ? fi.id : 'firma_' + slug(fi.etiqueta).replace(/^firma_?(de(l)?_)?/, ''), 'firma'), etiqueta: txtP(fi.etiqueta, 80), pie: txtP(fi.pie, 60) || 'Nombre y cargo' }));
+  if (!firmas.length) firmas = [{ id: unico('firma_auditor', 'firma'), etiqueta: 'Firma del auditor', pie: 'Nombre y SAP' }];
+
+  const pid = esPersonalizado(src.id) ? src.id : esPersonalizado(id) ? id : '';
+  const titulo = txtP(src.titulo, 120) || 'FORMATO PERSONALIZADO';
+  const f = {
+    id: pid, personalizado: true,
+    codigo: txtP(src.codigo, 40) || (pid ? 'FORMATO ' + pid.slice(2).toUpperCase() : 'FORMATO NUEVO'),
+    titulo, subtitulo: txtP(src.subtitulo, 120),
+    corto: txtP(src.corto, 60) || (titulo.length > 60 ? titulo.slice(0, 57) + '…' : titulo),
+    descripcion: txtP(src.descripcion, 300) || 'Formato copiado desde una foto del papel.',
+    instrucciones: txtP(src.instrucciones, 500),
+    version: Math.max(1, Math.floor(Number(src.version)) || 1),
+    activo: src.activo !== false && src.activo !== 'false',
+    encabezado: enc, secciones, firmas,
+  };
+  if (!f.instrucciones) delete f.instrucciones;
+  if (!f.subtitulo) delete f.subtitulo;
+  return { formato: f, avisos };
+}
+
+// Pone en los datos lo que le falte según la definición (p. ej. un borrador de una versión anterior del formato)
+function completarDatos(fid, d) {
+  const f = formato(fid); if (!f || !d) return d;
+  const base = datosIniciales(fid, {});
+  for (const k of Object.keys(base)) if (d[k] === undefined) d[k] = base[k];
+  for (const s of f.secciones) {
+    if (s.tipo === 'checklist') d[s.id] = s.items.map((it) => (Array.isArray(d[s.id]) ? d[s.id].find((x) => x && x.n === it.n) : null) || { n: it.n, valor: '', obs: '' });
+    if (s.tipo === 'lineas' && s.columnas && !Array.isArray(d[s.id])) d[s.id] = [filaVacia(s)];
+  }
+  return d;
+}
+const filaVacia = (s) => Object.fromEntries((s.columnas || []).map((c) => [c.id, '']));
 
 // ---------------------------------------------------------------------------------------------
 // Datos vacíos de un formato para un auditor (con lo que se llena solo).
@@ -207,7 +362,7 @@ function datosIniciales(fid, auditor = {}, hoy = new Date()) {
     if (s.tipo === 'pallets') d.pallets = Array.from({ length: s.min }, (_, i) => palletVacio(i + 1));
     if (s.tipo === 'checklist') d[s.id] = s.items.map((it) => ({ n: it.n, valor: '', obs: '' }));
     if (s.tipo === 'campos') for (const c of s.campos) d[c.id] = c.tipo === 'opciones' && c.opciones[0] === 'No' ? 'No' : '';
-    if (s.tipo === 'lineas') d.lineas = [lineaVacia()];
+    if (s.tipo === 'lineas') { if (s.columnas) d[s.id] = Array.from({ length: Math.max(1, s.min || 0) }, () => filaVacia(s)); else d.lineas = [lineaVacia()]; }
     if (s.tipo === 'reproceso') d.reproceso = '';
     if (s.tipo === 'liberacion') d.liberado = '';
     if (s.tipo === 'area') d[s.id] = '';
@@ -222,6 +377,7 @@ function datosEnBlanco(fid) {
   for (const s of f.secciones) {
     if (s.tipo === 'pallets') d.pallets = Array.from({ length: s.max }, (_, i) => ({ ...palletVacio(i + 1), id: `Pallet ${i + 1}: ____________` }));
     if (s.tipo === 'campos') for (const c of s.campos) d[c.id] = '';
+    if (s.tipo === 'lineas' && s.columnas) d[s.id] = Array.from({ length: s.filas || 10 }, () => filaVacia(s));
   }
   return d;
 }
@@ -235,6 +391,8 @@ const r2 = (x) => Math.round(x * 100) / 100;
 // ---------------------------------------------------------------------------------------------
 // Cálculos de cada formato. Devuelve { resumen (texto corto), nota, nivel, conformidad, ... , hallazgos: [] }
 function calcular(fid, d) {
+  const fp = formato(fid);
+  if (fp && fp.personalizado) return calcularPersonalizado(fp, d || {});
   const m = { hallazgos: [] };
   if (fid === 'f1') {
     let total = 0, completo = true;
@@ -340,6 +498,45 @@ function calcular(fid, d) {
   throw new Error('Formato desconocido: ' + fid);
 }
 
+// Formatos personalizados: % de cumplimiento de sus listas de chequeo (Sí/No o puntaje 1 a 5),
+// hallazgos de cada «No cumple» o puntaje de 1 o 2 (crítico si el ítem es crítico) y de los «No» de sus tablas.
+function calcularPersonalizado(f, d) {
+  const m = { hallazgos: [] };
+  let aplica = 0, cumple = 0, filas = 0;
+  for (const s of f.secciones) {
+    if (s.tipo === 'checklist') {
+      for (const it of d[s.id] || []) {
+        const def = s.items.find((x) => x.n === it.n); if (!def) continue;
+        if (s.escala === 'puntaje') {
+          const p = numero(it.valor); if (p === null || p < 1 || p > 5) continue;
+          aplica++; cumple += p / 5;
+          if (p <= 2) m.hallazgos.push({ item: `${it.n}. ${def.titulo}`, texto: it.obs || `Puntaje ${p} de 5`, critico: !!def.critico });
+        } else {
+          if (it.valor !== 'si' && it.valor !== 'no') continue;
+          aplica++;
+          if (it.valor === 'si') cumple++;
+          else m.hallazgos.push({ item: `${it.n}. ${def.titulo}`, texto: it.obs || def.texto || '', critico: !!def.critico });
+        }
+      }
+    }
+    if (s.tipo === 'lineas' && s.columnas) {
+      for (const fila of d[s.id] || []) {
+        if (!fila || !s.columnas.some((c) => String(fila[c.id] ?? '').trim() !== '')) continue;
+        filas++;
+        const quien = s.columnas.filter((c) => c.tipo !== 'sino').map((c) => fila[c.id]).filter((v) => String(v ?? '').trim()).slice(0, 2).join(' · ');
+        for (const c of s.columnas) if (c.tipo === 'sino' && fila[c.id] === 'no') m.hallazgos.push({ item: `${s.titulo} · ${c.etiqueta}`, texto: quien || 'No', critico: !!c.critico });
+      }
+    }
+  }
+  const criticos = m.hallazgos.filter((h) => h.critico).length;
+  m.items = aplica; m.filas = filas; m.criticos = criticos;
+  m.conformidad = aplica ? r1((cumple / aplica) * 100) : null;
+  m.apto = criticos === 0;
+  const hall = m.hallazgos.length ? ` · ${m.hallazgos.length} hallazgo(s)${criticos ? ` (${criticos} crítico(s))` : ''}` : ' · sin hallazgos';
+  m.resumen = aplica ? `${m.conformidad}% de cumplimiento${hall}` : filas ? `${filas} fila(s) registradas${hall}` : 'Formato diligenciado';
+  return m;
+}
+
 // Revisión antes de enviar: lista de lo que falta o está mal (vacía = se puede enviar).
 function validar(fid, d) {
   const f = formato(fid), faltan = [];
@@ -361,9 +558,13 @@ function validar(fid, d) {
     if (s.tipo === 'checklist') {
       const sin = (d[s.id] || []).filter((it) => !it.valor);
       if (sin.length) faltan.push(`${s.titulo}: faltan ${sin.length} ítem(s) por marcar`);
-      for (const it of d[s.id] || []) if (it.valor === 'no' && vacio(it.obs)) faltan.push(`${s.titulo} · ítem ${it.n}: escribir el hallazgo`);
+      const malo = (it) => it.valor === 'no' || (s.escala === 'puntaje' && Number(it.valor) >= 1 && Number(it.valor) <= 2);
+      for (const it of d[s.id] || []) if (malo(it) && vacio(it.obs)) faltan.push(`${s.titulo} · ítem ${it.n}: escribir el hallazgo`);
     }
-    if (s.tipo === 'lineas') {
+    if (s.tipo === 'lineas' && s.columnas) {
+      const con = (d[s.id] || []).filter((fila) => fila && s.columnas.some((c) => !vacio(fila[c.id])));
+      if (con.length < (s.min || 0)) faltan.push(`${s.titulo}: llenar al menos ${s.min} fila(s)`);
+    } else if (s.tipo === 'lineas') {
       const con = (d.lineas || []).filter((l) => !vacio(l.sku) || !vacio(l.contado));
       if (!con.length) faltan.push('Contar al menos una línea');
       for (const l of con) if (vacio(l.contado) || vacio(l.sistema)) faltan.push(`Línea ${l.sku || 'sin código'}: falta contado o sistema`);
@@ -406,15 +607,21 @@ function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {}, enBlan
         <tr><td><b>% Conformidad de Inspección:</b> ${m.conformidad ?? '—'}%</td><td><b>¿Requiere Reproceso Inmediato?:</b> ${m.reproceso === 'Sí' ? '[X] Sí [ ] No' : '[ ] Sí [X] No'}</td></tr></table>`);
     }
     if (s.tipo === 'checklist') {
-      partes.push(`<table class="t"><tr><th colspan="4">${esc(s.titulo)}</th></tr><tr><th>N°</th><th>Aspecto</th><th>Cumple</th><th>Observaciones</th></tr>
-        ${(d[s.id] || []).map((it) => { const def = s.items.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${enBlanco ? '☐ Sí ☐ No ☐ N/A' : marca(it.valor)}</td><td>${esc(it.obs)}</td></tr>`; }).join('')}</table>`);
+      const pts = s.escala === 'puntaje';
+      partes.push(`<table class="t"><tr><th colspan="4">${esc(s.titulo)}</th></tr><tr><th>N°</th><th>Aspecto</th><th>${pts ? 'Puntaje (1 a 5)' : 'Cumple'}</th><th>Observaciones</th></tr>
+        ${(d[s.id] || []).map((it) => { const def = s.items.find((x) => x.n === it.n); if (!def) return ''; const mal = it.valor === 'no' || (pts && Number(it.valor) >= 1 && Number(it.valor) <= 2); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}${def.texto ? ':' : ''}</b> ${esc(def.texto)}${def.critico && f.personalizado ? ' <small>(crítico)</small>' : ''}</td><td class="c ${mal ? 'mal' : ''}">${enBlanco ? (pts ? '1 · 2 · 3 · 4 · 5' : '☐ Sí ☐ No ☐ N/A') : pts ? esc(it.valor) : marca(it.valor)}</td><td>${esc(it.obs)}</td></tr>`; }).join('')}</table>`);
     }
     if (s.tipo === 'campos') {
       partes.push(`<table class="t"><tr><th colspan="2">${esc(s.titulo)}</th></tr>${s.campos.map((c) => c.tipo === 'foto'
         ? `<tr><td><b>${esc(c.etiqueta)}</b></td><td>${img(foto(d[c.id]), 180) || '—'}</td></tr>`
         : `<tr><td><b>${esc(c.etiqueta)}</b></td><td>${esc(d[c.id]).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>`);
     }
-    if (s.tipo === 'lineas') {
+    if (s.tipo === 'lineas' && s.columnas) {
+      const filas = (d[s.id] || []).filter((x) => x && (enBlanco || s.columnas.some((c) => String(x[c.id] ?? '').trim() !== '')));
+      const celda = (c, v) => (c.tipo === 'sino' ? (enBlanco ? '☐ Sí ☐ No' : marca(v)) : esc(v));
+      partes.push(`<table class="t"><tr><th colspan="${s.columnas.length + 1}">${esc(s.titulo)}</th></tr><tr><th>N°</th>${s.columnas.map((c) => `<th>${esc(c.etiqueta)}</th>`).join('')}</tr>
+        ${filas.map((x, i) => `<tr><td class="c">${i + 1}</td>${s.columnas.map((c) => `<td class="${c.tipo === 'sino' || c.tipo === 'numero' ? 'c' : ''} ${c.tipo === 'sino' && x[c.id] === 'no' ? 'mal' : ''}">${celda(c, x[c.id])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${s.columnas.length + 1}">Sin filas</td></tr>`}</table>`);
+    } else if (s.tipo === 'lineas') {
       partes.push(f.instrucciones ? `<p><i>${esc(f.instrucciones)}</i></p>` : '');
       partes.push(`<table class="t"><tr><th>Código</th><th>Descripción</th><th>Contado</th><th>Sistema</th><th>Diferencia</th><th>Trocado</th><th>Obs.</th></tr>
         ${(enBlanco ? Array.from({ length: 15 }, lineaVacia) : (d.lineas || []).filter((l) => l.sku || l.contado !== '')).map((l) => { const dif = numero(l.contado) !== null && numero(l.sistema) !== null ? numero(l.contado) - numero(l.sistema) : ''; return `<tr><td>${esc(l.sku)}</td><td>${esc(l.descripcion)}</td><td class="c">${esc(l.contado)}</td><td class="c">${esc(l.sistema)}</td><td class="c ${dif ? 'mal' : ''}">${dif === '' ? '' : dif > 0 ? '+' + dif : dif}</td><td class="c">${l.trocado ? '✘' : ''}</td><td>${esc(l.obs)}</td></tr>`; }).join('')}
@@ -424,7 +631,8 @@ function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {}, enBlan
     if (s.tipo === 'reproceso') { /* va en la tabla de totales */ }
     if (s.tipo === 'area') partes.push(`<div class="caja"><b>${esc(s.etiqueta)}:</b><br>${esc(d[s.id]).replace(/\n/g, '<br>') || '&nbsp;'}</div>`);
   }
-  if (fid === 'f3' && !enBlanco) partes.push(`<p><b>Resultado:</b> ${esc(m.resumen)}</p>`);
+  if ((fid === 'f3' || f.personalizado) && !enBlanco) partes.push(`<p><b>Resultado:</b> ${esc(m.resumen)}</p>`);
+  if (f.personalizado && f.instrucciones) partes.unshift(`<p><i>Instrucciones: ${esc(f.instrucciones)}</i></p>`);
   if (d.foto_escaneo && foto(d.foto_escaneo)) partes.push(`<div class="caja"><b>Anexo: formato en papel escaneado</b> (leído con IA y revisado por quien lo envió)<br>${img(foto(d.foto_escaneo), 520)}</div>`);
   const firmas = (f.firmas || []).map((fi) => `<td class="firma">${img(d[fi.id], 70) || '<div style="height:60px"></div>'}<div class="linea">${esc(fi.etiqueta)}</div><small>${esc(fi.pie)}</small></td>`).join('');
   const fecha = registro.creado ? new Date(new Date(registro.creado).getTime() - 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : '';
@@ -439,7 +647,7 @@ table.enc td{border:none;border-bottom:1px solid #bbb}.c{text-align:center}.mal{
 td.firma{border:none;text-align:center;width:50%;padding-top:16px}.linea{border-top:1px solid #333;margin:4px 20px 0;padding-top:2px}
 .pie{margin-top:14px;font-size:9px;color:#555;border-top:1px solid #ccc;padding-top:4px}
 </style></head><body>
-<h1>${esc(f.titulo)}</h1><h2>${esc(EMPRESA)}</h2><h3>${esc(f.codigo)}: ${esc(f.subtitulo)}</h3>
+<h1>${esc(f.titulo)}</h1><h2>${esc(EMPRESA)}</h2><h3>${esc(f.codigo)}${f.subtitulo ? ': ' + esc(f.subtitulo) : f.personalizado ? ' · versión ' + esc(f.version) : ''}</h3>
 <table class="enc">${filasEnc.join('')}</table>
 ${partes.join('\n')}
 <table><tr>${firmas}</tr></table>
@@ -461,18 +669,19 @@ function nombreArchivo(fid, d, auditor = {}) {
 // encima de los datos (nunca toca nombre, SAP ni firmas: eso lo pone la app).
 const camposLegibles = (lista) => lista.filter((c) => c.tipo !== 'auto' && c.tipo !== 'foto' && !c.de);
 function esquemaEscaneo(fid) {
-  const lista = fid ? [formato(fid)].filter(Boolean) : FORMATOS;
+  const lista = fid ? [formato(fid)].filter(Boolean) : formatosDisponibles();
   const desc = (c) => `"${c.id}": ${c.tipo === 'numero' ? 'número' : c.tipo === 'fecha' ? '"AAAA-MM-DD"' : c.tipo === 'hora' ? '"HH:MM"' : c.tipo === 'mes' ? '"AAAA-MM"' : c.tipo === 'opciones' ? c.opciones.map((o) => JSON.stringify(o)).join(' | ') : 'texto'} (${c.etiqueta})`;
   return lista.map((f) => {
-    const l = [`FORMATO "${f.id}" = ${f.codigo}: ${f.titulo} (${f.subtitulo})`, 'Campos del encabezado:'];
+    const l = [`FORMATO "${f.id}" = ${f.codigo}: ${f.titulo}${f.subtitulo ? ` (${f.subtitulo})` : ''}${f.personalizado ? ' [formato propio del CEDI]' : ''}`, 'Campos del encabezado:'];
     camposLegibles(f.encabezado).forEach((c) => l.push('  ' + desc(c)));
     for (const s of f.secciones) {
       if (s.tipo === 'kpis') l.push('"kpis": lista de 5 objetos {"id", "resultado": número leído, "puntaje": 1 a 5 si está marcado} con id ' + KPIS.map((k) => `"${k.id}" = ${k.nombre}`).join('; '));
       if (s.tipo === 'pallets') l.push(`"pallets": lista de ${s.min} a ${s.max} objetos {"id": identificación del pallet, "items": [{"n": 1 a 8, "valor": "si" | "no", "obs": texto del hallazgo}]}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
       if (s.tipo === 'reproceso') l.push('"reproceso": "Sí" | "No"');
-      if (s.tipo === 'checklist') l.push(`"${s.id}": lista de {"n", "valor": "si" | "no" | "na", "obs"}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
+      if (s.tipo === 'checklist') l.push(`"${s.id}": lista de {"n", "valor": ${s.escala === 'puntaje' ? 'número de 1 a 5 (el puntaje marcado)' : '"si" | "no" | "na"'}, "obs"}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
       if (s.tipo === 'campos') camposLegibles(s.campos).forEach((c) => l.push('  ' + desc(c)));
-      if (s.tipo === 'lineas') l.push('"lineas": lista de {"sku", "descripcion", "contado": número, "sistema": número, "trocado": true | false, "obs"}');
+      if (s.tipo === 'lineas' && s.columnas) l.push(`"${s.id}": lista de filas (${s.titulo}), cada una {${s.columnas.map((c) => `"${c.id}": ${c.tipo === 'numero' ? 'número' : c.tipo === 'sino' ? '"si" | "no" | "na"' : c.tipo === 'fecha' ? '"AAAA-MM-DD"' : c.tipo === 'hora' ? '"HH:MM"' : c.tipo === 'opciones' ? c.opciones.map((o) => JSON.stringify(o)).join(' | ') : 'texto'} (${c.etiqueta})`).join(', ')}}`);
+      else if (s.tipo === 'lineas') l.push('"lineas": lista de {"sku", "descripcion", "contado": número, "sistema": número, "trocado": true | false, "obs"}');
       if (s.tipo === 'liberacion') l.push('"liberado": "Sí" | "No, reproceso"');
       if (s.tipo === 'area') l.push(`"${s.id}": texto (${s.etiqueta})`);
     }
@@ -529,10 +738,23 @@ function aplicarEscaneo(fid, datos, leido) {
     if (s.tipo === 'reproceso') { const v = sinoDe(x.reproceso); if (v) d.reproceso = v === 'si' ? 'Sí' : 'No'; }
     if (s.tipo === 'checklist' && Array.isArray(x[s.id])) {
       let n2 = 0;
-      x[s.id].forEach((it, k) => { const n = Number(it?.n) || k + 1, t = d[s.id].find((y) => y.n === n); if (!t) return; const v = sinoDe(it?.valor, true); if (v) { t.valor = v; n2++; } const o = textoLeido(it?.obs); if (o) t.obs = o; });
+      x[s.id].forEach((it, k) => {
+        const n = Number(it?.n) || k + 1, t = (d[s.id] || []).find((y) => y.n === n); if (!t) return;
+        if (s.escala === 'puntaje') { const p = Number(it?.valor); if (Number.isInteger(p) && p >= 1 && p <= 5) { t.valor = p; n2++; } }
+        else { const v = sinoDe(it?.valor, true); if (v) { t.valor = v; n2++; } }
+        const o = textoLeido(it?.obs); if (o) t.obs = o;
+      });
       if (n2) llenos.push(`${s.titulo} (${n2} ítems)`);
     }
-    if (s.tipo === 'lineas' && Array.isArray(x.lineas)) {
+    if (s.tipo === 'lineas' && s.columnas && Array.isArray(x[s.id])) {
+      const ls = x[s.id].slice(0, s.max || 30).filter((fila) => fila && typeof fila === 'object').map((fila) => Object.fromEntries(s.columnas.map((c) => {
+        const v = fila[c.id];
+        if (c.tipo === 'sino') return [c.id, sinoDe(v, true)];
+        if (c.tipo === 'texto') return [c.id, textoLeido(v, 200)];
+        return [c.id, valorCampo(c, v)];
+      }))).filter((fila) => s.columnas.some((c) => fila[c.id] !== ''));
+      if (ls.length) { d[s.id] = ls; llenos.push(`${s.titulo} (${ls.length} fila(s))`); }
+    } else if (s.tipo === 'lineas' && Array.isArray(x.lineas)) {
       const ls = x.lineas.slice(0, s.max || 40).map((l) => ({ sku: textoLeido(l?.sku, 30), descripcion: textoLeido(l?.descripcion, 120), contado: String(numeroLeido(l?.contado)), sistema: String(numeroLeido(l?.sistema)), trocado: l?.trocado === true || sinoDe(l?.trocado) === 'si', obs: textoLeido(l?.obs, 200) }))
         .filter((l) => l.sku || l.contado !== '');
       if (ls.length) { d.lineas = ls; llenos.push(`${ls.length} línea(s)`); }
@@ -543,7 +765,7 @@ function aplicarEscaneo(fid, datos, leido) {
   return { datos: d, cambios: llenos.length, campos: llenos };
 }
 
-return { VERSION_FORMATOS, EMPRESA, NAVES, TURNOS, ESCALA, nivelDeNota, KPIS, ITEMS_PALLET, ITEMS_VEHICULO, TIPOS_NOVEDAD, RESPONSABLES, FORMATOS, formato, datosIniciales, datosEnBlanco, palletVacio, lineaVacia, calcular, validar, htmlImpresion, nombreArchivo, esquemaEscaneo, aplicarEscaneo };
+return { VERSION_FORMATOS, EMPRESA, NAVES, TURNOS, ESCALA, nivelDeNota, KPIS, ITEMS_PALLET, ITEMS_VEHICULO, TIPOS_NOVEDAD, RESPONSABLES, FORMATOS, PERSONALIZADOS, formato, esPersonalizado, registrarFormatos, formatosDisponibles, limpiarPlantilla, completarDatos, filaVacia, datosIniciales, datosEnBlanco, palletVacio, lineaVacia, calcular, validar, htmlImpresion, nombreArchivo, esquemaEscaneo, aplicarEscaneo };
 })();
 var VERSION_FORMATOS = __formatos.VERSION_FORMATOS;
 var EMPRESA = __formatos.EMPRESA;
@@ -557,7 +779,14 @@ var ITEMS_VEHICULO = __formatos.ITEMS_VEHICULO;
 var TIPOS_NOVEDAD = __formatos.TIPOS_NOVEDAD;
 var RESPONSABLES = __formatos.RESPONSABLES;
 var FORMATOS = __formatos.FORMATOS;
+var PERSONALIZADOS = __formatos.PERSONALIZADOS;
 var formato = __formatos.formato;
+var esPersonalizado = __formatos.esPersonalizado;
+var registrarFormatos = __formatos.registrarFormatos;
+var formatosDisponibles = __formatos.formatosDisponibles;
+var limpiarPlantilla = __formatos.limpiarPlantilla;
+var completarDatos = __formatos.completarDatos;
+var filaVacia = __formatos.filaVacia;
 var datosIniciales = __formatos.datosIniciales;
 var datosEnBlanco = __formatos.datosEnBlanco;
 var palletVacio = __formatos.palletVacio;
@@ -576,11 +805,18 @@ var __tablero = (function () {
 // auditores: [{ id, nombre, sap, nave, turno, activo }]
 // tareas: [{ id, auditor_id, formatos: [], estado, vence, creado }]
 
+
 const r1 = (x) => Math.round(x * 10) / 10;
 const prom = (l) => (l.length ? r1(l.reduce((s, x) => s + x, 0) / l.length) : null);
 const hoyCol = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 
-const NOMBRES_FORMATO = { f1: 'Evaluación mensual', f2: 'Chequeo en muelle', f3: 'Cargue de vehículo', f4: 'Conteo ciego', f5: 'Reclamo de tienda' };
+// Nombres cortos de los 5 fijos; los formatos personalizados (p-xxxxxx) se resuelven con su nombre corto.
+const NOMBRES_FIJOS = { f1: 'Evaluación mensual', f2: 'Chequeo en muelle', f3: 'Cargue de vehículo', f4: 'Conteo ciego', f5: 'Reclamo de tienda' };
+const nombrePersonalizado = (k) => { const f = typeof k === 'string' && /^p-/.test(k) ? formato(k) : null; return f ? f.corto : undefined; };
+const NOMBRES_FORMATO = new Proxy(NOMBRES_FIJOS, {
+  get: (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : nombrePersonalizado(k)),
+  has: (o, k) => Object.prototype.hasOwnProperty.call(o, k) || !!nombrePersonalizado(k),
+});
 const METAS = { nota: 3.5, conformidad: 95, exactitud: 99, aptos: 95, tareas: 90 };
 
 function armarTablero({ registros = [], auditores = [], tareas = [] }, { desde = '', hasta = '', nave = '', auditor = '' } = {}) {
@@ -775,6 +1011,7 @@ var TABLAS = {
   tareas: ['id', 'auditor_id', 'formatos', 'titulo', 'nota', 'vence', 'estado', 'hechos', 'creado', 'por', 'actualizado', 'evento_id'],
   registros: ['id', 'tarea_id', 'auditor_id', 'formato', 'fecha', 'resumen', 'metricas', 'datos_id', 'pdf_id', 'pdf_url', 'fotos', 'creado', 'por', 'cliente_id', 'escaneo_id'],
   lecciones: ['fecha', 'quien', 'pregunta', 'respuesta', 'util'],
+  plantillas: ['id', 'codigo', 'titulo', 'definicion', 'version', 'activo', 'creado', 'actualizado', 'por', 'foto_id'],
 };
 
 // ---------------------------------------------------------------- arranque
@@ -811,12 +1048,15 @@ function atender(b) {
 
   // Auditor (con su enlace) o administrador
   var q = quienEs(b);
+  cargarPlantillas(); // formatos personalizados (hoja «plantillas») para validar, PDF, tablero y escáner
+  if (a === 'plantillas_lista') return plantillasLista(q);
   if (a === 'yo') return yo(q);
   if (a === 'foto_subir') return fotoSubir(q, b);
   if (a === 'registro_guardar') return conCandado(function () { return registroGuardar(q, b); });
   if (a === 'mis_registros') return { registros: registrosDe(q.auditor ? q.auditor.id : String(b.auditor_id || ''), 60) };
   if (a === 'registro') return registroVer(q, b);
   if (a === 'agente') return agente(q, b);
+  if (/^agente_/.test(a)) return agenteAccion(q, a, b); // valorar 👍/👎, aprender, cronograma en Sheets, habilidades, lecciones (Habilidades.gs)
   if (a === 'escanear') return escanear(q, b);
   if (a === 'biblioteca_estado') return bibliotecaEstado();
 
@@ -835,6 +1075,9 @@ function atender(b) {
   if (a === 'tablero_hoja') return tableroHoja(b);
   if (a === 'informe_doc') return informeDoc(b);
   if (a === 'plantillas') return plantillas();
+  if (a === 'plantilla_desde_foto') return plantillaDesdeFoto(q, b);
+  if (a === 'plantilla_guardar') return conCandado(function () { return plantillaGuardar(b); });
+  if (a === 'plantilla_estado') return conCandado(function () { return plantillaEstado(b); });
   if (a === 'google') return googleConfig(b);
   if (a === 'exportar') return exportarDatos(b);
   if (a === 'config') return config(b);
@@ -940,7 +1183,9 @@ function tareasLista(b) {
 
 function tareaCrear(b) {
   var ids = Array.isArray(b.auditores) ? b.auditores : [];
-  var fs = (Array.isArray(b.formatos) ? b.formatos : []).filter(function (f) { return !!formato(f); });
+  // Formatos permitidos: los 5 fijos + los personalizados activos
+  var permitidos = formatosDisponibles().map(function (f) { return f.id; });
+  var fs = (Array.isArray(b.formatos) ? b.formatos : []).filter(function (f) { return permitidos.indexOf(f) >= 0; });
   if (!ids.length) throw err('Elige al menos un auditor', 400);
   if (!fs.length) throw err('Elige al menos un formato', 400);
   var lista = auditoresLista(true), t = tabla('tareas'), ahora = new Date().toISOString(), creadas = [];
@@ -1055,91 +1300,126 @@ function carpetaAuditor(a) {
 // ---- google/nube/Agente.gs ----
 // =====================================================================================
 //  ARREGO · Senior en auditoría de despacho, inventarios, redacción, informes y diagnóstico.
-//  Responde con los DATOS REALES de la nube (tablero, auditores, hallazgos, reclamos) y con la
-//  biblioteca en Drive (la suya + la de THEMENDO). Con GEMINI_KEY y/o GROQ_KEY redacta con IA;
-//  sin llaves igual responde con el diagnóstico por reglas y los trozos de la biblioteca.
-//  Tareas complejas: diagnóstico del equipo, informe de un auditor, plan de acción, correo,
-//  retroalimentación, análisis de reclamos. Las hace en pasos: junta datos → analiza → redacta.
+//  Responde con los DATOS REALES de la nube (tablero, auditores, hallazgos, reclamos), con la
+//  biblioteca en Drive (la suya + la de THEMENDO) y con lo que ha APRENDIDO (tabla «lecciones»).
+//  Con GEMINI_KEY y/o GROQ_KEY redacta con IA (Gemini → Groq); sin llaves, sin cupo o sin tiempo
+//  responde con REGLAS (habilidades de Habilidades.gs).
+//  Tareas complejas: un planificador parte el pedido en pasos (máx. 5), ejecuta cada paso con la
+//  habilidad adecuada (datos → biblioteca → redacción) y entrega el resultado integrado.
 // =====================================================================================
 
 var INSTRUCCIONES_ARREGO = [
   'Eres ARREGO, auditor senior de despacho de un CEDI (centro de distribución) en Colombia. No menciones nombres de empresas: di «el CEDI».',
-  'Eres experto en auditoría de despacho y cargue, inventarios, conteo ciego, FEFO, conformación de pallets, cadena de frío, causa raíz, redacción de informes y correos, diagnóstico con indicadores y planes de acción.',
-  'Respondes en español de Colombia, claro, profesional y práctico. Usa viñetas y números cuando ayudan.',
-  'Reglas: 1) Usa SOLO los DATOS DE LA NUBE y los FRAGMENTOS DE LA BIBLIOTECA que te dan. Si un número no está, no lo inventes: di qué dato falta.',
+  'Eres experto en auditoría de despacho y cargue, inventarios, conteo ciego, FEFO, conformación de pallets, cadena de frío, causa raíz, redacción de informes y correos, diagnóstico con indicadores, planes de acción, planes de seguimiento de auditorías y diseño de listas de chequeo.',
+  'Respondes en español de Colombia, claro, profesional y práctico. Usa títulos (#), viñetas y números cuando ayudan.',
+  'Reglas: 1) Usa SOLO los DATOS DE LA NUBE, el PROGRAMA o la COMPARACIÓN calculados y los FRAGMENTOS DE LA BIBLIOTECA que te dan. Si un número no está, no lo inventes: di qué dato falta.',
   '2) Los procedimientos internos de la compañía mandan; si no están en los datos, no los inventes.',
   '3) Hallazgos con evidencia, sin culpables: se corrige el proceso. Cada acción con responsable y fecha.',
   '4) Propones, no ejecutas: las decisiones las toma el administrador o el supervisor.',
   '5) Si falta un dato clave para la tarea, haz UNA pregunta corta al final.',
   '6) Si usaste la biblioteca, al final pon «Fuente: …» con el documento.',
+  '7) Las LECCIONES APRENDIDAS (correcciones del administrador y patrones de los registros) tienen prioridad sobre tu criterio general.',
 ].join('\n');
 
-var TAREAS_ARREGO = {
-  diagnostico: { titulo: 'Diagnóstico del equipo', pedido: 'Haz el DIAGNÓSTICO del periodo: 1) resumen ejecutivo en 3 líneas; 2) qué está bien; 3) problemas en orden de impacto (con cifras); 4) causas probables; 5) plan de acción de 5 puntos con responsable sugerido y plazo; 6) qué medir la próxima semana.', max: 1400 },
-  informe_auditor: { titulo: 'Informe de un auditor', pedido: 'Redacta el INFORME DE DESEMPEÑO del auditor indicado: datos del periodo, fortalezas, oportunidades con evidencia (cifras y hallazgos), compromisos y plan de mejora individual con fechas, y cómo dar la retroalimentación en piso.', max: 1400 },
-  plan_accion: { titulo: 'Plan de acción', pedido: 'Arma un PLAN DE ACCIÓN en tabla de texto (Qué · Por qué (dato) · Quién · Cuándo · Cómo se mide) para los 3 a 6 problemas más importantes del periodo.', max: 1200 },
-  correo: { titulo: 'Correo', pedido: 'Redacta un CORREO profesional (asunto, saludo, primera línea con el mensaje, datos, petición clara con fecha, cierre) sobre lo que pide el usuario, con las cifras del periodo.', max: 900 },
-  reclamos: { titulo: 'Análisis de reclamos', pedido: 'Analiza los RECLAMOS DE TIENDA del periodo: tipos, críticos, abiertos, auditores y causas que se repiten; propone causa raíz probable (5 porqués) y acciones para que no se repitan.', max: 1200 },
-  retroalimentacion: { titulo: 'Retroalimentación', pedido: 'Prepara la RETROALIMENTACIÓN EN PISO para el auditor indicado: qué reconocer, qué corregir (con evidencia), compromisos concretos y cuándo se vuelve a verificar. Tono respetuoso y directo.', max: 900 },
-  pregunta: { titulo: 'Pregunta', pedido: 'Responde la pregunta del usuario.', max: 900 },
-};
+// Compatibilidad: el catálogo completo vive en Habilidades.gs (HABILIDADES)
+function detectarTarea(m) { return detectarHabilidad(m); }
 
-function detectarTarea(m) {
-  var t = String(m || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  if (/diagnost|como vamos|como va el equipo|estado general/.test(t)) return 'diagnostico';
-  if (/informe|reporte/.test(t) && /auditor|de [a-z]+ [a-z]+|sap/.test(t)) return 'informe_auditor';
-  if (/plan de accion|plan de mejora/.test(t)) return 'plan_accion';
-  if (/correo|email|mensaje para/.test(t)) return 'correo';
-  if (/reclamo|novedad de tienda/.test(t)) return 'reclamos';
-  if (/retroaliment|feedback/.test(t)) return 'retroalimentacion';
-  return 'pregunta';
-}
+var LIMITE_AGENTE_MS = 240000; // Apps Script corta a los 6 min: Arrego deja de llamar a la IA a los 4 min
 
 function agente(q, b) {
+  var inicio = Date.now();
   var mensaje = String(b.mensaje || '').trim().slice(0, 1500);
   if (mensaje.length < 2) throw err('Escribe la pregunta o la tarea', 400);
   limitarAgente(q);
-  var tipo = TAREAS_ARREGO[b.tarea] ? b.tarea : detectarTarea(mensaje);
-  if (!q.admin && tipo !== 'pregunta' && tipo !== 'correo') tipo = 'pregunta'; // el auditor no ve datos del equipo
-  var pasos = [];
+  var plan = q.admin ? planificar(mensaje, b.tarea) : [{ habilidad: b.tarea === 'correo' || detectarHabilidad(mensaje) === 'correo' ? 'correo' : 'pregunta', pedido: mensaje }];
+  plan.forEach(function (p) { if (!HABILIDADES[p.habilidad] || (!q.admin && HABILIDADES[p.habilidad].admin)) p.habilidad = 'pregunta'; }); // el auditor no ve datos del equipo
+  var tipo = plan[0].habilidad, pasos = [];
 
-  // Paso 1: juntar los datos
-  var hechos = '', tablero = null;
+  // Paso 1: juntar los datos (una sola vez para todos los pasos)
+  var ctx = { q: q, b: b, d: null, tablero: null, hechos: '', aud: '', desde: '', hasta: texto(b.hasta, 10), nave: texto(b.nave, 20) };
   if (q.admin) {
-    var d = datosTablero();
-    var desde = /^\d{4}-\d{2}-\d{2}$/.test(String(b.desde || '')) ? b.desde : Utilities.formatDate(new Date(Date.now() - 30 * 864e5), TZ, 'yyyy-MM-dd');
-    var aud = b.auditor_id ? String(b.auditor_id) : buscarAuditorEn(mensaje, d.auditores);
-    tablero = armarTablero(d, { desde: desde, hasta: texto(b.hasta, 10), nave: texto(b.nave, 20), auditor: (tipo === 'informe_auditor' || tipo === 'retroalimentacion') ? aud : '' });
-    hechos = hechosDe(tablero, d, aud);
-    pasos.push('Datos: ' + tablero.resumen.registros + ' formatos y ' + tablero.auditores.length + ' auditores del ' + desde + ' a hoy' + (aud ? ' (enfocado en un auditor)' : ''));
+    ctx.d = datosTablero();
+    ctx.desde = /^\d{4}-\d{2}-\d{2}$/.test(String(b.desde || '')) ? b.desde : Utilities.formatDate(new Date(Date.now() - 30 * 864e5), TZ, 'yyyy-MM-dd');
+    ctx.aud = b.auditor_id ? String(b.auditor_id) : buscarAuditorEn(mensaje, ctx.d.auditores);
+    var enfocar = plan.some(function (p) { return HABILIDADES[p.habilidad].auditor; }) ? ctx.aud : '';
+    ctx.tablero = armarTablero(ctx.d, { desde: ctx.desde, hasta: ctx.hasta, nave: ctx.nave, auditor: enfocar });
+    ctx.hechos = hechosDe(ctx.tablero, ctx.d, ctx.aud);
+    pasos.push('Datos: ' + ctx.tablero.resumen.registros + ' formatos y ' + ctx.tablero.auditores.length + ' auditores del ' + ctx.desde + ' a hoy' + (enfocar ? ' (enfocado en un auditor)' : ''));
   } else if (q.auditor) {
     var mios = registrosDe(q.auditor.id, 40);
     var t2 = armarTablero({ registros: mios, auditores: [q.auditor], tareas: tareasLista({ auditor_id: q.auditor.id }) }, {});
-    hechos = 'Auditor: ' + q.auditor.nombre + ' (SAP ' + q.auditor.sap + ')\n' + hechosDe(t2, { registros: mios, auditores: [q.auditor] }, q.auditor.id);
+    ctx.hechos = 'Auditor: ' + q.auditor.nombre + ' (SAP ' + q.auditor.sap + ')\n' + hechosDe(t2, { registros: mios, auditores: [q.auditor] }, q.auditor.id);
     pasos.push('Tus datos: ' + mios.length + ' formatos');
   }
 
-  // Paso 2: buscar en la biblioteca
-  var consulta = mensaje + ' ' + (tipo === 'pregunta' ? '' : TAREAS_ARREGO[tipo].titulo + ' auditoría despacho');
-  var trozos = buscarBiblioteca(consulta, tipo === 'pregunta' ? 3 : 4);
-  pasos.push('Biblioteca: ' + (trozos.length ? trozos.map(function (x) { return x.titulo; }).filter(function (v, i, l) { return l.indexOf(v) === i; }).join(' · ') : 'sin fragmentos pertinentes'));
+  // Lo aprendido (correcciones, patrones y respuestas útiles) que tenga que ver con el pedido
+  if (q.admin) aprenderSiToca();
+  var lecciones = leccionesRelevantes(mensaje, 4);
+  if (lecciones.length) pasos.push('Lecciones: ' + lecciones.length + ' (' + lecciones.map(function (x) { return x.tipo; }).join(', ') + ')');
 
-  // Paso 3: redactar (IA) o responder con reglas
-  var historial = (Array.isArray(b.historial) ? b.historial.slice(-8) : []).map(function (m) { return { de: m && m.de === 'agente' ? 'agente' : 'yo', texto: String((m && m.texto) || '').slice(0, 800) }; });
-  var contexto = 'TAREA: ' + TAREAS_ARREGO[tipo].pedido + '\n\nDATOS DE LA NUBE (reales):\n' + (hechos || '(sin datos)') +
-    '\n\nFRAGMENTOS DE LA BIBLIOTECA:\n' + (trozos.length ? trozos.map(function (t) { return '[' + t.titulo + ' › ' + t.seccion + ']\n' + t.texto; }).join('\n\n') : '(ninguno)');
+  // Pasos 2 y 3 por cada parte del plan: biblioteca → redacción (IA) o reglas
   var pr = PropertiesService.getScriptProperties(), gk = pr.getProperty('GEMINI_KEY'), qk = pr.getProperty('GROQ_KEY') || pr.getProperty('NUBE_KEY');
-  var errores = [], texto2 = '', modelo = '';
-  if (gk) { try { texto2 = llamarGemini(gk, pr.getProperty('GEMINI_MODELO'), contexto, historial, mensaje, TAREAS_ARREGO[tipo].max); modelo = 'Gemini'; } catch (x) { errores.push('Gemini: ' + x.message); } }
-  if (!texto2 && qk) { try { texto2 = llamarGroq(qk, pr.getProperty('GROQ_MODELO'), contexto, historial, mensaje, TAREAS_ARREGO[tipo].max); modelo = 'Groq'; } catch (x) { errores.push('Groq: ' + x.message); } }
-  if (!texto2) {
-    texto2 = sinIA(tipo, tablero, trozos, mensaje);
-    modelo = gk || qk ? 'reglas (la IA no respondió: ' + errores.join(' · ').slice(0, 120) + ')' : 'reglas (sin llaves de IA en la nube)';
+  var historial = (Array.isArray(b.historial) ? b.historial.slice(-8) : []).map(function (m) { return { de: m && m.de === 'agente' ? 'agente' : 'yo', texto: String((m && m.texto) || '').slice(0, 800) }; });
+  var resultados = [], fuentes = [], modelos = [], extra = { tareas_propuestas: null, plantilla: null, tendencia: null, programa: null };
+  var varios = plan.length > 1;
+  if (varios) pasos.push('Plan: ' + plan.length + ' pasos → ' + plan.map(function (p, i) { return (i + 1) + ') ' + HABILIDADES[p.habilidad].titulo; }).join(' · '));
+
+  plan.forEach(function (p, i) {
+    var h = HABILIDADES[p.habilidad], pedido = varios ? p.pedido : mensaje;
+    var trozos = buscarBiblioteca(pedido + ' ' + (p.habilidad === 'pregunta' ? '' : h.titulo + ' auditoría despacho'), p.habilidad === 'pregunta' ? 3 : 4);
+    var ex = prepararHabilidad(p.habilidad, ctx, pedido);
+    var anteriores = resultados.map(function (r) { return '[' + r.titulo + ']\n' + r.texto.slice(0, 1500); }).join('\n\n');
+    var contexto = 'TAREA: ' + h.pedido + (varios ? '\n(Este es el paso ' + (i + 1) + ' de ' + plan.length + ' de un pedido más grande: «' + mensaje + '»)' : '') +
+      '\n\nDATOS DE LA NUBE (reales):\n' + (ctx.hechos || '(sin datos)') +
+      (ex.paraIA ? '\n\n' + ex.paraIA : '') +
+      (lecciones.length ? '\n\nLECCIONES APRENDIDAS:\n' + leccionesTexto(lecciones) : '') +
+      (anteriores ? '\n\nRESULTADOS DE LOS PASOS ANTERIORES:\n' + anteriores : '') +
+      '\n\nFRAGMENTOS DE LA BIBLIOTECA:\n' + (trozos.length ? trozos.map(function (t) { return '[' + t.titulo + ' › ' + t.seccion + ']\n' + t.texto; }).join('\n\n') : '(ninguno)');
+    var errores = [], txt = '', modelo = '';
+    var hayTiempo = Date.now() - inicio < LIMITE_AGENTE_MS - 60000;
+    var hayCupo = true;
+    if (i > 0 && (gk || qk) && hayTiempo) { try { limitarAgente(q); } catch (x) { hayCupo = false; errores.push(x.message); } }
+    if (hayTiempo && hayCupo) {
+      if (gk) { try { txt = llamarGemini(gk, pr.getProperty('GEMINI_MODELO'), contexto, i === 0 ? historial : [], pedido, h.max); modelo = 'Gemini'; } catch (x) { errores.push('Gemini: ' + x.message); } }
+      if (!txt && qk) { try { txt = llamarGroq(qk, pr.getProperty('GROQ_MODELO'), contexto, i === 0 ? historial : [], pedido, h.max); modelo = 'Groq'; } catch (x) { errores.push('Groq: ' + x.message); } }
+    } else if (!hayTiempo) errores.push('sin tiempo para la IA');
+    // La plantilla de la IA tiene que ser un JSON válido; si no, se usa la de reglas
+    if (p.habilidad === 'plantilla') {
+      ex.plantilla = txt ? normalizarPlantilla(jsonDeTexto(txt), pedido) : null;
+      if (!ex.plantilla) { if (txt) errores.push('la IA no devolvió una plantilla válida'); ex.plantilla = ex.base; txt = ''; }
+      else txt = plantillaTexto(ex.plantilla);
+    }
+    if (!txt) {
+      txt = reglasHabilidad(p.habilidad, ctx, ex, trozos, pedido);
+      modelo = gk || qk ? 'reglas (' + (/plantilla válida|sin tiempo/.test(errores.join()) ? '' : 'la IA no respondió: ') + errores.join(' · ').slice(0, 120) + ')' : 'reglas (sin llaves de IA en la nube)';
+    } else if (ex.programa) {
+      txt += '\n\n## Tareas propuestas (se crean con el botón «Crear estas tareas»)\n' + ex.programa.tareas.map(function (t) { return '- ' + t.vence + ' · ' + t.auditor + ': ' + nombresFormatos(t.formatos); }).join('\n');
+    }
+    if (ex.programa) { extra.tareas_propuestas = ex.programa.tareas; extra.programa = { inicio: ex.programa.inicio, fin: ex.programa.fin, semanas: ex.programa.semanas, auditores: ex.programa.auditores.map(function (a) { return { auditor: a.auditor, riesgo: a.riesgo, motivo: a.motivo }; }) }; }
+    if (ex.plantilla) extra.plantilla = ex.plantilla;
+    if (ex.tendencia) extra.tendencia = { actual: ex.tendencia.actual, previo: ex.tendencia.previo, cambios: ex.tendencia.cambios, reincidencias: ex.tendencia.reincidencias };
+    trozos.forEach(function (t) { var f = t.titulo + ' › ' + t.seccion; if (fuentes.indexOf(f) < 0) fuentes.push(f); });
+    if (modelos.indexOf(modelo.split(' (')[0]) < 0) modelos.push(modelo.split(' (')[0]);
+    resultados.push({ habilidad: p.habilidad, titulo: h.titulo, pedido: p.pedido, texto: txt, modelo: modelo });
+    pasos.push((varios ? 'Paso ' + (i + 1) + ' · ' + h.titulo + ': ' : 'Biblioteca: ' + (trozos.length ? trozos.map(function (x) { return x.titulo; }).filter(function (v, k, l) { return l.indexOf(v) === k; }).join(' · ') : 'sin fragmentos pertinentes') + ' · Redacción: ') + modelo);
+  });
+
+  var texto2 = varios
+    ? '# Resultado integrado (' + resultados.length + ' pasos)\n' + resultados.map(function (r, i) { return (i + 1) + '. ' + r.titulo; }).join('\n') + '\n\n' +
+      resultados.map(function (r, i) { return '## Paso ' + (i + 1) + ' · ' + r.titulo + '\n' + r.texto.replace(/^# .*\n?/, ''); }).join('\n\n')
+    : resultados[0].texto;
+  var acciones = [];
+  if (q.admin) {
+    if (extra.tareas_propuestas && extra.tareas_propuestas.length) acciones.push('tareas', 'hoja');
+    if (extra.plantilla) acciones.push('formato');
+    if (texto2.length > 80) acciones.push('doc');
   }
-  pasos.push('Redacción: ' + modelo);
-  guardarLeccion(q, mensaje, texto2);
-  return { texto: texto2, tarea: tipo, titulo: TAREAS_ARREGO[tipo].titulo, pasos: pasos, modelo: modelo, fuentes: trozos.map(function (t) { return t.titulo + ' › ' + t.seccion; }),
-    diagnostico: tablero ? tablero.diagnostico : null };
+  var id = guardarLeccion(q, mensaje, texto2);
+  return { texto: texto2, tarea: tipo, habilidad: tipo, titulo: varios ? 'Tarea de ' + resultados.length + ' pasos' : HABILIDADES[tipo].titulo, pasos: pasos,
+    plan: resultados.map(function (r, i) { return { n: i + 1, habilidad: r.habilidad, titulo: r.titulo, pedido: r.pedido, modelo: r.modelo }; }),
+    modelo: modelos.join(' + '), fuentes: fuentes, diagnostico: ctx.tablero ? ctx.tablero.diagnostico : null, id: id, acciones: acciones,
+    tareas_propuestas: extra.tareas_propuestas, plantilla: extra.plantilla, programa: extra.programa, tendencia: extra.tendencia,
+    lecciones: lecciones.length, segundos: Math.round((Date.now() - inicio) / 100) / 10 };
 }
 
 function buscarAuditorEn(m, auditores) {
@@ -1179,7 +1459,7 @@ function hechosDe(t, d, aid) {
 function sinIA(tipo, t, trozos, mensaje) {
   var l = [];
   if (t && tipo !== 'pregunta' && tipo !== 'correo') {
-    l.push(TAREAS_ARREGO[tipo].titulo + ' (por reglas, sin IA):');
+    l.push(((HABILIDADES[tipo] || {}).titulo || 'Resultado') + ' (por reglas, sin IA):');
     t.diagnostico.forEach(function (x, i) { l.push((i + 1) + '. ' + x.texto + '\n   Acción: ' + x.accion); });
   }
   if (trozos.length) {
@@ -1198,8 +1478,11 @@ function limitarAgente(q) {
   c.put(k, String(n + 1), 86400);
 }
 
+// Cada respuesta queda en «lecciones» (util vacío); su fecha es el id para valorarla con 👍/👎.
 function guardarLeccion(q, pregunta, respuesta) {
-  try { tabla('lecciones').agregar({ fecha: new Date().toISOString(), quien: q.admin ? 'admin' : (q.auditor ? q.auditor.sap : ''), pregunta: texto(pregunta, 500), respuesta: texto(respuesta, 2000), util: '' }); } catch (x) { /* no frena la respuesta */ }
+  var fecha = new Date().toISOString();
+  try { tabla('lecciones').agregar({ fecha: fecha, quien: q.admin ? 'admin' : (q.auditor ? q.auditor.sap : ''), pregunta: texto(pregunta, 500), respuesta: texto(respuesta, 2000), util: '' }); } catch (x) { return ''; /* no frena la respuesta */ }
+  return fecha;
 }
 
 // ---------------------------------------------------------------- proveedores de IA
@@ -1412,7 +1695,7 @@ function escanear(q, b) {
   var instrucciones = [
     'Eres Arrego, auditor senior de despacho de un CEDI (centro de distribución) en Colombia.',
     'Te paso la FOTO de un formato de auditoría en papel, llenado a mano o impreso. Tu trabajo es transcribirlo a JSON, sin inventar.',
-    fid ? 'El formato es "' + fid + '".' : 'Primero identifica cuál de los formatos es (por el título "FORMATO 1..5" o por su contenido).',
+    fid ? 'El formato es "' + fid + '".' : 'Primero identifica cuál de los formatos es (por su título y código, p. ej. "FORMATO 1..5" o el código de un formato propio del CEDI, o por su contenido).',
     'Reglas:',
     '- Copia exactamente lo que está escrito. Si algo no se lee o está vacío, NO lo pongas.',
     '- Casillas: una X, chulo o marca en la columna "Cumple"/"Sí" = "si"; en "No" = "no"; en "N/A" = "na".',
@@ -1420,7 +1703,7 @@ function escanear(q, b) {
     '- Números sin unidades (99,6 % → 99.6).',
     '- No incluyas nombre del auditor, SAP ni firmas: eso lo pone la app.',
     '- En "dudas" anota lo que no se lee bien o es ambiguo, para que la persona lo revise.',
-    'Devuelve SOLO este JSON: {"formato": "f1".."f5", "confianza": número de 0 a 1, "datos": { ...campos del formato... }, "dudas": ["..."]}',
+    'Devuelve SOLO este JSON: {"formato": ' + (fid ? '"' + fid + '"' : 'el id del formato ("f1".."f5" o "p-…")') + ', "confianza": número de 0 a 1, "datos": { ...campos del formato... }, "dudas": ["..."]}',
     '',
     'CAMPOS DE CADA FORMATO:',
     esquemaEscaneo(fid),
@@ -1659,11 +1942,12 @@ function tableroHoja(b) {
 }
 
 // ---------------------------------------------------------------- Plantillas para imprimir (Drive)
-// Los 5 formatos en blanco en PDF: se imprimen, se llenan a mano y luego se escanean con la app.
+// Los 5 formatos (y los personalizados activos) en blanco en PDF: se imprimen, se llenan a mano y luego se escanean con la app.
 function plantillas() {
+  cargarPlantillas();
   var c = subcarpeta(carpetaRaiz(), 'Plantillas para imprimir'), out = [];
-  FORMATOS.forEach(function (f) {
-    var nombre = f.codigo + ' - ' + f.corto.replace(/[\\\/:*?"<>|]+/g, ' ') + ' (en blanco, v' + VERSION_FORMATOS + ').pdf';
+  formatosDisponibles().forEach(function (f) {
+    var nombre = (f.codigo + ' - ' + f.corto).replace(/[\\\/:*?"<>|]+/g, ' ') + ' (en blanco, v' + (f.personalizado ? f.version : VERSION_FORMATOS) + ').pdf';
     var it = c.getFilesByName(nombre), archivo;
     if (it.hasNext()) archivo = it.next();
     else {
@@ -1690,6 +1974,7 @@ function automaticos(activar) {
 // Cada mañana: tareas vencidas y las que vencen hoy, con enlace de WhatsApp para recordar.
 function revisarVencidas() {
   var para = correoAdmin(); if (!para) return 'sin correo';
+  cargarPlantillas();
   var hoy = hoyCol(), auds = {}; auditoresLista(true).forEach(function (a) { auds[a.id] = a; });
   var abiertas = tareasLista({}).filter(function (t) { return t.vence && t.vence <= hoy && ['completa', 'cerrada'].indexOf(t.estado) < 0; });
   if (!abiertas.length) return 'nada vencido';
@@ -1707,10 +1992,781 @@ function revisarVencidas() {
 // Cada lunes: tablero de los últimos 7 días en PDF y el diagnóstico.
 function resumenSemanal() {
   var para = correoAdmin(); if (!para) return 'sin correo';
+  cargarPlantillas();
+  try { aprenderSemanal(); } catch (x) { /* el aprendizaje no frena el resumen */ }
   var desde = Utilities.formatDate(new Date(Date.now() - 7 * 864e5), TZ, 'yyyy-MM-dd');
   var t = armarTablero(datosTablero(), { desde: desde });
   var diag = t.diagnostico.map(function (x) { return '• [' + x.nivel + '] ' + x.texto + ' → ' + x.accion; }).join('\n');
   return tableroCorreo({ desde: desde, para: para, analisis: 'Diagnóstico de la semana:\n' + diag });
+}
+
+// ---- google/nube/Habilidades.gs ----
+// =====================================================================================
+//  HABILIDADES de Arrego · lo que sabe HACER (no solo responder).
+//  Cada habilidad tiene: título, descripción, cuándo usarla, el pedido para la IA y una función de
+//  REGLAS que arma el resultado con los datos reales y la biblioteca cuando no hay IA (sin llaves,
+//  sin cupo o sin tiempo). Algunas devuelven además datos para botones de la app:
+//    plan_seguimiento → tareas_propuestas (botón «Crear estas tareas», usa tarea_crear)
+//    plantilla        → plantilla JSON con el esquema de FORMATOS (botón «Usar como formato»)
+//  Aprendizaje: valoraciones 👍/👎, correcciones del administrador y patrones semanales quedan en la
+//  tabla «lecciones» (nada se borra) y agente() las lee antes de responder.
+// =====================================================================================
+
+var HABILIDADES = {
+  diagnostico: { titulo: 'Diagnóstico del equipo', admin: true, max: 1400, guardar: 'doc',
+    descripcion: 'Estado del periodo con cifras: qué va bien, problemas por impacto, causas y plan corto.',
+    cuando: '«¿Cómo vamos?», «diagnóstico del equipo», «estado general».',
+    pedido: 'Haz el DIAGNÓSTICO del periodo: 1) resumen ejecutivo en 3 líneas; 2) qué está bien; 3) problemas en orden de impacto (con cifras); 4) causas probables; 5) plan de acción de 5 puntos con responsable sugerido y plazo; 6) qué medir la próxima semana.' },
+  informe_completo: { titulo: 'Informe completo', admin: true, max: 2000, guardar: 'doc',
+    descripcion: 'Informe gerencial del periodo: resumen, indicadores contra meta, auditores, Pareto, reclamos, tendencia, plan de acción y próximos pasos.',
+    cuando: '«Informe completo», «informe mensual / semanal / del equipo», «reporte general».',
+    pedido: 'Redacta el INFORME COMPLETO del periodo con títulos (#): 1) Resumen ejecutivo (resultado, problema principal, decisión que se pide); 2) Indicadores contra meta (tabla de texto); 3) Auditores en rojo y amarillo con su plan; 4) Pareto de hallazgos y causas; 5) Reclamos de tienda; 6) Tendencia frente al periodo anterior y reincidencias; 7) Plan de acción (Qué · Quién · Cuándo · Cómo se mide); 8) Próximos pasos.' },
+  informe_auditor: { titulo: 'Informe de un auditor', admin: true, max: 1400, guardar: 'doc', auditor: true,
+    descripcion: 'Desempeño de un auditor con evidencia, fortalezas, oportunidades y plan individual.',
+    cuando: '«Informe del auditor Ana», «reporte de SAP 500…».',
+    pedido: 'Redacta el INFORME DE DESEMPEÑO del auditor indicado: datos del periodo, fortalezas, oportunidades con evidencia (cifras y hallazgos), compromisos y plan de mejora individual con fechas, y cómo dar la retroalimentación en piso.' },
+  plan_accion: { titulo: 'Plan de acción', admin: true, max: 1300, guardar: 'doc',
+    descripcion: 'Tabla Qué · Por qué (dato) · Quién · Cuándo · Cómo se mide para los problemas del periodo.',
+    cuando: '«Plan de acción», «plan de mejora».',
+    pedido: 'Arma un PLAN DE ACCIÓN en tabla de texto (Qué · Por qué (dato) · Quién · Cuándo · Cómo se mide) para los 3 a 6 problemas más importantes del periodo. Cada acción con fecha concreta y un indicador de cierre.' },
+  plan_seguimiento: { titulo: 'Plan de seguimiento', admin: true, max: 2000, guardar: 'hoja',
+    descripcion: 'Plan completo de seguimiento de auditorías: objetivo, alcance, programa por semanas, qué formato aplica cada auditor y con qué frecuencia según riesgo y desempeño, metas, responsables, calibración y revisión. Devuelve las tareas para crearlas.',
+    cuando: '«Plan de seguimiento», «programa de auditorías», «cronograma de auditorías».',
+    pedido: 'Redacta el PLAN DE SEGUIMIENTO DE AUDITORÍAS DE DESPACHO con títulos (#): 1) Objetivo; 2) Alcance; 3) Metas; 4) Criterios de frecuencia según riesgo y desempeño; 5) Programa por semanas y por auditor (usa EXACTAMENTE el PROGRAMA CALCULADO que te doy, no inventes otro); 6) Responsables; 7) Calibración entre auditores y supervisor; 8) Revisión y ajuste del plan; 9) Riesgos a vigilar (Pareto y reincidencias).' },
+  plantilla: { titulo: 'Plantilla nueva', admin: true, max: 1600, guardar: 'formato',
+    descripcion: 'Crea una lista de chequeo nueva (título, encabezado, ítems con críticos) lista para usarse como formato.',
+    cuando: '«Crea una plantilla / lista de chequeo / formato nuevo para …».',
+    pedido: 'Crea una PLANTILLA_JSON de lista de chequeo para lo que pide el usuario. Responde SOLO con un JSON (sin texto antes ni después) así: {"titulo":"…","descripcion":"…","instrucciones":"…","encabezado":[{"id":"ruta","etiqueta":"Ruta / Área","tipo":"texto|numero|fecha|hora|opciones","opciones":[],"requerido":true}],"items":[{"titulo":"…","texto":"qué se verifica y cómo","critico":true}],"observaciones":"Hallazgos y acciones"}. Entre 8 y 15 ítems verificables (sí/no), al menos 3 críticos, en español de Colombia. No incluyas auditor ni SAP ni fecha en el encabezado: la app los pone sola.' },
+  analisis_tendencia: { titulo: 'Análisis de tendencia', admin: true, max: 1500, guardar: 'doc',
+    descripcion: 'Compara el periodo con el anterior: indicadores que suben o bajan, hallazgos nuevos o que se repiten y reincidencias por ítem y auditor.',
+    cuando: '«Tendencia», «compara con el mes anterior», «reincidencias», «evolución».',
+    pedido: 'Haz el ANÁLISIS DE TENDENCIA con la COMPARACIÓN DE PERIODOS que te doy: 1) qué mejoró y qué empeoró (con cifras antes → ahora); 2) hallazgos nuevos y los que se repiten; 3) reincidencias por ítem y por auditor; 4) qué significa para la operación; 5) 3 a 5 acciones con responsable y fecha.' },
+  reclamos: { titulo: 'Análisis de reclamos', admin: true, max: 1200, guardar: 'doc',
+    descripcion: 'Reclamos de tienda: tipos, críticos, abiertos, causa raíz probable y acciones.',
+    cuando: '«Reclamos», «novedades de tienda».',
+    pedido: 'Analiza los RECLAMOS DE TIENDA del periodo: tipos, críticos, abiertos, auditores y causas que se repiten; propone causa raíz probable (5 porqués) y acciones para que no se repitan.' },
+  retroalimentacion: { titulo: 'Retroalimentación', admin: true, max: 1000, guardar: 'doc', auditor: true,
+    descripcion: 'Guion de retroalimentación en piso para un auditor: reconocer, corregir con evidencia, compromisos y verificación.',
+    cuando: '«Retroalimentación para Beto», «feedback».',
+    pedido: 'Prepara la RETROALIMENTACIÓN EN PISO para el auditor indicado: qué reconocer, qué corregir (con evidencia), compromisos concretos y cuándo se vuelve a verificar. Tono respetuoso y directo.' },
+  correo: { titulo: 'Correo', admin: false, max: 900, guardar: 'doc',
+    descripcion: 'Correo profesional con asunto, mensaje, cifras del periodo y petición con fecha.',
+    cuando: '«Redacta un correo», «mensaje para el jefe».',
+    pedido: 'Redacta un CORREO profesional (asunto, saludo, primera línea con el mensaje, datos, petición clara con fecha, cierre) sobre lo que pide el usuario, con las cifras del periodo.' },
+  pregunta: { titulo: 'Pregunta', admin: false, max: 900,
+    descripcion: 'Responde dudas de auditoría, inventarios, redacción y procesos con la biblioteca.',
+    cuando: 'Cualquier otra pregunta.',
+    pedido: 'Responde la pregunta del usuario.' },
+};
+
+// Lista pública del catálogo (para la app y para que Arrego explique qué sabe hacer)
+function habilidadesLista() {
+  return Object.keys(HABILIDADES).map(function (k) { var h = HABILIDADES[k]; return { id: k, titulo: h.titulo, descripcion: h.descripcion, cuando: h.cuando, solo_admin: !!h.admin }; });
+}
+
+function sinTildes(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+// ¿Qué habilidad pide este texto? (el orden importa: lo más específico primero)
+function detectarHabilidad(m) {
+  var t = sinTildes(m);
+  if (/plantilla/.test(t)) return 'plantilla';
+  if (/plan (completo )?de seguimiento|seguimiento (completo )?(a|de) (las )?auditorias|programa de auditoria|cronograma|plan de auditorias/.test(t)) return 'plan_seguimiento';
+  if (/(crea|crear|arma|armar|haz|hazme|disena|disenar|elabora|genera|nueva|nuevo|propon).{0,30}(lista de (chequeo|verificacion)|checklist|formato)|formato nuevo/.test(t)) return 'plantilla';
+  if (/tendencia|reincidenc|evolucion|compar(a|ar|acion|e)\b.*(periodo|mes|semana)|(mes|semana|periodo) anterior/.test(t)) return 'analisis_tendencia';
+  if (/(informe|reporte) (completo|general|gerencial|mensual|semanal|del equipo|del periodo|del mes)/.test(t)) return 'informe_completo';
+  if (/diagnost|como vamos|como va el equipo|estado general/.test(t)) return 'diagnostico';
+  if (/informe|reporte/.test(t) && /auditor|de [a-z]+ [a-z]+|sap/.test(t)) return 'informe_auditor';
+  if (/plan de accion|plan de mejora/.test(t)) return 'plan_accion';
+  if (/correo|email|mensaje para/.test(t)) return 'correo';
+  if (/reclamo|novedad(es)? de tienda/.test(t)) return 'reclamos';
+  if (/retroaliment|feedback/.test(t)) return 'retroalimentacion';
+  return 'pregunta';
+}
+
+// ---------------------------------------------------------------- planificador de tareas complejas
+// Parte el pedido en pasos (máx. 5) cuando trae varias cosas: «haz el diagnóstico y luego un plan de acción
+// y redacta el correo». Si todo es una sola habilidad, es un solo paso.
+var MAX_PASOS = 5;
+function planificar(mensaje, forzada) {
+  if (forzada && HABILIDADES[forzada]) return [{ habilidad: forzada, pedido: mensaje }];
+  var partes = String(mensaje || '')
+    .split(/\n+|;|\s*(?:^|\s)\d[.)]\s+|\s+(?:y luego|luego|despu[eé]s|adem[aá]s|tambi[eé]n|y por [uú]ltimo|por [uú]ltimo|y finalmente|finalmente)[\s,:]+/i)
+    .map(function (p) { return String(p || '').trim(); }).filter(function (p) { return p.length >= 4; });
+  var finas = [];
+  partes.forEach(function (p) {
+    p.split(/,?\s+y\s+(?=(?:haz|hazme|has|arma|armar|crea|crear|redacta|redactar|prepara|preparar|genera|generar|elabora|analiza|compara|escribe|propon|prop[oó]n|dame|saca|env[ií]a|un |una |el |la )\b)/i)
+      .forEach(function (x) { if (x.trim().length >= 4) finas.push(x.trim()); });
+  });
+  var pasos = [];
+  finas.forEach(function (p) {
+    var h = detectarHabilidad(p);
+    var ultimo = pasos[pasos.length - 1];
+    if (ultimo && (ultimo.habilidad === h || h === 'pregunta')) { ultimo.pedido += ' · ' + p; return; }
+    pasos.push({ habilidad: h, pedido: p });
+  });
+  var utiles = pasos.filter(function (p) { return p.habilidad !== 'pregunta'; });
+  if (utiles.length <= 1) return [{ habilidad: utiles.length ? utiles[0].habilidad : detectarHabilidad(mensaje), pedido: mensaje }];
+  return pasos.slice(0, MAX_PASOS);
+}
+
+// ---------------------------------------------------------------- fechas (texto AAAA-MM-DD)
+function sumarDias(f, n) { var d = new Date(String(f).slice(0, 10) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function diaSemana(f) { return new Date(String(f).slice(0, 10) + 'T12:00:00Z').getUTCDay(); }
+function diasEntre(a, b) { return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5); }
+function proximoLunes(f) { var d = diaSemana(f); return sumarDias(f, d === 1 ? 7 : (8 - d) % 7 || 7); }
+
+// ---------------------------------------------------------------- análisis que comparten las habilidades
+function claveHallazgo(r, h) {
+  var m = r.metricas || {};
+  var c = r.formato === 'f2' ? String(h.item).replace(/^Pallet \d+ · /, '') : r.formato === 'f5' ? (m.tipo || 'Reclamo') : String(h.item || '');
+  return (NOMBRES_FORMATO[r.formato] || r.formato) + ' · ' + c.slice(0, 80);
+}
+
+// Hallazgos que el MISMO auditor repite (2 o más veces) en el rango
+function reincidencias(registros, auditores, desde, hasta) {
+  var nombres = {}; (auditores || []).forEach(function (a) { nombres[a.id] = a.nombre; });
+  var cuenta = {};
+  (registros || []).forEach(function (r) {
+    var f = String(r.fecha || '').slice(0, 10);
+    if ((desde && f < desde) || (hasta && f > hasta)) return;
+    ((r.metricas || {}).hallazgos || []).forEach(function (h) {
+      var k = r.auditor_id + '|' + claveHallazgo(r, h);
+      cuenta[k] = cuenta[k] || { auditor_id: r.auditor_id, auditor: nombres[r.auditor_id] || '(sin perfil)', item: claveHallazgo(r, h), n: 0, criticos: 0, ultima: '' };
+      cuenta[k].n++; if (h.critico) cuenta[k].criticos++; if (f > cuenta[k].ultima) cuenta[k].ultima = f;
+    });
+  });
+  return Object.keys(cuenta).map(function (k) { return cuenta[k]; }).filter(function (x) { return x.n >= 2; })
+    .sort(function (a, b) { return b.n - a.n || b.criticos - a.criticos; }).slice(0, 15);
+}
+
+// Periodo actual contra el anterior de igual duración
+var INDICADORES_TENDENCIA = [
+  ['registros', 'Formatos registrados', 1, ''], ['notaPromedio', 'Nota mensual promedio', 1, ' / 5'], ['conformidad', 'Conformidad en muelle', 1, '%'],
+  ['exactitud', 'Exactitud por conteo ciego', 1, '%'], ['vehiculosAptos', 'Vehículos aptos', 1, '%'], ['reclamos', 'Reclamos de tienda', -1, ''],
+  ['criticos', 'Reclamos críticos', -1, ''], ['reprocesos', 'Reprocesos en muelle', -1, ''], ['tareasCumplimiento', 'Cumplimiento de tareas', 1, '%'],
+];
+function compararPeriodos(d, desde, hasta, nave) {
+  var fin = hasta || hoyCol(), largo = Math.max(1, diasEntre(desde, fin) + 1);
+  var pDesde = sumarDias(desde, -largo), pHasta = sumarDias(desde, -1);
+  var ahora = armarTablero(d, { desde: desde, hasta: hasta || '', nave: nave || '' });
+  var antes = armarTablero({ registros: d.registros, auditores: d.auditores, tareas: [] }, { desde: pDesde, hasta: pHasta, nave: nave || '' });
+  var cambios = INDICADORES_TENDENCIA.map(function (x) {
+    var a = antes.resumen[x[0]], b = ahora.resumen[x[0]];
+    if (a === null || a === undefined || b === null || b === undefined) return { id: x[0], indicador: x[1], antes: a === undefined ? null : a, ahora: b === undefined ? null : b, delta: null, estado: 'sin dato', unidad: x[3] };
+    var delta = Math.round((b - a) * 10) / 10;
+    return { id: x[0], indicador: x[1], antes: a, ahora: b, delta: delta, unidad: x[3], estado: delta === 0 ? 'igual' : (delta * x[2] > 0 ? 'mejora' : 'empeora') };
+  });
+  var pa = {}, pb = {};
+  antes.pareto.forEach(function (p) { pa[p.item] = p.n; });
+  ahora.pareto.forEach(function (p) { pb[p.item] = p.n; });
+  var items = Object.keys(pb).concat(Object.keys(pa).filter(function (k) { return !(k in pb); }));
+  var pareto = items.map(function (k) { var a = pa[k] || 0, b = pb[k] || 0; return { item: k, antes: a, ahora: b, estado: !a ? 'nuevo' : !b ? 'desapareció' : b > a ? 'sube' : b < a ? 'baja' : 'se repite' }; })
+    .sort(function (x, y) { return y.ahora - x.ahora || y.antes - x.antes; }).slice(0, 12);
+  var porId = {}; antes.auditores.forEach(function (a) { porId[a.id] = a; });
+  var auds = ahora.auditores.map(function (a) { var p = porId[a.id] || {}; return { nombre: a.nombre, semaforoAntes: p.semaforo || 'gris', semaforo: a.semaforo, confAntes: p.conformidad === undefined ? null : p.conformidad, conf: a.conformidad, notaAntes: p.nota === undefined ? null : p.nota, nota: a.nota, reclamos: a.reclamos, reclamosAntes: p.reclamos || 0 }; });
+  return { actual: { desde: desde, hasta: fin, resumen: ahora.resumen }, previo: { desde: pDesde, hasta: pHasta, resumen: antes.resumen }, cambios: cambios, pareto: pareto, auditores: auds,
+    reincidencias: reincidencias(d.registros, d.auditores, pDesde, fin), tablero: ahora };
+}
+function tendenciaTexto(c) {
+  var l = ['COMPARACIÓN DE PERIODOS: ahora ' + c.actual.desde + ' a ' + c.actual.hasta + ' · antes ' + c.previo.desde + ' a ' + c.previo.hasta];
+  c.cambios.forEach(function (x) { l.push('- ' + x.indicador + ': ' + (x.antes === null ? '—' : x.antes + x.unidad) + ' → ' + (x.ahora === null ? '—' : x.ahora + x.unidad) + (x.delta === null ? '' : ' (' + (x.delta > 0 ? '+' : '') + x.delta + ', ' + x.estado + ')')); });
+  if (c.pareto.length) l.push('Hallazgos (antes → ahora): ' + c.pareto.map(function (p) { return p.item + ' ' + p.antes + '→' + p.ahora + ' (' + p.estado + ')'; }).join('; '));
+  if (c.reincidencias.length) l.push('Reincidencias (mismo auditor y mismo ítem): ' + c.reincidencias.map(function (r) { return r.auditor + ' · ' + r.item + ' ×' + r.n; }).join('; '));
+  var cambiaron = c.auditores.filter(function (a) { return a.semaforo !== a.semaforoAntes; });
+  if (cambiaron.length) l.push('Auditores que cambiaron de semáforo: ' + cambiaron.map(function (a) { return a.nombre + ' ' + a.semaforoAntes + '→' + a.semaforo; }).join('; '));
+  return l.join('\n');
+}
+
+// ---------------------------------------------------------------- plan de seguimiento (programa y tareas)
+var FESTIVOS_FIJOS = ['01-01', '05-01', '07-20', '08-07', '12-08', '12-25']; // festivos de fecha fija en Colombia
+var RIESGO_DE = { rojo: 'alto', amarillo: 'medio', verde: 'bajo', gris: 'sin datos' };
+// Cada cuántas semanas aplica cada formato según el riesgo (0 = no se programa; f5 es reactivo)
+var FRECUENCIAS = {
+  alto: { f2: 1, f4: 1, f3: 2 },
+  medio: { f2: 1, f4: 2, f3: 2 },
+  bajo: { f2: 2, f4: 4, f3: 4 },
+  'sin datos': { f2: 1, f4: 2, f3: 4 },
+};
+function semanasDe(texto, def) {
+  var t = sinTildes(texto), m = t.match(/(\d{1,2})\s*semanas?/), mm = t.match(/(\d{1,2})\s*mes(es)?/);
+  var n = m ? Number(m[1]) : mm ? Number(mm[1]) * 4 : /trimestr/.test(t) ? 12 : /\bmes\b|mensual/.test(t) ? 4 : (def || 4);
+  return Math.max(1, Math.min(12, n));
+}
+function programaSeguimiento(t, d, opciones) {
+  var semanas = opciones.semanas || 4, inicio = opciones.inicio || proximoLunes(hoyCol());
+  var activos = {}; (d.auditores || []).forEach(function (a) { if (a.activo !== false) activos[a.id] = a; });
+  var reinc = reincidencias(d.registros, d.auditores, sumarDias(hoyCol(), -60), '');
+  var auds = t.auditores.filter(function (a) { return activos[a.id]; });
+  var existe = function (f) { try { return !!formato(f); } catch (x) { return false; } };
+  var porAuditor = [], tareas = [];
+  auds.forEach(function (a, idx) {
+    var riesgo = RIESGO_DE[a.semaforo] || 'sin datos', fr = JSON.parse(JSON.stringify(FRECUENCIAS[riesgo]));
+    var motivos = a.alertas.slice();
+    if (a.criticos) { fr.f4 = 1; motivos.push('reclamos críticos: conteo ciego cada semana'); }
+    if (/fr[ií]o/i.test(a.nave || '')) { fr.f3 = Math.min(fr.f3, riesgo === 'alto' ? 1 : 2); motivos.push('nave de fríos: cargue y temperatura más seguido'); }
+    var rein = reinc.filter(function (r) { return r.auditor_id === a.id; });
+    if (rein.length) { fr.f2 = 1; motivos.push('reincide en: ' + rein.slice(0, 2).map(function (r) { return r.item; }).join(', ')); }
+    if (!a.registros) motivos.push('sin formatos: se toma línea base');
+    var plan = { auditor_id: a.id, auditor: a.nombre, sap: a.sap, nave: a.nave, riesgo: riesgo, semaforo: a.semaforo, frecuencia: fr, motivo: motivos.join('; ') || 'desempeño dentro de meta', semanas: [] };
+    for (var s = 0; s < semanas; s++) {
+      var lunes = sumarDias(inicio, s * 7), viernes = sumarDias(lunes, 4), fs = [];
+      if (FESTIVOS_FIJOS.indexOf(viernes.slice(5)) >= 0) viernes = sumarDias(viernes, -1); // festivo: vence el jueves
+      ['f2', 'f4', 'f3'].forEach(function (f) { var c = fr[f]; if (c && (s + idx) % c === 0 && existe(f)) fs.push(f); });
+      if (sumarDias(lunes, 11).slice(0, 7) !== sumarDias(lunes, 4).slice(0, 7) && existe('f1')) fs.unshift('f1'); // último viernes del mes: evaluación mensual
+      if (!fs.length) continue;
+      plan.semanas.push({ semana: s + 1, vence: viernes, formatos: fs });
+      tareas.push({ auditor_id: a.id, auditor: a.nombre, sap: a.sap, nave: a.nave || '', riesgo: riesgo, semana: s + 1, vence: viernes, formatos: fs,
+        titulo: 'Seguimiento S' + (s + 1) + ' (' + lunes.slice(5) + ' a ' + viernes.slice(5) + ')', nota: 'Plan de seguimiento · riesgo ' + riesgo + '. ' + (plan.motivo || '') });
+    }
+    porAuditor.push(plan);
+  });
+  return { inicio: inicio, fin: sumarDias(inicio, semanas * 7 - 3), semanas: semanas, auditores: porAuditor, tareas: tareas.slice(0, 80), reincidencias: reinc };
+}
+function nombresFormatos(fs) { return (fs || []).map(function (f) { return NOMBRES_FORMATO[f] || f; }).join(', '); }
+function programaTexto(p) {
+  var l = ['PROGRAMA CALCULADO: ' + p.semanas + ' semana(s), del ' + p.inicio + ' al ' + p.fin + ' · ' + p.tareas.length + ' tareas'];
+  p.auditores.forEach(function (a) {
+    l.push('- ' + a.auditor + ' (SAP ' + a.sap + ', ' + (a.nave || 'sin nave') + ') · riesgo ' + a.riesgo + ' · ' + a.motivo);
+    a.semanas.forEach(function (s) { l.push('   S' + s.semana + ' (vence ' + s.vence + '): ' + nombresFormatos(s.formatos)); });
+  });
+  return l.join('\n');
+}
+
+// ---------------------------------------------------------------- plantillas (esquema de FORMATOS)
+var BANCOS_PLANTILLA = [
+  { re: /devoluc|averia|retorno|logistica inversa/, tema: 'Devoluciones y averías', items: [
+    ['Documento de devolución', 'La devolución llega con soporte (remisión o acta) firmado por la tienda y el transportador.', true],
+    ['Cantidades contra soporte', 'Las unidades recibidas coinciden con el soporte; las diferencias quedan anotadas.', true],
+    ['Clasificación', 'Se separa lo apto para reingreso, lo averiado y lo vencido en zonas marcadas.', true],
+    ['Producto vencido o próximo a vencer', 'Se identifica y bloquea en el sistema; no vuelve a picking.', true],
+    ['Estado de empaques', 'Se registran cajas rotas, húmedas o aplastadas con foto.', false],
+    ['Causa de la devolución', 'Se anota la causa (faltante, trocado, avería, vencido, pedido errado).', false],
+    ['Registro en sistema', 'La devolución queda registrada el mismo día.', false],
+    ['Orden y señalización', 'La zona de devoluciones está ordenada y señalizada.', false] ] },
+  { re: /recib|recepcion|proveedor|descargue/, tema: 'Recibo de mercancía', items: [
+    ['Cita y documentos', 'El vehículo llega con cita, orden de compra y factura o remisión.', false],
+    ['Estado del vehículo', 'Carrocería limpia, sin olores ni plagas; precinto íntegro y coincide con el documento.', true],
+    ['Conteo ciego', 'Se cuenta sin ver la orden y luego se compara; diferencias anotadas.', true],
+    ['Fechas de vencimiento', 'Vida útil mínima de recibo cumplida (FEFO).', true],
+    ['Temperatura (fríos)', 'Producto refrigerado o congelado dentro de rango al abrir.', true],
+    ['Empaques e integridad', 'Sin cajas rotas, húmedas o aplastadas; averías con foto.', false],
+    ['Rotulado y lote', 'Cada pallet queda rotulado con lote y vencimiento.', false],
+    ['Registro en sistema', 'El recibo se cierra en el sistema con las cantidades reales.', false] ] },
+  { re: /frio|temperatura|refriger|congel|cadena de frio/, tema: 'Cadena de frío', items: [
+    ['Preenfriado del vehículo', 'Unidad de frío encendida y en rango antes de cargar.', true],
+    ['Temperatura de producto', 'Muestra de producto dentro del rango de la ficha técnica.', true],
+    ['Tiempo fuera de frío', 'El producto no supera el tiempo máximo en muelle.', true],
+    ['Puertas y cortinas', 'Puertas cerradas entre maniobras; cortinas en buen estado.', false],
+    ['Registro de temperatura', 'Se anota la temperatura del vehículo y del producto con hora.', false],
+    ['Separación', 'Congelados y refrigerados separados según ruta.', false],
+    ['Termómetro', 'Termómetro calibrado y limpio.', false],
+    ['Precinto', 'Precinto puesto y anotado antes de salir.', true] ] },
+  { re: /cargue|vehicul|camion|precinto|transport/, tema: 'Cargue de vehículo', fuente: 'ITEMS_VEHICULO' },
+  { re: /pallet|muelle|estiba|paletiz|liberacion|despacho/, tema: 'Verificación de pallets en muelle', fuente: 'ITEMS_PALLET' },
+  { re: /5s|orden|aseo|limpieza|seguridad|sst|epp|montacarga/, tema: 'Orden, aseo y seguridad (5S y SST)', items: [
+    ['Uso de EPP', 'Todo el personal usa botas, chaleco y guantes según la tarea.', true],
+    ['Equipos de manejo', 'Montacargas y estibadoras con prealistamiento del día y operador autorizado.', true],
+    ['Pasillos despejados', 'Pasillos y salidas de emergencia libres.', true],
+    ['Orden en precargue', 'Pallets en su zona, sin invadir pasillos.', false],
+    ['Aseo', 'Sin derrames, plástico ni residuos en el piso.', false],
+    ['Señalización', 'Zonas y muelles señalizados y visibles.', false],
+    ['Extintores y botiquín', 'Accesibles, cargados y con inspección al día.', false],
+    ['Disposición de residuos', 'Vinipel, cartón y madera en sus puntos.', false] ] },
+  { re: /inventario|conteo|picking|ubicacion|exactitud/, tema: 'Conteo e inventario', items: [
+    ['Conteo ciego', 'Se cuenta sin ver la cantidad del sistema.', true],
+    ['Referencia correcta', 'El código del producto coincide con la ubicación y la etiqueta.', true],
+    ['Diferencias anotadas', 'Toda diferencia queda con faltante/sobrante/trocado y causa.', true],
+    ['Presentaciones parecidas', 'Se verifica sabor, tamaño y gramaje en referencias parecidas.', false],
+    ['Vencimientos', 'Se revisa FEFO en la ubicación contada.', false],
+    ['Ubicación ordenada', 'Una referencia por ubicación, sin mezcla de lotes.', false],
+    ['Registro inmediato', 'El ajuste o novedad se reporta el mismo turno.', false],
+    ['Firma del responsable', 'El conteo queda firmado por quien contó y quien verificó.', false] ] },
+];
+function slugPlantilla(t) { return sinTildes(t).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'plantilla'; }
+function temaDe(mensaje) {
+  var t = sinTildes(mensaje), m = t.match(/(?:plantilla|lista de (?:chequeo|verificacion)|checklist|formato)(?: nuevo| nueva)?(?: de (?:chequeo|verificacion))?\s+(?:para|de|sobre|del|de la|en)\s+(.{3,80})/);
+  var tema = m ? m[1].replace(/[.?!].*$/, '').trim() : '';
+  return tema ? tema.charAt(0).toUpperCase() + tema.slice(1) : '';
+}
+function plantillaPorReglas(mensaje) {
+  // Se elige el banco de ítems con más palabras del pedido (a igualdad, el primero de la lista)
+  var t = sinTildes(mensaje), b = BANCOS_PLANTILLA[4], mejor = 0;
+  BANCOS_PLANTILLA.forEach(function (x) { var n = (t.match(new RegExp(x.re.source, 'g')) || []).length; if (n > mejor) { mejor = n; b = x; } });
+  var items = b.fuente === 'ITEMS_VEHICULO' ? ITEMS_VEHICULO.map(function (i) { return [i.titulo, i.texto, i.critico]; })
+    : b.fuente === 'ITEMS_PALLET' ? ITEMS_PALLET.map(function (i) { return [i.titulo, i.texto, i.critico]; }) : b.items;
+  var tema = temaDe(mensaje) || b.tema;
+  return normalizarPlantilla({ titulo: 'Lista de chequeo – ' + tema, descripcion: 'Lista de chequeo de ' + b.tema.charAt(0).toLowerCase() + b.tema.slice(1) + ' en el CEDI (creada por Arrego).',
+    instrucciones: 'Marque Sí / No / N/A en cada ítem. Todo «No» lleva el hallazgo escrito y, si es crítico, se corrige antes de liberar.',
+    items: items.map(function (i) { return { titulo: i[0], texto: i[1], critico: i[2] }; }), observaciones: 'Hallazgos, acciones y compromisos' }, mensaje);
+}
+var TIPOS_CAMPO = ['texto', 'numero', 'fecha', 'hora', 'mes', 'opciones', 'area'];
+// Lleva lo que venga (de la IA o de reglas) al esquema de FORMATOS. Devuelve null si no hay ítems.
+function normalizarPlantilla(p, mensaje) {
+  if (!p || typeof p !== 'object') return null;
+  var cl = (p.secciones || []).filter(function (s) { return s && s.tipo === 'checklist'; })[0];
+  var crudos = Array.isArray(p.items) ? p.items : cl ? cl.items : [];
+  var items = (crudos || []).filter(function (i) { return i && (i.titulo || i.texto); }).slice(0, 30).map(function (i, k) {
+    return { n: k + 1, titulo: texto(i.titulo || i.texto, 80).trim(), texto: texto(i.texto || i.titulo, 220).trim(), critico: i.critico === true || i.critico === 'true' || i.critico === 'si' };
+  });
+  if (items.length < 3) return null;
+  if (!items.some(function (i) { return i.critico; })) items[0].critico = true;
+  var titulo = texto(p.titulo || ('Lista de chequeo – ' + (temaDe(mensaje) || 'despacho')), 90).trim();
+  var usados = { fecha: 1, auditor: 1, sap: 1, nave: 1, turno: 1 };
+  var extra = (Array.isArray(p.encabezado) ? p.encabezado : []).filter(function (c) { return c && (c.etiqueta || c.id); }).map(function (c) {
+    var id = slugPlantilla(c.id || c.etiqueta).replace(/-/g, '_').slice(0, 24), tipo = TIPOS_CAMPO.indexOf(c.tipo) >= 0 ? c.tipo : 'texto';
+    var o = { id: id, etiqueta: texto(c.etiqueta || c.id, 60), tipo: tipo };
+    if (tipo === 'opciones') { o.opciones = (Array.isArray(c.opciones) ? c.opciones : []).map(function (x) { return texto(x, 40); }).filter(String).slice(0, 12); if (o.opciones.length < 2) { o.tipo = 'texto'; delete o.opciones; } }
+    if (c.requerido) o.requerido = true;
+    return o;
+  }).filter(function (c) { if (usados[c.id]) return false; usados[c.id] = 1; return true; }).slice(0, 6);
+  if (!extra.length) extra.push({ id: 'ruta', etiqueta: 'Ruta / Área auditada', tipo: 'texto', requerido: true });
+  var corto = titulo.replace(/^lista de chequeo\s*[–-]\s*/i, '').slice(0, 40);
+  return {
+    id: 'p-' + slugPlantilla(corto), codigo: 'PLANTILLA', titulo: titulo.toUpperCase(), subtitulo: 'LISTA DE CHEQUEO', corto: corto.charAt(0).toUpperCase() + corto.slice(1),
+    descripcion: texto(p.descripcion || 'Lista de chequeo creada por Arrego.', 200), instrucciones: texto(p.instrucciones || 'Marque Sí / No / N/A; todo «No» lleva el hallazgo escrito.', 300),
+    encabezado: [
+      { id: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', requerido: true, hoy: true },
+      { id: 'auditor', etiqueta: 'Auditor', tipo: 'auto', de: 'nombre' },
+      { id: 'sap', etiqueta: 'SAP del Auditor', tipo: 'auto', de: 'sap' },
+      { id: 'nave', etiqueta: 'Nave', tipo: 'opciones', opciones: NAVES, de: 'nave' },
+      { id: 'turno', etiqueta: 'Turno', tipo: 'opciones', opciones: TURNOS, de: 'turno' },
+    ].concat(extra),
+    secciones: [
+      { tipo: 'checklist', id: 'items', titulo: texto(p.titulo_items || 'Ítems a verificar', 80), escala: 'sino', items: items },
+      { tipo: 'area', id: 'observaciones', etiqueta: texto(p.observaciones || 'Hallazgos, acciones y compromisos', 80) },
+    ],
+    firmas: [{ id: 'firma_auditor', etiqueta: 'Firma del Auditor', pie: 'Nombre y SAP' }, { id: 'firma_supervisor', etiqueta: 'Firma del Supervisor', pie: 'Nombre y Cargo' }],
+    personalizado: true, creado_por: 'Arrego',
+  };
+}
+// Revisión del esquema (la usan las pruebas y la nube antes de devolver la plantilla)
+function validarPlantilla(p) {
+  var e = [];
+  if (!p || typeof p !== 'object') return ['no es un objeto'];
+  ['id', 'codigo', 'titulo', 'corto'].forEach(function (k) { if (!p[k] || typeof p[k] !== 'string') e.push('falta ' + k); });
+  if (!Array.isArray(p.encabezado) || !p.encabezado.length) e.push('falta encabezado');
+  (p.encabezado || []).forEach(function (c) { if (!c.id || !c.etiqueta || ['auto'].concat(TIPOS_CAMPO).indexOf(c.tipo) < 0) e.push('campo inválido ' + c.id); if (c.tipo === 'opciones' && !(c.opciones || []).length) e.push('opciones vacías ' + c.id); });
+  if (!(p.encabezado || []).some(function (c) { return c.tipo === 'auto' && c.de === 'nombre'; })) e.push('sin auditor automático');
+  var cl = (p.secciones || []).filter(function (s) { return s.tipo === 'checklist'; });
+  if (!cl.length) e.push('sin sección checklist');
+  cl.forEach(function (s) {
+    if (!s.id || !s.titulo) e.push('checklist sin id o título');
+    (s.items || []).forEach(function (i, k) { if (i.n !== k + 1 || !i.titulo || !i.texto || typeof i.critico !== 'boolean') e.push('ítem inválido ' + (k + 1)); });
+    if ((s.items || []).length < 3) e.push('menos de 3 ítems');
+  });
+  (p.secciones || []).forEach(function (s) { if (['checklist', 'area', 'campos'].indexOf(s.tipo) < 0) e.push('sección desconocida ' + s.tipo); if (s.tipo === 'area' && (!s.id || !s.etiqueta)) e.push('área sin id o etiqueta'); });
+  return e;
+}
+function plantillaTexto(p) {
+  var l = ['# ' + p.titulo, p.descripcion, '', 'Encabezado: ' + p.encabezado.map(function (c) { return c.etiqueta + (c.tipo === 'auto' ? ' (automático)' : ''); }).join(' · '), '', '## Ítems (Sí / No / N/A)'];
+  p.secciones.forEach(function (s) {
+    if (s.tipo === 'checklist') s.items.forEach(function (i) { l.push(i.n + '. ' + i.titulo + (i.critico ? ' [CRÍTICO]' : '') + ': ' + i.texto); });
+    if (s.tipo === 'area') l.push('', '## ' + s.etiqueta);
+  });
+  l.push('', 'Instrucciones: ' + p.instrucciones, 'Críticos: ' + p.secciones[0].items.filter(function (i) { return i.critico; }).length + ' de ' + p.secciones[0].items.length + '. Con el botón «Usar como formato» queda disponible para llenar en la app.');
+  return l.join('\n');
+}
+
+// ---------------------------------------------------------------- preparar (datos extra por habilidad, antes de la IA)
+function prepararHabilidad(h, ctx, pedido) {
+  var ex = {};
+  if (h === 'plan_seguimiento' && ctx.tablero) {
+    ex.programa = programaSeguimiento(ctx.tablero, ctx.d, { semanas: semanasDe(pedido, 4) });
+    ex.paraIA = programaTexto(ex.programa);
+  }
+  if ((h === 'analisis_tendencia' || h === 'informe_completo') && ctx.d) {
+    ex.tendencia = compararPeriodos(ctx.d, ctx.desde, ctx.hasta, ctx.nave);
+    ex.paraIA = tendenciaTexto(ex.tendencia);
+  }
+  if (h === 'plantilla') ex.base = plantillaPorReglas(pedido);
+  return ex;
+}
+
+// ---------------------------------------------------------------- resultados por REGLAS (sin IA)
+var QUIEN_ACCION = [[/picking|referenc|exactitud/i, 'Líder de picking'], [/transporte|vehicul|frio/i, 'Coordinador de transporte'], [/reclamo|FEFO|causa raiz|causa raíz/i, 'Analista de calidad y supervisor'],
+  [/tarea|WhatsApp|carga de formatos/i, 'Administrador de la app'], [/auditor|retroaliment|evaluaci/i, 'Supervisor de auditoría']];
+function quienPara(t) { for (var i = 0; i < QUIEN_ACCION.length; i++) if (QUIEN_ACCION[i][0].test(t)) return QUIEN_ACCION[i][1]; return 'Supervisor de despacho'; }
+function medidaPara(t) {
+  if (/conformidad/i.test(t)) return 'Conformidad en muelle ≥ ' + METAS.conformidad + '%';
+  if (/exactitud/i.test(t)) return 'Exactitud por conteo ciego ≥ ' + METAS.exactitud + '%';
+  if (/reclamo/i.test(t)) return '0 reclamos críticos y abiertos cerrados';
+  if (/veh[ií]culo/i.test(t)) return 'Vehículos aptos ≥ ' + METAS.aptos + '%';
+  if (/tarea/i.test(t)) return 'Cumplimiento de tareas ≥ ' + METAS.tareas + '%';
+  if (/auditor/i.test(t)) return 'Semáforo del auditor en verde y nota ≥ ' + METAS.nota;
+  return 'Hallazgo cerrado y verificado en piso';
+}
+function filasPlanAccion(t) {
+  var hoy = hoyCol();
+  return (t ? t.diagnostico : []).filter(function (x) { return x.nivel !== 'bien'; }).slice(0, 6).map(function (x) {
+    return { que: x.accion, porque: x.texto, quien: quienPara(x.texto + ' ' + x.accion), cuando: sumarDias(hoy, x.nivel === 'alto' ? 7 : 14), medida: medidaPara(x.texto) };
+  });
+}
+function resumenCifras(r) {
+  var l = ['Formatos registrados: ' + r.registros];
+  if (r.notaPromedio !== null) l.push('Nota mensual promedio: ' + r.notaPromedio + ' / 5 (meta ' + METAS.nota + ')');
+  if (r.conformidad !== null) l.push('Conformidad en muelle: ' + r.conformidad + '% en ' + r.pallets + ' pallets (meta ' + METAS.conformidad + '%)');
+  if (r.exactitud !== null) l.push('Exactitud por conteo ciego: ' + r.exactitud + '% (meta ' + METAS.exactitud + '%)');
+  if (r.vehiculosAptos !== null) l.push('Vehículos aptos: ' + r.vehiculosAptos + '% de ' + r.vehiculos + ' (meta ' + METAS.aptos + '%)');
+  l.push('Reclamos de tienda: ' + r.reclamos + ' (críticos ' + r.criticos + ', abiertos ' + r.abiertos + ')');
+  if (r.tareas) l.push('Cumplimiento de tareas: ' + r.tareasCumplimiento + '% (vencidas ' + r.tareasVencidas + ')');
+  return l;
+}
+function auditorEnfocado(ctx) { return ctx.tablero && ctx.aud ? ctx.tablero.auditores.filter(function (a) { return a.id === ctx.aud; })[0] : null; }
+
+function reglasHabilidad(h, ctx, ex, trozos, pedido) {
+  var t = ctx.tablero, l = [], hoy = hoyCol();
+  var pie = function () { if (trozos.length) l.push('', 'Fuente: ' + trozos[0].titulo + ' › ' + trozos[0].seccion); };
+  if (h === 'plantilla') { return plantillaTexto(ex.plantilla || ex.base); }
+  if (!t || h === 'pregunta') return sinIA(h, t, trozos, pedido);
+
+  if (h === 'diagnostico') {
+    l.push('# Diagnóstico del equipo (por reglas, sin IA)', 'Periodo: ' + (t.periodo.desde || 'inicio') + ' a ' + (t.periodo.hasta || 'hoy'), '');
+    l.push('## Cifras'); resumenCifras(t.resumen).forEach(function (x) { l.push('- ' + x); });
+    var bien = t.diagnostico.filter(function (x) { return x.nivel === 'bien'; }), mal = t.diagnostico.filter(function (x) { return x.nivel !== 'bien'; });
+    if (bien.length) { l.push('', '## Qué está bien'); bien.forEach(function (x) { l.push('- ' + x.texto); }); }
+    l.push('', '## Problemas en orden de impacto'); (mal.length ? mal : [{ texto: 'Sin alertas en el periodo.', accion: 'Mantener el muestreo.' }]).forEach(function (x, i) { l.push((i + 1) + '. ' + x.texto + '\n   Acción: ' + x.accion); });
+    l.push('', '## Qué medir la próxima semana', '- Conformidad en muelle y exactitud por auditor en rojo.', '- Reclamos críticos y cierre de abiertos.', '- Cumplimiento de tareas asignadas.');
+  } else if (h === 'plan_accion') {
+    l.push('# Plan de acción (por reglas, sin IA)', '', 'Qué · Por qué (dato) · Quién · Cuándo · Cómo se mide');
+    var fl = filasPlanAccion(t);
+    (fl.length ? fl : [{ que: 'Mantener el muestreo aleatorio de 3 a 5 pallets por auditor', porque: 'Sin alertas en el periodo', quien: 'Supervisor de auditoría', cuando: sumarDias(hoy, 14), medida: 'Conformidad ≥ ' + METAS.conformidad + '%' }])
+      .forEach(function (f, i) { l.push((i + 1) + '. ' + f.que + ' · ' + f.porque + ' · ' + f.quien + ' · ' + f.cuando + ' · ' + f.medida); });
+  } else if (h === 'plan_seguimiento') {
+    var p = ex.programa, r = t.resumen;
+    l.push('# Plan de seguimiento de auditorías de despacho', 'Del ' + p.inicio + ' al ' + p.fin + ' (' + p.semanas + ' semanas). Base: ' + r.registros + ' formatos y ' + t.auditores.length + ' auditores desde ' + (t.periodo.desde || 'el inicio') + '.', '');
+    l.push('## 1. Objetivo', 'Asegurar que lo que sale del CEDI llegue completo, correcto y en buen estado a cada tienda, verificando el trabajo de los auditores de despacho con evidencia y corrigiendo el proceso a tiempo.', '');
+    l.push('## 2. Alcance', 'Auditores de despacho activos (' + p.auditores.length + '), naves ' + (NAVES || []).join(', ') + ', formatos: ' + nombresFormatos(['f1', 'f2', 'f3', 'f4', 'f5']) + '. El reclamo de tienda (Formato 5) se registra cada vez que llega uno.', '');
+    l.push('## 3. Metas', '- Conformidad en muelle ≥ ' + METAS.conformidad + '% · exactitud por conteo ciego ≥ ' + METAS.exactitud + '% · vehículos aptos ≥ ' + METAS.aptos + '%', '- Nota mensual ≥ ' + METAS.nota + ' · cumplimiento de tareas ≥ ' + METAS.tareas + '% · 0 reclamos críticos', '');
+    l.push('## 4. Frecuencia según riesgo y desempeño', '- Riesgo alto (semáforo rojo): chequeo en muelle y conteo ciego cada semana; cargue cada 2 semanas.', '- Riesgo medio (amarillo): chequeo en muelle cada semana; conteo ciego y cargue cada 2 semanas.', '- Riesgo bajo (verde): chequeo en muelle cada 2 semanas; conteo ciego y cargue cada 4 semanas.', '- Sin datos: chequeo en muelle cada semana para tomar línea base.', '- Ajustes: reclamos críticos → conteo ciego semanal; nave de fríos → cargue y temperatura más seguido; reincidencia → chequeo semanal.', '- Evaluación mensual (Formato 1): la semana del último viernes del mes, a todos.', '');
+    l.push('## 5. Programa por auditor');
+    p.auditores.forEach(function (a) { l.push('- ' + a.auditor + ' (SAP ' + a.sap + ') · riesgo ' + a.riesgo + ' · ' + a.motivo); a.semanas.forEach(function (s) { l.push('   S' + s.semana + ' (vence ' + s.vence + '): ' + nombresFormatos(s.formatos)); }); });
+    if (!p.auditores.length) l.push('- No hay auditores activos: créalos en la pestaña Auditores.');
+    l.push('', '## 6. Programa por semana');
+    for (var s = 1; s <= p.semanas; s++) { var ts = p.tareas.filter(function (x) { return x.semana === s; }); if (ts.length) l.push('- Semana ' + s + ' (vence ' + ts[0].vence + '): ' + ts.length + ' tareas · ' + ts.reduce(function (n, x) { return n + x.formatos.length; }, 0) + ' formatos'); }
+    l.push('', '## 7. Responsables', '- Administrador: crea las tareas (botón «Crear estas tareas»), comparte los enlaces y revisa el tablero cada lunes.', '- Supervisor de auditoría: hace los chequeos en muelle, la retroalimentación en piso y la evaluación mensual.', '- Auditor: llena sus formatos en el plazo y cierra sus hallazgos.', '- Líder de picking y transporte: cierran las acciones que les toquen.', '');
+    l.push('## 8. Calibración', '- Cada 2 semanas el supervisor repite el chequeo de 1 pallet ya auditado por cada auditor; si difieren en más de 1 ítem, se hace calibración ese mismo día.', '- Una vez al mes, 2 auditores cuentan a ciegas el mismo pallet y se comparan los resultados.', '');
+    l.push('## 9. Revisión y ajuste', '- Cada lunes: tablero de la semana (resumen automático) y tareas vencidas.', '- Al cierre de cada mes: evaluación mensual y nuevo plan; quien pase a verde baja la frecuencia, quien pase a rojo la sube.', '');
+    l.push('## 10. Riesgos a vigilar');
+    if (t.pareto.length) l.push('- Hallazgos que más se repiten: ' + t.pareto.slice(0, 3).map(function (x) { return x.item + ' (' + x.n + ')'; }).join('; '));
+    if (p.reincidencias.length) l.push('- Reincidencias: ' + p.reincidencias.slice(0, 4).map(function (x) { return x.auditor + ' · ' + x.item + ' ×' + x.n; }).join('; '));
+    t.diagnostico.filter(function (x) { return x.nivel === 'alto'; }).slice(0, 3).forEach(function (x) { l.push('- ' + x.texto); });
+  } else if (h === 'analisis_tendencia') {
+    var c = ex.tendencia;
+    l.push('# Análisis de tendencia (por reglas, sin IA)', 'Ahora: ' + c.actual.desde + ' a ' + c.actual.hasta + ' · antes: ' + c.previo.desde + ' a ' + c.previo.hasta, '');
+    var mej = c.cambios.filter(function (x) { return x.estado === 'mejora'; }), emp = c.cambios.filter(function (x) { return x.estado === 'empeora'; });
+    var lin = function (x) { return '- ' + x.indicador + ': ' + x.antes + x.unidad + ' → ' + x.ahora + x.unidad + ' (' + (x.delta > 0 ? '+' : '') + x.delta + ')'; };
+    l.push('## Mejoró'); l.push.apply(l, mej.length ? mej.map(lin) : ['- Nada medible mejoró (o no hay datos del periodo anterior).']);
+    l.push('', '## Empeoró'); l.push.apply(l, emp.length ? emp.map(lin) : ['- Ningún indicador empeoró.']);
+    var sin = c.cambios.filter(function (x) { return x.estado === 'sin dato'; }).map(function (x) { return x.indicador; });
+    if (sin.length) l.push('', 'Sin dato para comparar: ' + sin.join(', ') + '.');
+    l.push('', '## Hallazgos');
+    var nuevos = c.pareto.filter(function (x) { return x.estado === 'nuevo'; }), rep = c.pareto.filter(function (x) { return x.antes && x.ahora; });
+    l.push('- Nuevos: ' + (nuevos.length ? nuevos.slice(0, 5).map(function (x) { return x.item + ' (' + x.ahora + ')'; }).join('; ') : 'ninguno'));
+    l.push('- Se repiten de un periodo a otro: ' + (rep.length ? rep.slice(0, 5).map(function (x) { return x.item + ' ' + x.antes + '→' + x.ahora; }).join('; ') : 'ninguno'));
+    l.push('', '## Reincidencias por ítem y auditor');
+    l.push.apply(l, c.reincidencias.length ? c.reincidencias.slice(0, 8).map(function (x) { return '- ' + x.auditor + ' · ' + x.item + ': ' + x.n + ' veces' + (x.criticos ? ' (' + x.criticos + ' críticas)' : '') + ', última ' + x.ultima; }) : ['- Ningún auditor repite el mismo hallazgo.']);
+    var camb = c.auditores.filter(function (a) { return a.semaforo !== a.semaforoAntes; });
+    if (camb.length) { l.push('', '## Auditores que cambiaron de semáforo'); camb.forEach(function (a) { l.push('- ' + a.nombre + ': ' + a.semaforoAntes + ' → ' + a.semaforo); }); }
+    l.push('', '## Acciones');
+    var acc = [];
+    if (c.reincidencias.length) acc.push('Retroalimentación en piso a ' + c.reincidencias[0].auditor + ' sobre «' + c.reincidencias[0].item + '» y chequeo semanal hasta cerrar (' + sumarDias(hoy, 7) + ').');
+    emp.slice(0, 3).forEach(function (x) { acc.push('Revisar la causa de la baja en ' + x.indicador.toLowerCase() + ' (' + quienPara(x.indicador) + ', ' + sumarDias(hoy, 7) + ').'); });
+    if (nuevos.length) acc.push('Explicar en la charla de inicio de turno el hallazgo nuevo «' + nuevos[0].item + '».');
+    if (!acc.length) acc.push('Mantener la frecuencia actual y repetir el análisis en 2 semanas (' + sumarDias(hoy, 14) + ').');
+    acc.forEach(function (x, i) { l.push((i + 1) + '. ' + x); });
+  } else if (h === 'informe_completo') {
+    var c2 = ex.tendencia, r2 = t.resumen;
+    l.push('# Informe completo de auditorías de despacho', 'Periodo: ' + (t.periodo.desde || 'inicio') + ' a ' + (t.periodo.hasta || hoy) + ' · ' + hoy, '');
+    var alto = t.diagnostico.filter(function (x) { return x.nivel === 'alto'; });
+    l.push('## 1. Resumen ejecutivo', '- Resultado: ' + r2.registros + ' formatos de ' + t.auditores.length + ' auditores' + (r2.conformidad !== null ? '; conformidad en muelle ' + r2.conformidad + '%' : '') + '.', '- Problema principal: ' + (alto[0] ? alto[0].texto : 'sin alertas altas.'), '- Decisión que se pide: ' + (alto[0] ? alto[0].accion : 'mantener el plan de seguimiento.'), '');
+    l.push('## 2. Indicadores contra meta'); resumenCifras(r2).forEach(function (x) { l.push('- ' + x); });
+    l.push('', '## 3. Auditores');
+    var foco = t.auditores.filter(function (a) { return a.semaforo === 'rojo' || a.semaforo === 'amarillo'; });
+    l.push.apply(l, foco.length ? foco.map(function (a) { return '- ' + a.nombre + ' (' + a.semaforo + '): ' + a.alertas.join(', ') + '. Plan: retroalimentación en piso y chequeo ' + (a.semaforo === 'rojo' ? 'semanal' : 'cada 2 semanas') + '.'; }) : ['- Todos los auditores con datos están en verde.']);
+    l.push('', '## 4. Pareto de hallazgos');
+    l.push.apply(l, t.pareto.length ? t.pareto.slice(0, 5).map(function (p2) { return '- ' + p2.item + ': ' + p2.n + ' (' + p2.acumulado + '% acumulado)'; }) : ['- Sin hallazgos.']);
+    l.push('', '## 5. Reclamos de tienda', '- ' + r2.reclamos + ' reclamos, ' + r2.criticos + ' críticos, ' + r2.abiertos + ' abiertos' + (Object.keys(r2.tiposReclamo).length ? ' · tipos: ' + Object.keys(r2.tiposReclamo).map(function (k) { return k + ' ' + r2.tiposReclamo[k]; }).join(', ') : ''));
+    l.push('', '## 6. Tendencia y reincidencias');
+    c2.cambios.filter(function (x) { return x.delta !== null && x.delta !== 0; }).forEach(function (x) { l.push('- ' + x.indicador + ': ' + x.antes + x.unidad + ' → ' + x.ahora + x.unidad + ' (' + x.estado + ')'); });
+    c2.reincidencias.slice(0, 4).forEach(function (x) { l.push('- Reincide: ' + x.auditor + ' · ' + x.item + ' ×' + x.n); });
+    l.push('', '## 7. Plan de acción (Qué · Quién · Cuándo · Cómo se mide)');
+    filasPlanAccion(t).forEach(function (f, i) { l.push((i + 1) + '. ' + f.que + ' · ' + f.quien + ' · ' + f.cuando + ' · ' + f.medida); });
+    l.push('', '## 8. Próximos pasos', '- Revisar el tablero el próximo lunes.', '- Actualizar el plan de seguimiento según el semáforo.', '- Cerrar los reclamos abiertos con causa raíz.');
+  } else if (h === 'retroalimentacion' || h === 'informe_auditor') {
+    var a = auditorEnfocado(ctx);
+    if (!a) return sinIA(h, t, trozos, pedido) + '\n\n¿De qué auditor? Escribe el nombre o el SAP.';
+    var mios = (ctx.d.registros || []).filter(function (x) { return x.auditor_id === a.id; });
+    var hall = {}; mios.forEach(function (r) { ((r.metricas || {}).hallazgos || []).forEach(function (hh) { var k = claveHallazgo(r, hh); hall[k] = (hall[k] || 0) + 1; }); });
+    var top = Object.keys(hall).sort(function (x, y) { return hall[y] - hall[x]; }).slice(0, 3);
+    var fuertes = [];
+    if (a.conformidad !== null && a.conformidad >= METAS.conformidad) fuertes.push('conformidad en muelle de ' + a.conformidad + '%');
+    if (a.exactitud !== null && a.exactitud >= METAS.exactitud) fuertes.push('exactitud de ' + a.exactitud + '%');
+    if (a.nota !== null && a.nota >= METAS.nota) fuertes.push('nota mensual ' + a.nota);
+    if (a.registros) fuertes.push(a.registros + ' formatos registrados');
+    l.push('# ' + (h === 'retroalimentacion' ? 'Retroalimentación en piso' : 'Informe de desempeño') + ': ' + a.nombre + ' (SAP ' + a.sap + ') — por reglas', 'Semáforo: ' + a.semaforo, '');
+    l.push('## Reconocer'); l.push('- ' + (fuertes.length ? fuertes.join('; ') : 'su disposición; aún no hay cifras suficientes del periodo') + '.');
+    l.push('', '## Corregir (con evidencia)');
+    l.push.apply(l, a.alertas.length || top.length ? a.alertas.map(function (x) { return '- ' + x; }).concat(top.map(function (k) { return '- Hallazgo repetido: ' + k + ' (' + hall[k] + ' veces)'; })) : ['- Sin alertas en el periodo.']);
+    l.push('', '## Compromisos', '- Revisar en piso los ítems con hallazgo antes de liberar cada pallet.', '- Registrar cada novedad el mismo turno.', '', '## Verificación', '- Nuevo chequeo en muelle el ' + sumarDias(hoy, 7) + ' y revisión con el supervisor el ' + sumarDias(hoy, 14) + '.');
+  } else if (h === 'correo') {
+    l.push('Asunto: Seguimiento de auditorías de despacho – ' + hoy, '', 'Buen día,', '', 'Comparto el estado de las auditorías de despacho del periodo:');
+    resumenCifras(t.resumen).forEach(function (x) { l.push('- ' + x); });
+    var al = t.diagnostico.filter(function (x) { return x.nivel === 'alto'; })[0];
+    l.push('', al ? 'Punto principal: ' + al.texto + ' Propuesta: ' + al.accion : 'No hay alertas altas en el periodo.', '', 'Solicito su apoyo para revisar estos puntos a más tardar el ' + sumarDias(hoy, 3) + '.', '', 'Quedo atento.', 'Saludos,');
+  } else return sinIA(h, t, trozos, pedido);
+  pie();
+  return l.join('\n');
+}
+
+// ---------------------------------------------------------------- Google Sheets: cronograma del plan
+// Escribe una hoja NUEVA (nunca borra otra) en el libro de datos con las tareas del plan.
+function cronogramaHoja(b) {
+  var tareas = (Array.isArray(b.tareas) ? b.tareas : []).slice(0, 300), lineas = String(b.texto || '').split('\n').slice(0, 300);
+  if (!tareas.length && lineas.join('').length < 10) throw err('No hay cronograma ni texto para guardar', 400);
+  var l = libro(), base = texto(b.titulo, 60).replace(/[\[\]\*\?\/\\:]+/g, ' ').trim() || ('Cronograma ' + hoyCol()), nombre = base, i = 2;
+  while (l.getSheetByName(nombre)) nombre = base + ' (' + (i++) + ')';
+  var h = l.insertSheet(nombre), filas = [['Semana', 'Vence', 'Auditor', 'SAP', 'Nave', 'Riesgo', 'Formatos', 'Título', 'Nota', 'Estado']];
+  tareas.forEach(function (t) { filas.push([t.semana || '', texto(t.vence, 10), texto(t.auditor, 80), texto(t.sap, 20), texto(t.nave, 20), texto(t.riesgo, 20), nombresFormatos(Array.isArray(t.formatos) ? t.formatos : []), texto(t.titulo, 100), texto(t.nota, 300), 'por crear']); });
+  h.getRange(1, 1, filas.length, 10).setValues(filas);
+  h.getRange(1, 1, 1, 10).setFontWeight('bold').setBackground('#16324f').setFontColor('#ffffff');
+  h.setFrozenRows(1);
+  var txt = lineas.filter(function (x) { return x.trim(); }).map(function (x) { return [texto(x.replace(/\*\*/g, ''), 5000), '', '', '', '', '', '', '', '', '']; });
+  if (txt.length) h.getRange(filas.length + 2, 1, txt.length, 10).setValues(txt);
+  try { h.autoResizeColumns(1, 10); } catch (x) { /* no es grave */ }
+  return { url: l.getUrl() + '#gid=' + h.getSheetId(), hoja: nombre, filas: tareas.length };
+}
+
+// ---------------------------------------------------------------- APRENDIZAJE
+// Tipos en la columna «util» de la tabla lecciones:  '' respuesta normal · 'si' / 'no' valoración ·
+// 'leccion' corrección del administrador · 'patron' lo que aprendió solo de los registros.
+function leccionesTodas() { try { return tabla('lecciones').filas(); } catch (x) { return []; } }
+
+function leccionesRelevantes(consulta, max) {
+  var q = palabrasBib(consulta);
+  if (!q.length) return [];
+  var filas = leccionesTodas().slice(-800), res = [];
+  filas.forEach(function (f) {
+    var tipo = String(f.util || '');
+    if (['leccion', 'patron', 'si'].indexOf(tipo) < 0) return;
+    var ws = palabrasBib(f.pregunta + ' ' + String(f.respuesta || '').slice(0, 400)), p = 0;
+    q.forEach(function (w) { if (ws.indexOf(w) >= 0) p++; });
+    if (p < 2) return;
+    res.push({ tipo: tipo, puntos: p * (tipo === 'leccion' ? 3 : tipo === 'patron' ? 2 : 1), fecha: f.fecha, pregunta: String(f.pregunta || '').slice(0, 200), respuesta: String(f.respuesta || '').slice(0, tipo === 'si' ? 300 : 600) });
+  });
+  res.sort(function (a, b) { return b.puntos - a.puntos || String(b.fecha).localeCompare(String(a.fecha)); });
+  return res.slice(0, max || 4);
+}
+function leccionesTexto(ls) {
+  return ls.map(function (x) {
+    return x.tipo === 'leccion' ? '- CORRECCIÓN del administrador a «' + x.pregunta + '»: ' + x.respuesta
+      : x.tipo === 'patron' ? '- PATRÓN de los registros (' + x.pregunta + '): ' + x.respuesta
+        : '- Respuesta que el administrador marcó como útil para «' + x.pregunta + '»: ' + x.respuesta;
+  }).join('\n');
+}
+
+function mismaFecha(a, b) { var x = new Date(a).getTime(), y = new Date(b).getTime(); return String(a) === String(b) || (isFinite(x) && isFinite(y) && Math.abs(x - y) < 1500); }
+
+// 👍 / 👎 de una respuesta; con corrección del administrador queda una lección nueva.
+function agenteValorar(q, b) {
+  var valor = b.valor === 'si' || b.valor === true || b.valor === 'up' ? 'si' : b.valor === 'no' || b.valor === false || b.valor === 'down' ? 'no' : '';
+  if (!valor) throw err('Valoración inválida (si / no)', 400);
+  var quien = q.admin ? 'admin' : (q.auditor ? q.auditor.sap : '');
+  // Se busca la respuesta por su fecha exacta; si la hoja la guardó como fecha, la más cercana (< 1,5 s)
+  var t = tabla('lecciones'), cand = t.filas().filter(function (f) { return mismaFecha(f.fecha, b.id) && String(f.quien) === String(quien) && ['', 'si', 'no'].indexOf(String(f.util || '')) >= 0; });
+  var dist = function (f) { return String(f.fecha) === String(b.id) ? -1 : Math.abs(new Date(f.fecha).getTime() - new Date(b.id).getTime()); };
+  var fila = cand.sort(function (x, y) { return dist(x) - dist(y); })[0];
+  if (fila) { fila.util = valor; t.actualizar(fila); }
+  var correccion = String(b.correccion || '').trim().slice(0, 1500), leccion = false;
+  if (correccion.length >= 5 && q.admin) {
+    t.agregar({ fecha: new Date().toISOString(), quien: 'correccion', pregunta: texto((fila && fila.pregunta) || b.pregunta || '', 500), respuesta: correccion, util: 'leccion' });
+    leccion = true;
+  }
+  return { ok: true, valorada: !!fila, leccion: leccion, mensaje: leccion ? 'Gracias: la corrección quedó como lección y Arrego la usará.' : 'Gracias: quedó anotado.' };
+}
+
+// Revisa los registros de las últimas 4 semanas y guarda los patrones como lecciones (corre cada lunes).
+function aprenderSemanal() {
+  PropertiesService.getScriptProperties().setProperty('ARREGO_APRENDIO', hoyCol());
+  var d = datosTablero(), hoy = hoyCol(), desde = sumarDias(hoy, -28);
+  var c = compararPeriodos(d, desde, '', '');
+  var t = c.tablero, pats = [];
+  t.pareto.filter(function (p) { return p.n >= 2; }).slice(0, 3).forEach(function (p) {
+    var antes = (c.pareto.filter(function (x) { return x.item === p.item; })[0] || {}).antes || 0;
+    pats.push(['hallazgo repetido ' + p.item, 'En las últimas 4 semanas «' + p.item + '» salió ' + p.n + ' veces (antes ' + antes + '). Sugerencia: reforzarlo en la charla de turno y revisarlo primero en el chequeo en muelle.']);
+  });
+  c.reincidencias.slice(0, 3).forEach(function (r) { pats.push(['reincidencia ' + r.auditor + ' ' + r.item, r.auditor + ' repite «' + r.item + '» ' + r.n + ' veces (última ' + r.ultima + '). Sugerencia: retroalimentación en piso y chequeo semanal hasta cerrar.']); });
+  t.auditores.filter(function (a) { return a.semaforo === 'rojo' || a.semaforo === 'amarillo'; }).slice(0, 5).forEach(function (a) {
+    pats.push(['auditor con alertas ' + a.nombre, a.nombre + ' (SAP ' + a.sap + ') está en ' + a.semaforo + ': ' + a.alertas.join(', ') + '. Sugerencia: plan de seguimiento con frecuencia ' + (a.semaforo === 'rojo' ? 'semanal' : 'quincenal') + '.']);
+  });
+  var r = t.resumen;
+  if (r.reclamos) pats.push(['reclamos de tienda', r.reclamos + ' reclamos en 4 semanas (críticos ' + r.criticos + ', abiertos ' + r.abiertos + ')' + (Object.keys(r.tiposReclamo).length ? '; tipos: ' + Object.keys(r.tiposReclamo).map(function (k) { return k + ' ' + r.tiposReclamo[k]; }).join(', ') : '') + '. Sugerencia: causa raíz con 5 porqués para cada crítico.']);
+  c.cambios.filter(function (x) { return x.estado === 'empeora'; }).forEach(function (x) { pats.push(['indicador que empeora ' + x.indicador, x.indicador + ' pasó de ' + x.antes + x.unidad + ' a ' + x.ahora + x.unidad + '. Sugerencia: buscar la causa con el Pareto y el auditor que más pesa.']); });
+  var vals = leccionesTodas().filter(function (f) { return f.util === 'no' && String(f.fecha).slice(0, 10) >= desde; });
+  if (vals.length) pats.push(['respuestas que no sirvieron', 'Al administrador no le sirvieron ' + vals.length + ' respuesta(s) sobre: ' + vals.slice(-5).map(function (f) { return '«' + String(f.pregunta).slice(0, 60) + '»'; }).join(', ') + '. Sugerencia: ser más concreto, con cifras y responsables.']);
+  var t2 = tabla('lecciones'), ya = {}, guardadas = 0;
+  leccionesTodas().forEach(function (f) { if (f.util === 'patron') ya[f.pregunta] = 1; });
+  pats.forEach(function (p) {
+    var preg = 'Semana ' + hoy + ' · ' + p[0];
+    if (ya[preg]) return;
+    t2.agregar({ fecha: new Date().toISOString(), quien: 'aprendizaje', pregunta: texto(preg, 500), respuesta: texto(p[1], 2000), util: 'patron' });
+    ya[preg] = 1; guardadas++;
+  });
+  return { guardadas: guardadas, patrones: pats.map(function (p) { return p[1]; }) };
+}
+
+// Aprendizaje autónomo sin activador propio: la primera consulta del administrador de cada semana
+// corre aprenderSemanal() (si el lunes ya lo corrió el resumen semanal, no se repite).
+function aprenderSiToca() {
+  var pr = PropertiesService.getScriptProperties(), ult = pr.getProperty('ARREGO_APRENDIO') || '';
+  if (ult && diasEntre(ult, hoyCol()) < 7) return null;
+  pr.setProperty('ARREGO_APRENDIO', hoyCol());
+  try { return aprenderSemanal(); } catch (x) { return null; /* aprender no frena la respuesta */ }
+}
+
+// ---------------------------------------------------------------- acciones «agente_…» (una línea en el despachador)
+function agenteAccion(q, a, b) {
+  if (a === 'agente_valorar') return conCandado(function () { return agenteValorar(q, b); });
+  if (a === 'agente_habilidades') return { habilidades: habilidadesLista().filter(function (h) { return q.admin || !h.solo_admin; }) };
+  if (!q.admin) throw err('Solo el administrador puede hacer esto', 403);
+  if (a === 'agente_aprender') return conCandado(aprenderSemanal);
+  if (a === 'agente_hoja') return cronogramaHoja(b);
+  if (a === 'agente_lecciones') return { lecciones: leccionesTodas().filter(function (f) { return ['leccion', 'patron'].indexOf(String(f.util)) >= 0; }).slice(-50).reverse().map(function (f) { return { fecha: f.fecha, tipo: f.util, pregunta: f.pregunta, respuesta: f.respuesta }; }) };
+  throw err('Acción desconocida: ' + a, 400);
+}
+
+// ---- google/nube/Plantillas.gs ----
+// Formatos personalizados («plantillas»): el administrador toma la foto de CUALQUIER formato en papel,
+// la IA (Gemini o Groq con visión) copia su estructura y la app la muestra para revisarla antes de guardar.
+// Quedan en la hoja «plantillas» y se asignan, se llenan, salen en PDF y cuentan en el tablero igual que los 5 fijos.
+// Nada se borra: un formato se desactiva; al editarlo sube la versión y la anterior queda en Drive › Plantillas › Versiones.
+
+var MAX_PLANTILLA = 45000; // caracteres del JSON (una celda de Sheets aguanta 50.000)
+var CACHE_PLANTILLAS = 'plantillas_v1';
+var plantillasCargadas = false;
+
+// Lee la hoja (o la caché) y registra los personalizados en el motor de formatos. Se llama en cada petición.
+function cargarPlantillas(forzar) {
+  if (plantillasCargadas && !forzar) return PERSONALIZADOS;
+  var c = CacheService.getScriptCache(), crudo = forzar ? null : c.get(CACHE_PLANTILLAS), lista = null;
+  if (crudo) { try { lista = JSON.parse(crudo); } catch (x) { lista = null; } }
+  if (!lista) {
+    lista = tabla('plantillas').filas().map(function (p) { return { id: p.id, version: Number(p.version) || 1, activo: p.activo !== false && p.activo !== 'false', definicion: json(p.definicion, null) }; })
+      .filter(function (p) { return p.definicion; });
+    var s = JSON.stringify(lista);
+    if (s.length < 95000) { try { c.put(CACHE_PLANTILLAS, s, 600); } catch (x) { /* sin caché */ } }
+  }
+  registrarFormatos(lista);
+  plantillasCargadas = true;
+  return PERSONALIZADOS;
+}
+function olvidarPlantillas() { try { CacheService.getScriptCache().remove(CACHE_PLANTILLAS); } catch (x) { /* nada */ } plantillasCargadas = false; }
+
+function carpetaPlantillas() { return subcarpeta(carpetaRaiz(), 'Plantillas'); }
+
+// Para la app: el administrador recibe todos (con los desactivados); el auditor, solo los activos.
+function plantillasLista(q) {
+  cargarPlantillas();
+  var filas = {}; tabla('plantillas').filas().forEach(function (p) { filas[p.id] = p; });
+  var l = PERSONALIZADOS.filter(function (f) { return q.admin || f.activo !== false; }).map(function (f) {
+    var p = filas[f.id] || {};
+    return { id: f.id, codigo: f.codigo, titulo: f.titulo, version: f.version, activo: f.activo !== false, actualizado: p.actualizado || '', foto_id: q.admin ? (p.foto_id || '') : '', definicion: f };
+  });
+  return { plantillas: l };
+}
+
+// 1) Foto → IA → borrador del formato (NO se guarda: el administrador lo revisa y luego usa plantilla_guardar)
+function plantillaDesdeFoto(q, b) {
+  var b64 = String(b.base64 || '').replace(/^data:[^,]+,/, '');
+  if (b64.length < 2000) throw err('Falta la foto del formato', 400);
+  var bytes = Utilities.base64Decode(b64);
+  if (bytes.length > MAX_ESCANEO) throw err('La foto es muy grande (máx. 2,5 MB)', 413);
+  limitarAgente(q);
+  var archivo = subcarpeta(carpetaPlantillas(), 'Fotos').createFile(Utilities.newBlob(bytes, 'image/jpeg', 'Formato en papel ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HHmmss') + '.jpg'));
+
+  var instrucciones = [
+    'Eres Arrego, auditor senior de despacho de un CEDI (centro de distribución) en Colombia.',
+    'CREAR PLANTILLA: te paso la FOTO de un formato en papel (vacío o llenado). NO transcribas lo que esté escrito a mano:',
+    'copia su ESTRUCTURA (título, campos del encabezado, listas de chequeo, tablas, espacios de texto y firmas) para crear la versión digital.',
+    'Reglas:',
+    '- Respeta el orden y el texto de cada pregunta o ítem tal como está impreso (corrige solo la ortografía evidente).',
+    '- Si el papel tiene nombre, logo o marca de una empresa, NO lo copies: escribe «CEDI» en su lugar.',
+    '- Campos que pone la app sola: nombre del auditor ("de": "nombre"), SAP / cédula del auditor ("de": "sap"), nave ("de": "nave") y turno ("de": "turno").',
+    '- Columnas o casillas Sí / No / N.A. o Cumple / No cumple → sección "checklist" con "escala": "sino". Calificaciones de 1 a 5 → "escala": "puntaje".',
+    '- Marca "critico": true en los ítems de seguridad, inocuidad, cantidades, vencimientos o los que el papel resalte como críticos.',
+    '- Tablas con varias filas para llenar (referencias, cantidades, novedades…) → sección "lineas" con sus "columnas" (tipo "texto", "numero", "fecha", "hora", "sino" u "opciones").',
+    '- Espacios grandes para escribir (observaciones, compromisos, plan de acción) → sección "area".',
+    '- Tipos de campo: "texto", "numero", "fecha", "hora", "opciones" (con "opciones": [...]), "area" (texto largo), "foto".',
+    '- En "dudas" anota lo que no se lee bien, para que el administrador lo revise.',
+    'Devuelve SOLO este JSON (sin texto antes ni después):',
+    '{"formato": {"codigo": "código del papel, p. ej. FT-LOG-012 (si no tiene, invéntalo corto)", "titulo": "...", "subtitulo": "...", "corto": "nombre corto (máx. 40 letras)", "descripcion": "para qué sirve, en una frase", "instrucciones": "si el papel trae instrucciones",',
+    ' "encabezado": [{"id": "placa", "etiqueta": "Placa del vehículo", "tipo": "texto", "requerido": true}, {"etiqueta": "Nombre del auditor", "de": "nombre"}],',
+    ' "secciones": [{"tipo": "checklist", "titulo": "...", "escala": "sino", "items": [{"titulo": "...", "detalle": "...", "critico": false}]},',
+    '   {"tipo": "campos", "titulo": "...", "campos": [{"etiqueta": "...", "tipo": "numero"}]},',
+    '   {"tipo": "lineas", "titulo": "...", "columnas": [{"etiqueta": "...", "tipo": "texto"}, {"etiqueta": "¿Cumple?", "tipo": "sino", "critico": true}]},',
+    '   {"tipo": "area", "etiqueta": "Observaciones"}],',
+    ' "firmas": [{"etiqueta": "Firma del auditor", "pie": "Nombre y SAP"}]},',
+    ' "confianza": número de 0 a 1, "dudas": ["..."]}',
+  ].join('\n');
+
+  var pr = PropertiesService.getScriptProperties(), gk = pr.getProperty('GEMINI_KEY'), qk = pr.getProperty('GROQ_KEY') || pr.getProperty('NUBE_KEY');
+  var vacio = function (dudas, modelo) {
+    var r = limpiarPlantilla({ titulo: 'FORMATO NUEVO', secciones: [{ tipo: 'checklist', titulo: 'Lista de chequeo', items: [{ titulo: 'Primer ítem a verificar' }] }] });
+    return { borrador: r.formato, foto_id: archivo.getId(), avisos: r.avisos, dudas: dudas, modelo: modelo, confianza: 0 };
+  };
+  if (!gk && !qk) return vacio(['La nube no tiene llaves de IA: arma el formato a mano en la pantalla de revisión (la foto quedó guardada en Drive › Plantillas › Fotos).'], 'sin IA');
+  var errores = [], crudo = '', modelo = '';
+  if (gk) { try { crudo = visionGemini(gk, pr.getProperty('GEMINI_MODELO'), b64, instrucciones); modelo = 'Gemini'; } catch (x) { errores.push('Gemini: ' + x.message); } }
+  if (!crudo && qk) { try { crudo = visionGroq(qk, pr.getProperty('GROQ_VISION') || MODELO_VISION_GROQ, b64, instrucciones); modelo = 'Groq'; } catch (x) { errores.push('Groq: ' + x.message); } }
+  if (!crudo) return vacio(['La IA no pudo leer la foto ahora (' + errores.join(' · ').slice(0, 160) + '). Arma el formato a mano o vuelve a intentar.'], 'sin respuesta');
+
+  var r = jsonDeTexto(crudo);
+  var def = r && typeof r.formato === 'object' ? r.formato : r;
+  if (!def || (!def.titulo && !def.secciones)) return vacio(['La IA no devolvió la estructura del formato. Arma el formato a mano o toma otra foto más derecha y con buena luz.'], modelo);
+  var limpio = limpiarPlantilla(def);
+  var dudas = (Array.isArray(r.dudas) ? r.dudas : []).map(function (x) { return texto(x, 200); }).slice(0, 12);
+  return { borrador: limpio.formato, foto_id: archivo.getId(), avisos: limpio.avisos, dudas: dudas, modelo: modelo, confianza: Math.max(0, Math.min(1, Number(r.confianza) || 0)) };
+}
+
+// 2) Guardar (crear o editar) después de la revisión del administrador. Al editar, versión + 1.
+function plantillaGuardar(b) {
+  var t = tabla('plantillas'), lista = t.filas(), ahora = new Date().toISOString();
+  var entrada = b.plantilla && typeof b.plantilla === 'object' ? b.plantilla : null;
+  if (!entrada) throw err('Falta el formato', 400);
+  // Un id que no está en la hoja (p. ej. una plantilla que propuso Arrego) se guarda como formato nuevo
+  var previa = entrada.id ? lista.filter(function (p) { return p.id === String(entrada.id); })[0] || null : null;
+  var id = previa ? previa.id : 'p-' + aleatorio(6).toLowerCase();
+  var version = previa ? (Number(previa.version) || 1) + 1 : 1;
+  var copia = JSON.parse(JSON.stringify(entrada)); copia.id = id; if (!previa && copia.codigo === 'PLANTILLA') delete copia.codigo; copia.version = version; copia.activo = previa ? previa.activo !== false && previa.activo !== 'false' : true;
+  var r = limpiarPlantilla(copia, { id: id });
+  var def = r.formato;
+  if (!def.secciones.some(function (s) { return s.tipo !== 'area'; }) && def.encabezado.length < 4) r.avisos.push('El formato quedó con muy poco contenido: revísalo.');
+  var cuerpo = JSON.stringify(def);
+  if (cuerpo.length > MAX_PLANTILLA) throw err('El formato es demasiado grande: quita ítems o secciones', 413);
+  var codigoRepetido = lista.filter(function (p) { return p.id !== id && String(p.codigo).toLowerCase() === def.codigo.toLowerCase(); })[0];
+  if (codigoRepetido) throw err('Ya existe un formato con el código ' + def.codigo + ' (' + codigoRepetido.titulo + ')', 409);
+  if (previa) {
+    // La versión anterior no se pierde: queda en Drive › Plantillas › Versiones
+    try { subcarpeta(carpetaPlantillas(), 'Versiones').createFile(Utilities.newBlob(String(previa.definicion || ''), 'application/json', id + ' v' + (Number(previa.version) || 1) + ' ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HHmmss') + '.json')); } catch (x) { /* sigue */ }
+    previa.codigo = def.codigo; previa.titulo = def.titulo; previa.definicion = cuerpo; previa.version = version; previa.actualizado = ahora; previa.por = 'admin';
+    if (b.foto_id && /^[\w-]{20,}$/.test(String(b.foto_id))) previa.foto_id = String(b.foto_id);
+    t.actualizar(previa);
+  } else {
+    t.agregar({ id: id, codigo: def.codigo, titulo: def.titulo, definicion: cuerpo, version: version, activo: true, creado: ahora, actualizado: ahora, por: 'admin', foto_id: /^[\w-]{20,}$/.test(String(b.foto_id || '')) ? String(b.foto_id) : '' });
+  }
+  olvidarPlantillas(); cargarPlantillas(true);
+  return { plantilla: { id: id, codigo: def.codigo, titulo: def.titulo, version: version, activo: def.activo, definicion: def }, avisos: r.avisos };
+}
+
+// 3) Activar / desactivar (nunca se borra)
+function plantillaEstado(b) {
+  var t = tabla('plantillas'), p = t.filas().filter(function (x) { return x.id === String(b.id || ''); })[0];
+  if (!p) throw err('No encontré ese formato', 404);
+  p.activo = b.activo === true || b.activo === 'true';
+  p.actualizado = new Date().toISOString();
+  var def = json(p.definicion, null); if (def) { def.activo = p.activo; p.definicion = JSON.stringify(def); }
+  t.actualizar(p);
+  olvidarPlantillas(); cargarPlantillas(true);
+  return { ok: true, id: p.id, activo: p.activo };
 }
 
 // ---- google/nube/Registros.gs ----

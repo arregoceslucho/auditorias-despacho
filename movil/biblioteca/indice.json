@@ -2,10 +2,22 @@
  "version": 1,
  "documentos": [
   {
+   "nombre": "aprendizaje-continuo-auditoria.md",
+   "titulo": "Aprendizaje continuo del equipo de auditoría de despacho",
+   "origen": "Arrego",
+   "largo": 7526
+  },
+  {
    "nombre": "auditoria-despacho-senior.md",
    "titulo": "Senior en auditoría de despacho (CEDI)",
    "origen": "Arrego",
    "largo": 4476
+  },
+  {
+   "nombre": "calibracion-auditores.md",
+   "titulo": "Calibración de auditores y supervisores evaluadores",
+   "origen": "Arrego",
+   "largo": 7938
   },
   {
    "nombre": "cargue-vehiculos-cadena-frio.md",
@@ -26,16 +38,52 @@
    "largo": 2006
   },
   {
+   "nombre": "diseno-plantillas-formatos.md",
+   "titulo": "Diseño de plantillas y formatos de auditoría (listas de chequeo)",
+   "origen": "Arrego",
+   "largo": 9246
+  },
+  {
    "nombre": "evaluacion-desempeno-auditores.md",
    "titulo": "Evaluación de desempeño de auditores de despacho",
    "origen": "Arrego",
    "largo": 2669
   },
   {
+   "nombre": "gestion-hallazgos-acciones.md",
+   "titulo": "Gestión de hallazgos y acciones (de la detección al cierre eficaz)",
+   "origen": "Arrego",
+   "largo": 8808
+  },
+  {
+   "nombre": "indicadores-seguimiento-despacho.md",
+   "titulo": "Indicadores de seguimiento del despacho y de la auditoría",
+   "origen": "Arrego",
+   "largo": 8503
+  },
+  {
+   "nombre": "informes-y-presentaciones-auditoria.md",
+   "titulo": "Informes, actas y presentaciones de resultados de auditoría",
+   "origen": "Arrego",
+   "largo": 7680
+  },
+  {
+   "nombre": "inventarios-ciclicos-y-exactitud.md",
+   "titulo": "Inventarios cíclicos, exactitud de inventario y su relación con el despacho",
+   "origen": "Arrego",
+   "largo": 7882
+  },
+  {
    "nombre": "muestreo-auditoria-pallets.md",
    "titulo": "Muestreo para auditar pallets y despachos",
    "origen": "Arrego",
    "largo": 2947
+  },
+  {
+   "nombre": "planes-seguimiento-auditorias.md",
+   "titulo": "Planes de seguimiento a auditorías de despacho (anual, mensual y semanal)",
+   "origen": "Arrego",
+   "largo": 9270
   },
   {
    "nombre": "reclamos-tienda-causa-raiz.md",
@@ -48,6 +96,18 @@
    "titulo": "Redacción para auditoría de despacho (hallazgos, correos, WhatsApp e informes)",
    "origen": "Arrego",
    "largo": 2282
+  },
+  {
+   "nombre": "riesgos-despacho-cedi.md",
+   "titulo": "Matriz de riesgos del despacho y priorización del muestreo",
+   "origen": "Arrego",
+   "largo": 8158
+  },
+  {
+   "nombre": "seguridad-y-ergonomia-muelle.md",
+   "titulo": "Seguridad y ergonomía en muelle y cargue (lo que observa el auditor)",
+   "origen": "Arrego",
+   "largo": 8883
   },
   {
    "nombre": "aslumen-calidad-de-codigo.md",

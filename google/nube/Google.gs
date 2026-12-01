@@ -174,11 +174,12 @@ function tableroHoja(b) {
 }
 
 // ---------------------------------------------------------------- Plantillas para imprimir (Drive)
-// Los 5 formatos en blanco en PDF: se imprimen, se llenan a mano y luego se escanean con la app.
+// Los 5 formatos (y los personalizados activos) en blanco en PDF: se imprimen, se llenan a mano y luego se escanean con la app.
 function plantillas() {
+  cargarPlantillas();
   var c = subcarpeta(carpetaRaiz(), 'Plantillas para imprimir'), out = [];
-  FORMATOS.forEach(function (f) {
-    var nombre = f.codigo + ' - ' + f.corto.replace(/[\\\/:*?"<>|]+/g, ' ') + ' (en blanco, v' + VERSION_FORMATOS + ').pdf';
+  formatosDisponibles().forEach(function (f) {
+    var nombre = (f.codigo + ' - ' + f.corto).replace(/[\\\/:*?"<>|]+/g, ' ') + ' (en blanco, v' + (f.personalizado ? f.version : VERSION_FORMATOS) + ').pdf';
     var it = c.getFilesByName(nombre), archivo;
     if (it.hasNext()) archivo = it.next();
     else {
@@ -205,6 +206,7 @@ function automaticos(activar) {
 // Cada mañana: tareas vencidas y las que vencen hoy, con enlace de WhatsApp para recordar.
 function revisarVencidas() {
   var para = correoAdmin(); if (!para) return 'sin correo';
+  cargarPlantillas();
   var hoy = hoyCol(), auds = {}; auditoresLista(true).forEach(function (a) { auds[a.id] = a; });
   var abiertas = tareasLista({}).filter(function (t) { return t.vence && t.vence <= hoy && ['completa', 'cerrada'].indexOf(t.estado) < 0; });
   if (!abiertas.length) return 'nada vencido';
@@ -222,6 +224,8 @@ function revisarVencidas() {
 // Cada lunes: tablero de los últimos 7 días en PDF y el diagnóstico.
 function resumenSemanal() {
   var para = correoAdmin(); if (!para) return 'sin correo';
+  cargarPlantillas();
+  try { aprenderSemanal(); } catch (x) { /* el aprendizaje no frena el resumen */ }
   var desde = Utilities.formatDate(new Date(Date.now() - 7 * 864e5), TZ, 'yyyy-MM-dd');
   var t = armarTablero(datosTablero(), { desde: desde });
   var diag = t.diagnostico.map(function (x) { return '• [' + x.nivel + '] ' + x.texto + ' → ' + x.accion; }).join('\n');

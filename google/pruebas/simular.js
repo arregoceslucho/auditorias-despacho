@@ -92,11 +92,28 @@ const UrlFetchApp = { fetch: (url, op = {}) => {
   if (iaRompe) return resp(429, {});
   const texto = JSON.stringify(cuerpo);
   if (/inline_data|image_url/.test(texto)) {
+    // Copiar un formato desde una foto: la IA devuelve la ESTRUCTURA (con un nombre de empresa que se debe ignorar)
+    const pp = texto.match(/El formato es \\"(p-[a-z0-9]+)\\"/);
+    const estructura = /CREAR PLANTILLA/.test(texto) ? JSON.stringify({ confianza: 0.77, dudas: ['El ítem 4 se ve borroso'], formato: { codigo: 'FT-MON-01', titulo: 'Inspección de montacargas', corto: 'Inspección de montacargas', descripcion: 'Prealistamiento diario del montacargas antes de operar.',
+      encabezado: [{ etiqueta: 'Fecha', tipo: 'fecha' }, { etiqueta: 'Nombre del auditor', de: 'nombre' }, { etiqueta: 'SAP' }, { id: 'equipo', etiqueta: 'Número del equipo', tipo: 'texto', requerido: true }, { etiqueta: 'Turno' }, { etiqueta: 'Horómetro', tipo: 'numero' }],
+      secciones: [{ tipo: 'checklist', id: 'equipo_estado', titulo: 'Estado del equipo', escala: 'sino', items: [{ titulo: 'Frenos', detalle: 'Frenan sin ruido ni juego', critico: true }, { titulo: 'Luces y pito' }, { titulo: 'Horquillas', detalle: 'Sin fisuras' }, 'Fugas de aceite'] },
+        { tipo: 'checklist', id: 'operador', titulo: 'Operador', escala: 'puntaje', items: ['Uso de EPP', 'Velocidad en pasillos'] },
+        { tipo: 'lineas', id: 'repuestos', titulo: 'Repuestos pedidos', columnas: [{ etiqueta: 'Repuesto' }, { etiqueta: 'Cantidad', tipo: 'numero' }, { etiqueta: '¿Llegó?', tipo: 'sino', critico: true }] },
+        { tipo: 'kpis' }, { tipo: 'area', etiqueta: 'Observaciones' }], firmas: ['Firma del auditor', 'Firma del operador'] } })
+      : pp ? JSON.stringify({ formato: pp[1], confianza: 0.9, datos: { equipo: 'MC-07', horometro: '1520', auditor: 'INTRUSO', equipo_estado: [{ n: 1, valor: 'X' }, { n: 2, valor: 'X' }, { n: 3, valor: 'No', obs: 'Horquilla con fisura' }, { n: 4, valor: 'si' }], operador: [{ n: 1, valor: 4 }, { n: 2, valor: 5 }], repuestos: [{ repuesto: 'Llanta', cantidad: '2', llego: 'no' }] }, dudas: [] }) : '';
+    if (estructura) {
+      if (url.includes('generativelanguage')) return resp(200, { candidates: [{ content: { parts: [{ text: estructura }] } }] });
+      return resp(200, { choices: [{ message: { content: estructura } }] });
+    }
     const leido = JSON.stringify({ formato: 'f2', confianza: 0.82, datos: { ruta: 'ARA 1234 Valledupar', supervisor: 'Luis Mendoza', auditor: 'INTRUSO', sap: '1', pallets: [{ id: 'P1', items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ n, valor: n === 3 ? 'No' : 'X', obs: n === 3 ? 'faltan 2 cajas' : '' })) }, { id: 'P2', items: [{ n: 1, valor: 'si' }] }, { id: 'P3' }], reproceso: 'si' }, dudas: ['El muelle no se lee'] });
     if (url.includes('generativelanguage')) return resp(200, { candidates: [{ content: { parts: [{ text: '```json\n' + leido + '\n```' }] } }] });
     return resp(200, { choices: [{ message: { content: leido } }] });
   }
-  const r = /DIAGNÓSTICO del periodo/.test(texto) ? 'Resumen: conformidad baja en muelle. Plan: reforzar ítem 2.' : 'Respuesta de la IA.';
+  // Arrego: plantilla en JSON (o texto que no es JSON si el pedido dice «romper plantilla»)
+  const plantillaIA = JSON.stringify({ titulo: 'Lista de chequeo – Recibo de devoluciones', descripcion: 'Verificación de devoluciones de tienda', encabezado: [{ id: 'tienda', etiqueta: 'Tienda que devuelve', tipo: 'texto', requerido: true }, { id: 'motivo', etiqueta: 'Motivo', tipo: 'opciones', opciones: ['Avería', 'Vencido', 'Trocado'] }],
+    items: [['Soporte firmado', true], ['Cantidades contra soporte', true], ['Separación de averías', true], ['Vencidos bloqueados', false], ['Fotos de averías', false], ['Registro el mismo día', false], ['Causa anotada', false], ['Zona ordenada', false]].map(([t, c]) => ({ titulo: t, texto: t + ': se verifica en piso.', critico: c })), observaciones: 'Hallazgos y acciones' });
+  const r = /PLANTILLA_JSON/.test(texto) ? (/romper plantilla/.test(texto) ? 'Claro, aquí va la plantilla: (texto sin JSON)' : '```json\n' + plantillaIA + '\n```')
+    : /DIAGNÓSTICO del periodo/.test(texto) ? 'Resumen: conformidad baja en muelle. Plan: reforzar ítem 2.' : 'Respuesta de la IA.';
   if (url.includes('generativelanguage')) return resp(200, { candidates: [{ content: { parts: [{ text: r }] } }] });
   return resp(200, { choices: [{ message: { content: r } }] });
 } };
@@ -280,6 +297,198 @@ ok(correos.length > n2 && correos.slice(n2).some((c) => /Tablero/.test(c.subject
 ga = post({ accion: 'google', token: adm, automaticos: false });
 ok(!ga.automaticos && activadores.length === 0, 'se pueden apagar los automáticos');
 ok(post({ accion: 'informe_doc', token: ana.token, texto: 'hola mundo largo' }).estado === 403, 'el auditor no crea documentos del equipo');
+
+seccion('Formatos personalizados copiados desde una foto');
+const papelNuevo = Buffer.alloc(30000, 5).toString('base64');
+ok(post({ accion: 'plantilla_desde_foto', token: ana.token, base64: papelNuevo }).estado === 403, 'el auditor no puede crear formatos');
+const nIA = llamadasIA.length;
+const pf = post({ accion: 'plantilla_desde_foto', token: adm, base64: 'data:image/jpeg;base64,' + papelNuevo });
+const bor = pf.borrador;
+ok(pf.modelo === 'Gemini' && bor && bor.codigo === 'FT-MON-01' && !bor.id, 'la IA copia la estructura del papel (borrador sin guardar)');
+ok(/inline_data/.test(JSON.stringify(llamadasIA[nIA].cuerpo)) && /CREAR PLANTILLA/.test(JSON.stringify(llamadasIA[nIA].cuerpo)) && /CEDI/.test(JSON.stringify(llamadasIA[nIA].cuerpo)), 'a la IA le llega la foto con las instrucciones del esquema');
+ok(archivos[pf.foto_id] && rutaDe(archivos[pf.foto_id].p).endsWith('/Plantillas/Fotos'), 'la foto queda en Drive › Plantillas › Fotos');
+ok(bor.secciones.map((s) => s.tipo).join() === 'checklist,checklist,lineas,area', 'se limpian las secciones (la de KPIs no se permite en personalizados)');
+ok(bor.encabezado.find((c) => c.id === 'sap').tipo === 'auto' && bor.encabezado.find((c) => c.id === 'auditor').tipo === 'auto' && bor.encabezado.find((c) => c.id === 'turno').opciones.length === 3, 'nombre y SAP quedan automáticos; turno con sus opciones');
+ok(bor.secciones[0].items.length === 4 && bor.secciones[0].items[0].critico && bor.secciones[1].escala === 'puntaje', 'ítems con crítico y escala de puntaje');
+ok(pf.dudas[0] === 'El ítem 4 se ve borroso', 'devuelve las dudas para revisar');
+ok(post({ accion: 'plantillas_lista', token: adm }).plantillas.length === 0, 'nada se guarda sin la revisión del administrador');
+// El administrador revisa: agrega un ítem y guarda
+bor.secciones[0].items.push({ titulo: 'Batería', texto: 'Cargada y sin sulfato', critico: false });
+const pg = post({ accion: 'plantilla_guardar', token: adm, plantilla: bor, foto_id: pf.foto_id });
+const pid = pg.plantilla && pg.plantilla.id;
+ok(/^p-[a-z0-9]{6}$/.test(pid) && pg.plantilla.version === 1, 'se guarda con id p-xxxxxx y versión 1');
+ok(post({ accion: 'plantilla_guardar', token: ana.token, plantilla: bor }).estado === 403, 'el auditor no puede guardar formatos');
+const hojaP = Object.values(libros)[0].hojas.plantillas;
+ok(hojaP && hojaP.getLastRow() === 2 && JSON.parse(hojaP.d[1][3]).secciones[0].items.length === 5, 'queda en la hoja «plantillas» con su definición JSON');
+ok(post({ accion: 'plantilla_guardar', token: adm, plantilla: { ...bor, id: undefined } }).estado === 409, 'no deja repetir el código del formato');
+const ed = JSON.parse(JSON.stringify(pg.plantilla.definicion)); ed.titulo = 'Inspección diaria de montacargas';
+const pg2 = post({ accion: 'plantilla_guardar', token: adm, plantilla: ed });
+ok(pg2.plantilla.id === pid && pg2.plantilla.version === 2 && hojaP.getLastRow() === 2, 'al editar sube a versión 2 (misma fila)');
+ok(Object.values(archivos).some((x) => rutaDe(x.p).endsWith('/Plantillas/Versiones') && /v1/.test(x.getName())), 'la versión anterior queda guardada en Drive › Plantillas › Versiones');
+const listaAud = post({ accion: 'plantillas_lista', token: ana.token }).plantillas;
+ok(listaAud.length === 1 && listaAud[0].definicion.secciones.length === 4 && !listaAud[0].foto_id, 'el auditor descarga los personalizados activos');
+// Se asigna, se llena y sale el PDF
+const tp2 = post({ accion: 'tarea_crear', token: adm, auditores: [ana.id], formatos: [pid, 'f2'], titulo: 'Montacargas semana 49' });
+ok(tp2.creadas && tp2.creadas[0].tarea.formatos.join() === pid + ',f2', 'se asigna en una tarea junto con un formato fijo');
+const dP = f.datosIniciales(pid, ana);
+ok(dP.auditor === 'Ana Pérez' && dP.sap === '50012345' && Array.isArray(dP.equipo_estado) && dP.repuestos.length === 1, 'datos iniciales con nombre y SAP del auditor');
+ok(/Falta/.test(post({ accion: 'registro_guardar', token: ana.token, formato: pid, datos: dP }).error), 'no guarda el personalizado incompleto');
+dP.equipo = 'MC-07'; dP.equipo_estado.forEach((x) => { x.valor = 'si'; }); dP.equipo_estado[2] = { n: 3, valor: 'no', obs: 'Horquilla con fisura' };
+dP.operador = [{ n: 1, valor: 4, obs: '' }, { n: 2, valor: 5, obs: '' }]; dP.repuestos = [{ repuesto: 'Llanta', cantidad: '2', llego: 'si' }];
+const gP = post({ accion: 'registro_guardar', token: ana.token, formato: pid, datos: dP, tarea_id: tp2.creadas[0].tarea.id });
+ok(gP.registro && /% de cumplimiento · 1 hallazgo/.test(gP.registro.resumen) && gP.metricas.conformidad === 82.9, 'guarda el personalizado con su % de cumplimiento y hallazgos (' + (gP.registro || {}).resumen + ')');
+const pdfP = archivos[gP.registro.pdf_url.match(/d\/(\w+)/)[1]];
+ok(/^FT-MON-01 - Inspeccion de montacargas - \d{4}-\d\d-\d\d - Ana Perez - SAP 50012345\.pdf$/.test(pdfP.getName()) && /Inspección diaria de montacargas/.test(pdfP.b.html) && /SAP 50012345/.test(pdfP.b.html), 'PDF con el código del formato, nombre y SAP del auditor');
+ok(post({ accion: 'yo', token: ana.token }).tareas.some((x) => x.id === tp2.creadas[0].tarea.id && x.estado === 'en curso' && x.hechos[pid]), 'la tarea marca el personalizado como hecho');
+const tP = post({ accion: 'tablero', token: adm }).tablero;
+ok(tP.resumen.porFormato[pid] === 1 && tP.pareto.some((x) => x.item === 'Inspección de montacargas · 3. Horquillas'), 'cuenta en el tablero y en el Pareto con su nombre');
+ok(post({ accion: 'exportar', token: adm }).hojas.Registros.some((x) => x[2] === 'Inspección de montacargas'), 'en el Excel sale con su nombre');
+// Escáner de un papel del formato personalizado
+const scP = post({ accion: 'escanear', token: ana.token, formato: pid, base64: img });
+ok(scP.formato === pid && scP.cambios >= 3 && /Número del equipo/.test(JSON.stringify(llamadasIA[llamadasIA.length - 1].cuerpo)), 'el escáner lee un papel del formato personalizado');
+const apP = f.aplicarEscaneo(pid, f.datosIniciales(pid, ana), scP.leido);
+ok(apP.datos.equipo === 'MC-07' && apP.datos.auditor === 'Ana Pérez' && apP.datos.equipo_estado[2].valor === 'no' && apP.datos.operador[0].valor === 4 && apP.datos.repuestos[0].llego === 'no', 'lo leído pasa al formulario (Sí/No, puntaje y tabla) sin cambiar el nombre');
+const plP = post({ accion: 'plantillas', token: adm }).plantillas;
+ok(plP.length === 6 && plP.some((x) => x.formato === pid && /^FT-MON-01 .*\(en blanco, v2\)\.pdf$/.test(x.nombre)), 'las plantillas para imprimir incluyen el personalizado');
+// Desactivar (nunca borrar)
+ok(post({ accion: 'plantilla_estado', token: adm, id: pid, activo: false }).activo === false, 'se desactiva el formato');
+ok(post({ accion: 'plantillas_lista', token: ana.token }).plantillas.length === 0 && post({ accion: 'plantillas_lista', token: adm }).plantillas[0].activo === false, 'el auditor ya no lo ve; el administrador sí (inactivo)');
+ok(post({ accion: 'tarea_crear', token: adm, auditores: [ana.id], formatos: [pid] }).estado === 400, 'un formato desactivado no se puede asignar');
+ok(hojaP.getLastRow() === 2 && post({ accion: 'tablero', token: adm }).tablero.resumen.porFormato[pid] === 1, 'la fila y los registros siguen ahí (nada se borra)');
+post({ accion: 'plantilla_estado', token: adm, id: pid, activo: true });
+ok(post({ accion: 'plantillas_lista', token: ana.token }).plantillas.length === 1, 'se puede volver a activar');
+// Sin llaves de IA: borrador para armarlo a mano
+const gk0 = props.GEMINI_KEY, qk0 = props.GROQ_KEY; delete props.GEMINI_KEY; delete props.GROQ_KEY;
+const pv = post({ accion: 'plantilla_desde_foto', token: adm, base64: papelNuevo });
+ok(pv.modelo === 'sin IA' && pv.borrador.secciones[0].items.length === 1 && /a mano/.test(pv.dudas[0]), 'sin IA devuelve un borrador para armarlo a mano');
+props.GEMINI_KEY = gk0; props.GROQ_KEY = qk0;
+const malo = f.limpiarPlantilla({ titulo: '<script>alert(1)</script>', secciones: [{ tipo: 'checklist', items: ['<img src=x onerror=alert(1)>'] }] }).formato; malo.id = 'p-zzzz99';
+f.registrarFormatos(f.PERSONALIZADOS.concat([malo]));
+ok(!/<script>alert|<img src=x/.test(f.htmlImpresion('p-zzzz99', f.datosIniciales('p-zzzz99', ana), { auditor: ana })), 'el texto del formato se escapa en el PDF');
+ctx.cargarPlantillas(true);
+
+seccion('Arrego senior: habilidades, planificador y aprendizaje');
+{
+  const hab = post({ accion: 'agente_habilidades', token: adm }).habilidades.map((h) => h.id);
+  ok(['plan_seguimiento', 'plantilla', 'informe_completo', 'plan_accion', 'diagnostico', 'retroalimentacion', 'correo', 'analisis_tendencia'].every((k) => hab.includes(k)), 'catálogo de habilidades completo');
+  ok(!post({ accion: 'agente_habilidades', token: beto.token }).habilidades.some((h) => h.id === 'plan_seguimiento'), 'el auditor solo ve sus habilidades');
+  ok(post({ accion: 'agente_inventada', token: adm }).estado === 400, 'acción agente_… desconocida → 400');
+  // Datos para comparar periodos: Beto repite el mismo hallazgo hace 40 días y hoy
+  const hace40 = new Date(Date.now() - 5 * 3600e3 - 40 * 864e5).toISOString().slice(0, 10);
+  for (const fecha of [hace40, '']) {
+    const dB = f.datosIniciales('f2', beto); dB.ruta = 'R7'; dB.supervisor = 'Carlos'; if (fecha) dB.fecha = fecha;
+    dB.pallets.forEach((p) => p.items.forEach((it) => { it.valor = 'si'; }));
+    dB.pallets[0].items[2] = { n: 3, valor: 'no', obs: 'Yogur con 3 días de vida útil' };
+    if (fecha) dB.pallets[1].items[2] = { n: 3, valor: 'no', obs: 'Otro vencido' };
+    post({ accion: 'registro_guardar', token: beto.token, formato: 'f2', datos: dB });
+  }
+  const g0k = props.GEMINI_KEY, q0k = props.GROQ_KEY; delete props.GEMINI_KEY; delete props.GROQ_KEY;
+
+  // Plan de seguimiento por reglas
+  let ps = post({ accion: 'agente', token: adm, mensaje: 'Plan de seguimiento completo de las auditorías para las próximas 4 semanas', tarea: 'plan_seguimiento' });
+  const tps = ps.tareas_propuestas || [];
+  ok(ps.tarea === 'plan_seguimiento' && /reglas/.test(ps.modelo) && /Objetivo/.test(ps.texto) && /Calibración/.test(ps.texto) && /Revisión y ajuste/.test(ps.texto) && /Metas/.test(ps.texto), 'plan de seguimiento completo por reglas (objetivo, metas, calibración, revisión)');
+  const activos = post({ accion: 'auditores', token: adm }).auditores.filter((a) => a.activo).map((a) => a.id);
+  ok(tps.length >= 4 && tps.every((t) => activos.includes(t.auditor_id) && t.formatos.length && t.formatos.every((x) => /^f[1-4]$/.test(x)) && /^\d{4}-\d\d-\d\d$/.test(t.vence) && [4, 5].includes(new Date(t.vence + 'T12:00:00Z').getUTCDay()) && !/-12-25$|-01-01$/.test(t.vence)), 'tareas propuestas con auditor activo, formatos y plazo el viernes (jueves si es festivo)');
+  const tBeto = tps.filter((t) => t.auditor_id === beto.id);
+  ok(tBeto.length === 4 && tBeto.every((t) => t.riesgo === 'alto' && t.formatos.includes('f2') && t.formatos.includes('f4')), 'auditor en rojo: chequeo en muelle y conteo ciego cada semana');
+  ok(ps.acciones.includes('tareas') && ps.acciones.includes('hoja') && ps.programa.semanas === 4, 'la app recibe los botones «Crear estas tareas» y «Google Sheets»');
+  // Crear las tareas propuestas como lo hace la app (agrupadas por plazo, formatos y título)
+  const grupos = {};
+  tps.forEach((t) => { const k = t.vence + '|' + t.formatos.join() + '|' + t.titulo; (grupos[k] = grupos[k] || { ...t, auditores: [] }).auditores.push(t.auditor_id); });
+  let creadas = 0;
+  Object.values(grupos).forEach((gp) => { creadas += post({ accion: 'tarea_crear', token: adm, auditores: gp.auditores, formatos: gp.formatos, titulo: gp.titulo, vence: gp.vence, nota: gp.nota }).creadas.length; });
+  ok(creadas === tps.length, `las ${tps.length} tareas propuestas se crean con tarea_crear`);
+  ok(post({ accion: 'agente', token: adm, mensaje: 'Arma el cronograma de auditorías del próximo mes' }).tarea === 'plan_seguimiento', 'reconoce «cronograma» como plan de seguimiento');
+  // Cronograma en Google Sheets (hoja nueva cada vez, nunca se sobrescribe)
+  const h1 = post({ accion: 'agente_hoja', token: adm, titulo: 'Cronograma prueba', tareas: tps, texto: ps.texto });
+  const h2 = post({ accion: 'agente_hoja', token: adm, titulo: 'Cronograma prueba', tareas: tps });
+  const libD = Object.values(libros)[0];
+  ok(/#gid=/.test(h1.url) && h1.hoja === 'Cronograma prueba' && h2.hoja === 'Cronograma prueba (2)' && libD.hojas['Cronograma prueba'].getLastRow() > tps.length + 1, 'cronograma en Google Sheets (hoja nueva, no sobrescribe)');
+  ok(post({ accion: 'agente_hoja', token: ana.token, tareas: tps }).estado === 403, 'el auditor no escribe cronogramas');
+  const psAud = post({ accion: 'agente', token: ana.token, mensaje: 'Plan de seguimiento completo' });
+  ok(psAud.tarea === 'pregunta' && !psAud.tareas_propuestas, 'el auditor no recibe planes del equipo');
+
+  // Plantilla por reglas (sin IA) con el esquema de FORMATOS
+  let pl = post({ accion: 'agente', token: adm, mensaje: 'Crea una plantilla de lista de chequeo para devoluciones de tienda' });
+  ok(pl.tarea === 'plantilla' && pl.plantilla && ctx.validarPlantilla(pl.plantilla).length === 0, 'plantilla por reglas con esquema válido' + (pl.plantilla ? '' : ''));
+  const its = pl.plantilla.secciones[0].items;
+  ok(its.length >= 8 && its.some((i) => i.critico) && /devoluc/i.test(pl.plantilla.titulo) && /CRÍTICO/.test(pl.texto) && pl.acciones.includes('formato'), 'ítems con críticos, título del tema y texto legible');
+  const lim = f.limpiarPlantilla(pl.plantilla);
+  ok(lim.formato.secciones[0].items.length === its.length && lim.formato.encabezado.some((c) => c.id === 'sap' && c.tipo === 'auto'), 'la plantilla pasa la limpieza de formatos personalizados');
+  const pgA = post({ accion: 'plantilla_guardar', token: adm, plantilla: pl.plantilla });
+  ok(pgA.plantilla && /^p-/.test(pgA.plantilla.id) && pgA.plantilla.definicion.secciones[0].items.length === its.length, '«Usar como formato» la guarda como formato personalizado');
+  const dA = f.datosIniciales(pgA.plantilla.id, ana);
+  ok(dA.sap === '50012345' && f.validar(pgA.plantilla.id, dA).length > 0, 'el formato nuevo se puede llenar (con nombre y SAP del auditor)');
+  post({ accion: 'plantilla_estado', token: adm, id: pgA.plantilla.id, activo: false }); // se desactiva para no cambiar el resto de pruebas (no se borra)
+
+  // Tendencia: compara con el periodo anterior y encuentra reincidencias
+  const te = post({ accion: 'agente', token: adm, mensaje: 'Análisis de tendencia frente al mes anterior' });
+  const conf = te.tendencia && te.tendencia.cambios.find((x) => x.id === 'conformidad');
+  ok(te.tarea === 'analisis_tendencia' && conf && conf.antes !== null && conf.ahora !== null, 'tendencia: conformidad antes → ahora');
+  ok(te.tendencia.reincidencias.some((r) => r.auditor === 'Beto Ruiz' && /FEFO/.test(r.item) && r.n >= 3) && /Reincidencias/.test(te.texto), 'reincidencias por ítem y auditor');
+  const ic = post({ accion: 'agente', token: adm, mensaje: 'Informe completo del mes' });
+  ok(ic.tarea === 'informe_completo' && /Resumen ejecutivo/.test(ic.texto) && /Tendencia/.test(ic.texto) && /Plan de acción/.test(ic.texto), 'informe completo por reglas');
+  const rt = post({ accion: 'agente', token: adm, mensaje: 'Retroalimentación para Beto', tarea: 'retroalimentacion' });
+  ok(/Beto Ruiz/.test(rt.texto) && /Reconocer/.test(rt.texto) && /Verificación/.test(rt.texto), 'retroalimentación por reglas con el auditor');
+
+  // Planificador: varias partes → pasos
+  let pv = post({ accion: 'agente', token: adm, mensaje: 'Haz el diagnóstico del equipo y luego arma un plan de acción; además redacta un correo para el jefe' });
+  ok(pv.plan.length === 3 && pv.plan.map((p) => p.habilidad).join() === 'diagnostico,plan_accion,correo', 'divide el pedido en 3 pasos con la habilidad de cada uno');
+  ok(/Resultado integrado \(3 pasos\)/.test(pv.texto) && /## Paso 3 · Correo/.test(pv.texto) && pv.pasos.some((x) => /^Plan: 3 pasos/.test(x)), 'entrega el resultado integrado y los pasos para la app');
+  pv = post({ accion: 'agente', token: adm, mensaje: '1) diagnóstico 2) plan de acción 3) correo al jefe 4) análisis de tendencia 5) informe completo del mes 6) plan de seguimiento 7) retroalimentación a Beto' });
+  ok(pv.plan.length === 5, 'máximo 5 pasos');
+  ok(post({ accion: 'agente', token: adm, mensaje: 'Haz el diagnóstico del equipo' }).plan.length === 1, 'un pedido simple es un solo paso');
+
+  // Con IA: plantilla en JSON, pasos con contexto de los anteriores y cupo por paso
+  props.GEMINI_KEY = g0k; props.GROQ_KEY = q0k;
+  pl = post({ accion: 'agente', token: adm, mensaje: 'Crea una plantilla para recibo de devoluciones' });
+  ok(pl.modelo === 'Gemini' && pl.plantilla.titulo === 'LISTA DE CHEQUEO – RECIBO DE DEVOLUCIONES' && ctx.validarPlantilla(pl.plantilla).length === 0 && pl.plantilla.encabezado.some((c) => c.id === 'motivo' && c.opciones.length === 3), 'con IA: la plantilla llega en JSON y se valida');
+  pl = post({ accion: 'agente', token: adm, mensaje: 'Crea una plantilla de cargue (romper plantilla)' });
+  ok(/reglas/.test(pl.modelo) && pl.pasos.some((x) => /no devolvió una plantilla válida/.test(x)) && ctx.validarPlantilla(pl.plantilla).length === 0, 'si la IA no da JSON válido, la plantilla sale por reglas');
+  const nLl = llamadasIA.length, kCupo = Object.keys(cache).find((k) => /^ia_admin_/.test(k)), c0 = Number(cache[kCupo]);
+  pv = post({ accion: 'agente', token: adm, mensaje: 'Haz el diagnóstico del equipo y luego arma un plan de acción y redacta un correo para el jefe' });
+  ok(llamadasIA.length - nLl === 3 && /RESULTADOS DE LOS PASOS ANTERIORES/.test(JSON.stringify(llamadasIA[nLl + 1].cuerpo)) && /conformidad baja/.test(JSON.stringify(llamadasIA[nLl + 1].cuerpo)), 'con IA: cada paso recibe el resultado de los anteriores');
+  ok(Number(cache[kCupo]) - c0 === 3, 'el cupo diario cuenta cada paso con IA');
+  ps = post({ accion: 'agente', token: adm, mensaje: 'Plan de seguimiento de 2 semanas', tarea: 'plan_seguimiento' });
+  ok(ps.modelo === 'Gemini' && ps.programa.semanas === 2 && /Tareas propuestas/.test(ps.texto) && /PROGRAMA CALCULADO/.test(JSON.stringify(llamadasIA[llamadasIA.length - 1].cuerpo)), 'con IA: el plan usa el programa calculado y trae las tareas');
+  ctx.LIMITE_AGENTE_MS = 0;
+  const nT = llamadasIA.length;
+  ps = post({ accion: 'agente', token: adm, mensaje: 'Plan de seguimiento completo', tarea: 'plan_seguimiento' });
+  ok(llamadasIA.length === nT && /sin tiempo/.test(ps.modelo + ps.pasos.join()) && ps.tareas_propuestas.length > 0, 'sin tiempo para la IA (límite de Apps Script) responde por reglas');
+  ctx.LIMITE_AGENTE_MS = 240000;
+  iaRompe = true;
+  ps = post({ accion: 'agente', token: adm, mensaje: 'Plan de seguimiento completo', tarea: 'plan_seguimiento' });
+  ok(/reglas/.test(ps.modelo) && ps.tareas_propuestas.length > 0 && /Objetivo/.test(ps.texto), 'si la IA falla, el plan sale por reglas con sus tareas');
+  iaRompe = false;
+
+  // Aprendizaje: 👍 / 👎 con corrección → lección que se usa después
+  const r1 = post({ accion: 'agente', token: adm, mensaje: '¿Cuántos pallets reviso?' });
+  const v1 = post({ accion: 'agente_valorar', token: adm, id: r1.id, valor: 'si' });
+  const filaV = libD.hojas.lecciones.d.find((x) => x[0] === r1.id);
+  ok(v1.valorada && filaV && filaV[4] === 'si', '👍 queda guardado en la tabla lecciones');
+  const r2 = post({ accion: 'agente', token: adm, mensaje: '¿Cuál es la meta del conteo ciego?' });
+  const v2 = post({ accion: 'agente_valorar', token: adm, id: r2.id, valor: 'no', correccion: 'La meta del conteo ciego es 99% de exactitud por línea y se usa el Formato 4.' });
+  ok(v2.valorada && v2.leccion && libD.hojas.lecciones.d.some((x) => x[1] === 'correccion' && x[4] === 'leccion' && /99%/.test(x[3])), '👎 con corrección queda como lección');
+  const n3 = llamadasIA.length;
+  const r3 = post({ accion: 'agente', token: adm, mensaje: '¿Qué meta tiene el conteo ciego?' });
+  ok(/CORRECCIÓN del administrador/.test(JSON.stringify(llamadasIA[n3].cuerpo)) && /99% de exactitud/.test(JSON.stringify(llamadasIA[n3].cuerpo)) && r3.lecciones >= 1, 'agente() lee la lección relevante antes de responder');
+  const rA = post({ accion: 'agente', token: ana.token, mensaje: '¿Cómo hago un conteo ciego?' });
+  const vA = post({ accion: 'agente_valorar', token: ana.token, id: rA.id, valor: 'no', correccion: 'Esto no debería quedar como lección' });
+  ok(vA.valorada && !vA.leccion, 'el auditor valora, pero solo el administrador enseña lecciones');
+  ok(post({ accion: 'agente_valorar', token: adm, id: r1.id, valor: 'talvez' }).estado === 400, 'valoración inválida → 400');
+
+  // Aprendizaje semanal: patrones de los registros como lecciones (sin duplicar)
+  const ap1 = ctx.aprenderSemanal();
+  const pat = libD.hojas.lecciones.d.filter((x) => x[4] === 'patron');
+  ok(pat.some((x) => /reincidencia Beto Ruiz/.test(x[2])) && pat.some((x) => /auditor con alertas/.test(x[2])) && ap1.patrones.length >= 2, 'aprenderSemanal guarda hallazgos repetidos, reincidencias y auditores con alertas');
+  ok(ctx.aprenderSemanal().guardadas === 0, 'no duplica patrones de la misma semana');
+  const n4 = llamadasIA.length;
+  post({ accion: 'agente', token: adm, mensaje: '¿Qué hago con la reincidencia de Beto Ruiz en FEFO?' });
+  ok(/PATRÓN de los registros/.test(JSON.stringify(llamadasIA[n4].cuerpo)), 'los patrones aprendidos llegan como contexto');
+  ok(post({ accion: 'agente_lecciones', token: adm }).lecciones.some((x) => x.tipo === 'patron') && post({ accion: 'agente_aprender', token: ana.token }).estado === 403, 'el administrador ve las lecciones; el auditor no corre el aprendizaje');
+  ok(!!props.ARREGO_APRENDIO, 'el aprendizaje queda fechado (corre solo una vez por semana desde agente())');
+}
 
 seccion('Seguridad: nada se borra');
 ok(violaciones.length === 0, 'ninguna llamada borró, mandó a la papelera ni quitó filas');

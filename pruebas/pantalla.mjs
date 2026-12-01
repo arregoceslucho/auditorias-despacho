@@ -239,13 +239,34 @@ await A.p.locator('.msg.agente').last().waitFor();
 await A.p.waitForFunction(() => !/trabajando/.test(document.querySelector('.msg.agente:last-child')?.textContent || ''), null, { timeout: 15000 });
 ok((await A.p.locator('.msg.agente').last().textContent()).length > 40, 'Arrego responde al administrador');
 await captura(A.p, '11-arrego-admin');
+// Plan de seguimiento → crear las tareas propuestas; 👍 a la respuesta
+const nAgente = await A.p.locator('.msg.agente').count();
+await A.p.locator('[data-t=plan_seguimiento]').click();
+await A.p.locator('.msg.agente [data-crear-tareas]').last().waitFor({ timeout: 20000 });
+const msgPlan = A.p.locator('.msg.agente').nth(nAgente);
+ok(/Plan de seguimiento/.test(await msgPlan.textContent()) && /Calibración/.test(await msgPlan.textContent()) && /tareas propuestas/.test(await msgPlan.textContent()), 'Arrego arma el plan de seguimiento completo con las tareas propuestas');
+const nProp = Number(((await msgPlan.locator('[data-crear-tareas]').textContent()).match(/\((\d+)\)/) || [])[1]);
+await msgPlan.locator('[data-crear-tareas]').click();
+const avPlan = await esperarAviso(A.p, /Se crearon|No se cre/, 20000);
+ok(new RegExp(`Se crearon ${nProp} tareas`).test(avPlan), `«Crear estas tareas» crea las ${nProp} tareas del plan (${avPlan.slice(0, 40)})`);
+ok(/tareas creadas/.test(await A.p.locator('.msg.agente').nth(nAgente).textContent()), 'el botón queda marcado como hecho');
+await A.p.locator('.msg.agente').nth(nAgente).locator('[data-valorar][data-v=si]').click();
+ok(/Gracias/.test(await esperarAviso(A.p, /Gracias/, 8000)) && /Arrego aprende/.test(await A.p.locator('.msg.agente').nth(nAgente).textContent()), '👍 guarda la valoración');
+await captura(A.p, '11b-arrego-plan');
+await A.p.locator('#pregunta').fill('Haz el diagnóstico del equipo y luego arma un plan de acción y redacta un correo para el jefe');
+await A.p.locator('#fChat button.boton').first().click();
+await A.p.locator('.msg.agente ol.pasos li').nth(2).waitFor({ timeout: 20000 });
+ok(/Resultado integrado/.test(await A.p.locator('.msg.agente').last().textContent()), 'pedido de varias partes: muestra los 3 pasos y el resultado integrado');
+const guiaSin = await A.p.evaluate(async () => (await import('./js/agente-local.js')).responderSinInternet('¿Cómo hago un plan de seguimiento?'));
+ok(/Calibración/.test(guiaSin.texto), 'sin internet explica cómo hacer un plan de seguimiento');
 
 await tab(A.p, 'Ajustes');
 await A.p.waitForFunction(() => !/Revisando/.test(document.querySelector('#bibEstado')?.textContent || 'Revisando'), null, { timeout: 10000 });
 ok(/desactualizado|faltan/.test(await A.p.locator('#bibEstado').textContent()), 'avisa que la biblioteca no está en Drive');
 await A.p.locator('#bibSubir').click();
 await A.p.waitForFunction(() => /al día/.test(document.querySelector('#bibEstado')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
-ok(/Drive al día: 50 de 50/.test(await A.p.locator('#bibEstado').textContent()), 'después de subir: «Drive al día: 50 de 50»');
+const bibTexto = await A.p.locator('#bibEstado').textContent();
+ok(/Drive al día: (\d+) de \1\b/.test(bibTexto) && Number((bibTexto.match(/(\d+) de/) || [])[1]) >= 50, `después de subir: «${(bibTexto.match(/Drive al día: \d+ de \d+/) || [bibTexto])[0]}»`);
 await captura(A.p, '12-ajustes');
 
 // escáner: el administrador escanea un papel y la IA reconoce el formato
@@ -292,6 +313,112 @@ await A.p.locator('#gPl li').first().waitFor({ timeout: 15000 });
 ok(await A.p.locator('#gPl li').count() === 5, 'las 5 plantillas para imprimir en Drive');
 await captura(A.p, '14-google');
 
+// ---------------------------------------------------------------- copiar un formato nuevo desde una foto
+console.log('\nFormato personalizado copiado desde una foto');
+await fetch(BASE + '__ia?on=1');
+await tab(A.p, 'Llenar formato');
+const papelNuevo = await A.p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 1700; c.height = 2300; const g = c.getContext('2d'); g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, 1700, 2300); g.fillStyle = '#fbfaf5'; g.fillRect(150, 200, 1400, 1900); g.fillStyle = '#111'; g.font = '44px sans-serif'; g.fillText('INSPECCIÓN DE MONTACARGAS  FT-MON-01', 220, 320); for (let y = 450; y < 1900; y += 100) g.fillText('□ Sí  □ No   Ítem ______________', 220, y); return c.toDataURL('image/jpeg', 0.9).split(',')[1]; });
+await A.p.locator('#copiarFormato').setInputFiles({ name: 'formato-nuevo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(papelNuevo, 'base64') });
+await A.p.locator('text=Revisar el formato copiado').waitFor({ timeout: 20000 });
+ok((await A.p.locator('[data-p=titulo]').inputValue()) === 'Inspección de montacargas' && (await A.p.locator('[data-p=codigo]').inputValue()) === 'FT-MON-01', 'la IA copia el título y el código del papel');
+ok(await A.p.locator('[data-p^="secciones.0.items."][data-p$=".titulo"]').count() === 4 && /El ítem 4 se ve borroso/.test(await A.p.locator('#contenido').textContent()), 'muestra los ítems copiados y lo que hay que revisar');
+await captura(A.p, '15-revisar-formato');
+// Revisión: agrega un ítem, lo sube, quita otro y marca uno como crítico
+await A.p.locator('[data-agregar="secciones.0.items|item"]').click();
+await A.p.locator('[data-p="secciones.0.items.4.titulo"]').fill('Batería');
+await A.p.locator('[data-p="secciones.0.items.4.texto"]').fill('Cargada y sin sulfato');
+await A.p.locator('[data-mover="secciones.0.items|4|-1"]').click();
+await A.p.locator('[data-quitar="secciones.0.items|4"]').click();
+await A.p.locator('[data-pc="secciones.0.items.1.critico"]').check();
+const titulosItems = await A.p.locator('[data-p^="secciones.0.items."][data-p$=".titulo"]').evaluateAll((l) => l.map((e) => e.value));
+ok(titulosItems.join('|') === 'Frenos|Luces y pito|Horquillas|Batería', `se agregan, ordenan y quitan ítems (${titulosItems.join(', ')})`);
+await A.p.locator('#pVista').click();
+await A.p.waitForFunction(() => /FT-MON-01/.test(document.querySelector('#pPrevia iframe')?.srcdoc || ''), null, { timeout: 5000 });
+ok(/Batería/.test(await A.p.locator('#pPrevia iframe').evaluate((e) => e.srcdoc)), 'vista previa en blanco del formato revisado');
+await A.p.locator('#pGuardar').click();
+ok(/Guardado: FT-MON-01 · versión 1/.test(await esperarAviso(A.p, /Guardado|No|Falta/, 10000)), 'el administrador guarda el formato revisado');
+await A.p.locator('[data-f^="p-"]').first().waitFor({ timeout: 8000 });
+const pid = await A.p.locator('[data-f^="p-"]').first().getAttribute('data-f');
+ok(/^p-[a-z0-9]{6}$/.test(pid) && /FT-MON-01 · Inspección de montacargas/.test(await A.p.locator('#contenido').textContent()), 'aparece en «Llenar formato» con su código');
+// Asignarlo en una tarea
+await tab(A.p, 'Tareas');
+await A.p.locator('#fTarea').waitFor();
+await A.p.locator('#fTarea label', { hasText: 'Beto Ruiz' }).locator('input').check();
+ok(await A.p.locator(`[name=fmt][value=${pid}]`).count() === 1, 'el formato personalizado se puede asignar en «Tareas»');
+await A.p.locator(`[name=fmt][value=${pid}]`).check();
+await A.p.locator('[name=titulo]').fill('Montacargas semana 49');
+await A.p.locator('#fTarea button').click();
+await A.p.locator('[data-envio]').first().waitFor();
+await A.p.locator('[data-envio]').first().click();
+const waBeto = decodeURIComponent((await A.p.evaluate(() => window.__abiertos.at(-1))) || '');
+ok(/Inspección de montacargas/.test(waBeto), 'el WhatsApp de la tarea nombra el formato personalizado');
+const tokenBeto = (waBeto.match(/#a=([\w-]{20,})/) || [])[1];
+await captura(A.p, '16-tarea-personalizado');
+// El auditor lo descarga al entrar y lo llena (también sin señal)
+const B = await nuevo('auditor2');
+await B.p.addInitScript((n) => { if (!localStorage.getItem('aud:nube')) localStorage.setItem('aud:nube', JSON.stringify(n)); }, NUBE);
+await B.p.goto(BASE + '#a=' + tokenBeto);
+await B.p.locator('text=Hola, Beto Ruiz').waitFor({ timeout: 10000 });
+ok(/Inspección de montacargas/.test(await B.p.locator(`[data-llenar="${pid}"]`).textContent()), 'el auditor ve el formato asignado con su nombre');
+ok(await B.p.evaluate((id) => (JSON.parse(localStorage.getItem('aud:plantillas') || '[]')).some((x) => x.id === id), pid), 'el formato queda guardado en el celular para usarlo sin señal');
+await B.ctx.setOffline(true);
+await B.p.locator(`[data-llenar="${pid}"]`).click();
+await B.p.locator('[data-ruta=equipo]').waitFor({ timeout: 5000 });
+ok((await B.p.locator('input[readonly]').nth(0).inputValue()) === 'Beto Ruiz' && await B.p.locator('[data-pitem="operador.0.valor"]').count() === 5, 'sin señal abre el formulario (nombre automático y puntaje de 1 a 5)');
+await B.ctx.setOffline(false);
+// El papel lleno de ese formato también se escanea
+await B.p.locator('#archivoPapel').setInputFiles({ name: 'papel-mc.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(papelNuevo, 'base64') });
+await B.p.locator('#escaneoInfo .aviso').waitFor({ timeout: 20000 });
+ok((await B.p.locator('[data-ruta=equipo]').inputValue()) === 'MC-07' && (await B.p.locator('[data-ruta="repuestos.0.repuesto"]').inputValue()) === 'Llanta', 'el escáner llena el formato personalizado desde el papel');
+for (let j = 0; j < 4; j++) { if (!(await B.p.locator(`[data-sino="equipo_estado.${j}.valor"].activo`).count())) await B.p.locator(`[data-sino="equipo_estado.${j}.valor"][data-v=si]`).click(); }
+await B.p.locator('[data-pitem="operador.0.valor"][data-n="2"]').click();
+await B.p.locator('[data-ruta="operador.0.obs"]').fill('Sin casco en el pasillo 3');
+await B.p.locator('[data-accion="mas-fila"]').first().click();
+await B.p.locator('[data-ruta="repuestos.1.repuesto"]').fill('Filtro');
+await B.p.locator('[data-ruta="repuestos.1.cantidad"]').fill('1');
+await B.p.locator('[data-ruta="repuestos.1.llego"]').selectOption('si');
+const resP = await B.p.locator('#resF').textContent();
+ok(/% de cumplimiento/.test(resP) && /hallazgo/.test(resP), `resultado en vivo del personalizado: ${resP}`);
+await B.p.locator('#vista').click();
+const previaP = await B.p.locator('#vistaPrevia iframe').evaluate((e) => e.srcdoc);
+ok(/FT-MON-01/.test(previaP) && /SAP 50099999/.test(previaP) && /Beto Ruiz/.test(previaP), 'la hoja del PDF lleva el código, el nombre y el SAP del auditor');
+await captura(B.p, '17-personalizado-lleno');
+await B.p.locator('#enviar').click();
+await B.p.locator('text=✔ Guardado').waitFor({ timeout: 15000 });
+ok(/Inspección de montacargas/.test(await B.p.locator('#contenido').textContent()) && /SAP 50099999/.test(await B.p.locator('#contenido').textContent()), 'se guarda en la carpeta del auditor con su PDF');
+await B.p.locator('#verPdf').click();
+ok(/drive\.google\.com\/file\/d\//.test(await B.p.evaluate(() => window.__abiertos.at(-1))), 'el PDF del formato personalizado abre en Drive');
+await captura(B.p, '18-personalizado-guardado');
+await tab(B.p, 'Mis tareas');
+await B.p.locator(`[data-llenar="${pid}"]`, { hasText: '✔' }).waitFor({ timeout: 8000 });
+ok(true, 'la tarea marca el formato personalizado como hecho');
+// Registros, tablero y Ajustes del administrador
+await tab(A.p, 'Registros');
+await A.p.locator('#listaReg li').first().waitFor();
+ok(/Inspección de montacargas/.test(await A.p.locator('#listaReg').textContent()) && await A.p.locator(`#fF option[value="${pid}"]`).count() === 1, 'el registro aparece en «Registros» y en el filtro');
+await tab(A.p, 'Tablero');
+await A.p.locator('#tCuerpo .cifras').waitFor();
+await A.p.waitForFunction(() => /Inspección de montacargas · /.test(document.querySelector('#tCuerpo')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
+ok(/Inspección de montacargas · /.test(await A.p.locator('#tCuerpo').textContent()), 'sus hallazgos cuentan en el Pareto del tablero');
+await tab(A.p, 'Ajustes');
+await A.p.locator(`[data-p-estado="${pid}"]`).waitFor({ timeout: 10000 });
+ok(/FT-MON-01/.test(await A.p.locator('#pAjustes').textContent()) && await A.p.locator(`[data-p-blanco="${pid}"]`).count() === 1, 'Ajustes › Formatos personalizados lo lista con editar e imprimir en blanco');
+await A.p.locator(`[data-p-estado="${pid}"]`).click();
+ok(/desactivado/.test(await esperarAviso(A.p, /desactivado|No/, 8000)) && /inactivo/.test(await A.p.locator('#pAjustes').textContent()), 'se desactiva (no se borra)');
+await tab(A.p, 'Tareas');
+await A.p.locator('#fTarea').waitFor();
+ok(await A.p.locator(`[name=fmt][value=${pid}]`).count() === 0, 'desactivado ya no se puede asignar');
+await tab(A.p, 'Ajustes');
+await A.p.locator(`[data-p-estado="${pid}"]`).click();
+await esperarAviso(A.p, /activado/, 8000);
+await A.p.locator(`[data-p-editar="${pid}"]`).click();
+await A.p.locator('text=Editar formato personalizado').waitFor();
+await A.p.locator('[data-p=titulo]').fill('Inspección diaria de montacargas');
+await A.p.locator('#pGuardar').click();
+ok(/versión 2/.test(await esperarAviso(A.p, /Guardado|No/, 10000)), 'al editarlo sube a la versión 2');
+await captura(A.p, '19-ajustes-personalizados');
+await fetch(BASE + '__ia?on=0');
+
 // desactivar (no borrar) a un auditor: su enlace deja de servir
 await tab(A.p, 'Auditores');
 await A.p.locator('li', { hasText: 'Ana Pérez' }).locator('[data-editar]').click();
@@ -303,7 +430,7 @@ await U.p.locator('text=desactivado').waitFor({ timeout: 8000 }).catch(() => {})
 ok(/desactivado/.test(await U.p.locator('#contenido').textContent()), 'auditor desactivado no puede entrar (no se borra nada)');
 
 // ancho: nada se sale de la pantalla de 390 px
-for (const [n, p] of [['admin', A.p], ['auditor', U.p]]) {
+for (const [n, p] of [['admin', A.p], ['auditor', U.p], ['auditor2', B.p]]) {
   const ancho = await p.evaluate(() => document.documentElement.scrollWidth);
   ok(ancho <= 392, `${n}: sin desborde horizontal (${ancho}px)`);
 }

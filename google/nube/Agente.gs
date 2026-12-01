@@ -70,6 +70,7 @@ function agente(q, b) {
     var ex = prepararHabilidad(p.habilidad, ctx, pedido);
     var anteriores = resultados.map(function (r) { return '[' + r.titulo + ']\n' + r.texto.slice(0, 1500); }).join('\n\n');
     var contexto = 'TAREA: ' + h.pedido + (varios ? '\n(Este es el paso ' + (i + 1) + ' de ' + plan.length + ' de un pedido más grande: «' + mensaje + '»)' : '') +
+      '\n\nFORMATOS DEL CEDI (los que usa la app):\n' + resumenFormatos() +
       '\n\nDATOS DE LA NUBE (reales):\n' + (ctx.hechos || '(sin datos)') +
       (ex.paraIA ? '\n\n' + ex.paraIA : '') +
       (lecciones.length ? '\n\nLECCIONES APRENDIDAS:\n' + leccionesTexto(lecciones) : '') +
@@ -212,4 +213,19 @@ function probarArrego() {
   Logger.log('Pasos: ' + (r.pasos || []).join(' · '));
   Logger.log('Respuesta: ' + String(r.texto || '').slice(0, 1200));
   return r.modelo;
+}
+
+// Resumen corto de los formatos (fijos y personalizados activos) para que Arrego conozca su estructura real
+function resumenFormatos() {
+  var lista = (typeof formatosDisponibles === 'function' ? formatosDisponibles({}) : FORMATOS);
+  return lista.slice(0, 25).map(function (f) {
+    var partes = (f.secciones || []).map(function (s) {
+      if (s.tipo === 'pallets') return 'revisar de ' + s.min + ' a ' + s.max + ' pallets con ' + s.items.length + ' ítems cada uno (críticos: ' + s.items.filter(function (i) { return i.critico; }).map(function (i) { return i.titulo; }).join(', ') + ')';
+      if (s.tipo === 'checklist') return (s.titulo || 'lista') + ' de ' + s.items.length + ' ítems' + (s.items.some(function (i) { return i.critico; }) ? ' (críticos: ' + s.items.filter(function (i) { return i.critico; }).map(function (i) { return i.titulo; }).slice(0, 6).join(', ') + ')' : '');
+      if (s.tipo === 'kpis') return 'evaluación de ' + KPIS.length + ' KPI con puntaje 1 a 5 (' + KPIS.map(function (k) { return k.nombre; }).join(', ') + ')';
+      if (s.tipo === 'lineas') return 'tabla de líneas (conteo)';
+      return s.titulo || s.tipo;
+    }).join('; ');
+    return '- ' + f.codigo + ' «' + f.titulo + '»: ' + partes;
+  }).join('\n');
 }

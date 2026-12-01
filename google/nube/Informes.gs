@@ -280,6 +280,7 @@ function numTxt(v) { return v === null || v === undefined ? '—' : String(Math.
 function escalaMax(vals, meta, unidad) {
   var m = Math.max.apply(null, vals.filter(function (v) { return v !== null && v !== undefined; }).concat([meta || 0, 1]));
   if (unidad === '%' && m <= 100) return 100;
+  if (unidad !== '%' && m <= 20) return Math.max(4, Math.ceil(m / 4) * 4); // conteos: pasos enteros en el eje
   var paso = Math.pow(10, Math.floor(Math.log(m) / Math.LN10)), k = m / paso;
   return (k <= 1 ? 1 : k <= 2 ? 2 : k <= 5 ? 5 : 10) * paso;
 }
@@ -329,7 +330,7 @@ function svgBarras(o) {
   return svgMarco(g + svgMeta(x0, w, y0, h, max, o.meta, o.unidad), ancho, alto, o.titulo);
 }
 function svgLinea(o) {
-  var ancho = 680, alto = 250, x0 = 46, y0 = alto - 40, top = 40, w = ancho - x0 - 60, h = y0 - top, n = o.etiquetas.length;
+  var ancho = 680, alto = 250, x0 = 46, y0 = alto - 40, top = 40, w = ancho - x0 - 90, h = y0 - top, n = o.etiquetas.length;
   var todos = []; o.series.forEach(function (s) { todos = todos.concat(s.valores); });
   var max = escalaMax(todos, o.meta, o.unidad), g = svgEjes(x0, y0, w, h, max, o.unidad) + svgLeyenda(o.series, x0, 32);
   var px = function (i) { return x0 + (n <= 1 ? w / 2 : (w * i) / (n - 1)); }, py = function (v) { return y0 - (h * v) / max; };

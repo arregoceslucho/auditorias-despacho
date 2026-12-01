@@ -13,7 +13,7 @@
 //    SUBIR_APK     clave para que GitHub suba la APK nueva        [opcional]
 // =====================================================================================
 
-var VERSION_NUBE = '1.1.0';
+var VERSION_NUBE = '1.2.0';
 var CARPETA_RAIZ = 'Auditorías de despacho (no borrar)';
 var LIBRO = 'Auditorías de despacho - datos (no borrar)';
 var TZ = 'America/Bogota';

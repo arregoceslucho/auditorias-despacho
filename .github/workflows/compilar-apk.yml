@@ -48,7 +48,7 @@ jobs:
           node scripts/armar-catalogo.js
           node --test pruebas/formatos.test.mjs
           node google/publicar/armar.js
-          node google/pruebas/simular.js
+          for f in google/pruebas/simular*.js; do node "$f"; done
 
       - name: Instalar Java 17
         uses: actions/setup-java@v4

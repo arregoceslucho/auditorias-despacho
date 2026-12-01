@@ -63,31 +63,14 @@ function jsonDeTexto(t) {
 }
 
 function visionGemini(clave, fijo, b64, instrucciones) {
-  var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modeloGemini(clave, fijo) + ':generateContent', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': clave },
-    payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/jpeg', data: b64 } }, { text: instrucciones }] }],
-      generationConfig: { temperature: 0.1, maxOutputTokens: 4096, responseMimeType: 'application/json' } }),
-  });
-  var code = r.getResponseCode();
-  if (code === 429) throw err('cupo de Gemini agotado por ahora', 429);
-  if (code !== 200) throw err('respuesta ' + code, 502);
-  var c = (JSON.parse(r.getContentText()).candidates || [])[0];
-  var t = c && c.content && (c.content.parts || []).map(function (p) { return p.text || ''; }).join('').trim();
-  if (!t) throw err('respuesta vacía', 502);
-  return t;
+  var cuerpo = { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/jpeg', data: b64 } }, { text: instrucciones }] }],
+    generationConfig: { temperature: 0.1, maxOutputTokens: 8192, responseMimeType: 'application/json' } };
+  return conModelos(listaGemini(clave, fijo), 'gemini_ok', function (m) { return pedirGemini(clave, m, cuerpo); });
 }
 
 function visionGroq(clave, modelo, b64, instrucciones) {
-  var r = UrlFetchApp.fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + clave },
-    payload: JSON.stringify({ model: modelo, temperature: 0.1, max_tokens: 4096, response_format: { type: 'json_object' },
-      messages: [{ role: 'user', content: [{ type: 'text', text: instrucciones }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b64 } }] }] }),
-  });
-  var code = r.getResponseCode();
-  if (code === 429) throw err('cupo de Groq agotado por ahora', 429);
-  if (code !== 200) throw err('respuesta ' + code, 502);
-  var m = ((JSON.parse(r.getContentText()).choices || [])[0] || {}).message;
-  var t = m && String(m.content || '').trim();
-  if (!t) throw err('respuesta vacía', 502);
-  return t;
+  var fijo = modelo && modelo !== MODELO_VISION_GROQ ? modelo : PropertiesService.getScriptProperties().getProperty('GROQ_VISION');
+  var base = { temperature: 0.1, max_tokens: 4096, response_format: { type: 'json_object' },
+    messages: [{ role: 'user', content: [{ type: 'text', text: instrucciones }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b64 } }] }] };
+  return conModelos(listaGroq(clave, fijo, true), 'groq_vision_ok', function (m) { return pedirGroq(clave, m, base); });
 }

@@ -3,6 +3,7 @@
 process.env.SOLO_ENTORNO = '1';
 const http = require('http'), fs = require('fs'), path = require('path');
 const { ctx, props, post } = require('./simular.js');
+require('./google-extra.js')(ctx, require('./simular.js').raiz, require('./simular.js').llamadasIA); // Docs con tablas, Calendar con hora, Gmail de solo lectura (Informes, Reuniones, Cruce)
 ctx.inicializar();
 const raizWeb = path.join(__dirname, '..', '..', 'movil');
 const tipos = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.md': 'text/markdown', '.svg': 'image/svg+xml' };

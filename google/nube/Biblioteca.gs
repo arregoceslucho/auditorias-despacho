@@ -130,3 +130,27 @@ function sacarDeCache(clave) {
   return s;
 }
 
+
+// Carga (o actualiza) la biblioteca de Arrego directo desde el repositorio público de GitHub,
+// sin pasar por el celular. Se ejecuta desde el editor (Ejecutar › bibliotecaDesdeGithub) o con la acción
+// 'biblioteca_github' del administrador. Solo lee archivos .md de movil/biblioteca/; no borra nada.
+var BIBLIOTECA_GITHUB = 'https://raw.githubusercontent.com/arregoceslucho/auditorias-despacho/main/movil/biblioteca/';
+function bibliotecaDesdeGithub() {
+  var base = PropertiesService.getScriptProperties().getProperty('BIBLIOTECA_URL') || BIBLIOTECA_GITHUB;
+  var r = UrlFetchApp.fetch(base + 'indice.json', { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw err('No pude leer el índice de la biblioteca en GitHub (' + r.getResponseCode() + ')', 502);
+  var lista = (JSON.parse(r.getContentText()).documentos || []).map(function (d) { return d.nombre; }).filter(function (n) { return /^[\w.-]+\.md$/.test(n); });
+  var docs = [], fallas = [];
+  for (var i = 0; i < lista.length; i += 20) {
+    var resp = UrlFetchApp.fetchAll(lista.slice(i, i + 20).map(function (n) { return { url: base + encodeURIComponent(n), muteHttpExceptions: true }; }));
+    resp.forEach(function (x, k) {
+      var n = lista[i + k];
+      if (x.getResponseCode() === 200) docs.push({ nombre: n, contenido: x.getContentText() }); else fallas.push(n);
+    });
+  }
+  var guardados = 0;
+  for (var j = 0; j < docs.length; j += 10) guardados += importarBiblioteca(docs.slice(j, j + 10), true, 'GitHub').guardados;
+  var out = { guardados: guardados, total: lista.length, fallas: fallas };
+  Logger.log('Biblioteca desde GitHub: ' + guardados + ' de ' + lista.length + ' documentos' + (fallas.length ? ' · no se pudieron leer: ' + fallas.join(', ') : ''));
+  return out;
+}

@@ -102,6 +102,7 @@ function atender(b) {
   if (a === 'exportar') return exportarDatos(b);
   if (a === 'config') return config(b);
   if (a === 'biblioteca_importar') return conCandado(function () { return importarBiblioteca(b.documentos || [], !!b.reemplazar, 'admin'); });
+  if (a === 'biblioteca_github') return conCandado(function () { return bibliotecaDesdeGithub(); });
   if (a === 'biblioteca_listar') return { documentos: indiceBiblioteca().documentos.map(function (d) { return { nombre: d.nombre, titulo: d.titulo, bytes: d.bytes, actualizado: d.actualizado }; }) };
   throw err('Acción desconocida: ' + a, 400);
 }

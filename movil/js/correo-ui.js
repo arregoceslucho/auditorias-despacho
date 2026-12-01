@@ -52,7 +52,7 @@ export function montarPanelCorreo(el, correo, { adjunto_id = '', nombre = 'corre
       abrirFuera(en[k]);
       return;
     }
-    if (k === 'eml') { guardarArchivo(`${nombre.replace(/[^\wáéíóúñ -]+/gi, '').trim() || 'correo'}-${hoy()}.eml`, b64(correoEml(m)), 'message/rfc822'); notificar('Archivo .eml listo: ábrelo con Outlook y queda como borrador', 'bien'); return; }
+    if (k === 'eml') { const base = nombre.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w -]+/g, ' ').trim().replace(/\s+/g, '-').slice(0, 60) || 'correo'; guardarArchivo(`${base}-${hoy()}.eml`, b64(correoEml(m)), 'message/rfc822'); notificar('Archivo .eml listo: ábrelo con Outlook y queda como borrador', 'bien'); return; }
     if (k === 'teams') {
       const t = textoDe('teams');
       try { if (window.ClipboardItem && navigator.clipboard?.write) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([t.replace(/\*\*/g, '')], { type: 'text/plain' }), 'text/html': new Blob([correoMdHtml(t)], { type: 'text/html' }) })]); else await copiar(t); }

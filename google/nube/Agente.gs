@@ -187,54 +187,20 @@ function guardarLeccion(q, pregunta, respuesta) {
 }
 
 // ---------------------------------------------------------------- proveedores de IA
-function modeloGemini(clave, fijo) {
-  if (fijo) return fijo;
-  var c = CacheService.getScriptCache(), m = c.get('gemini_modelo');
-  if (m) return m;
-  m = 'gemini-2.5-flash';
-  try {
-    var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': clave }, muteHttpExceptions: true });
-    if (r.getResponseCode() === 200) {
-      var lista = (JSON.parse(r.getContentText()).models || []).map(function (x) { return String(x.name || '').replace('models/', ''); })
-        .filter(function (n) { return /^gemini-\d+(\.\d+)?-flash$/.test(n); });
-      lista.sort(function (a, b) { return parseFloat(b.split('-')[1]) - parseFloat(a.split('-')[1]); });
-      if (lista.length) m = lista[0];
-    }
-  } catch (x) { /* se queda con el de siempre */ }
-  c.put('gemini_modelo', m, 86400);
-  return m;
-}
+function modeloGemini(clave, fijo) { return listaGemini(clave, fijo)[0]; } // compatibilidad: el primero de la lista viva
 
 function llamarGemini(clave, fijo, contexto, historial, pregunta, max) {
   var contenidos = historial.map(function (m) { return { role: m.de === 'agente' ? 'model' : 'user', parts: [{ text: m.texto }] }; });
   contenidos.push({ role: 'user', parts: [{ text: contexto + '\n\nPEDIDO DEL USUARIO: ' + pregunta }] });
-  var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modeloGemini(clave, fijo) + ':generateContent', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': clave },
-    payload: JSON.stringify({ systemInstruction: { parts: [{ text: INSTRUCCIONES_ARREGO }] }, contents: contenidos, generationConfig: { temperature: 0.3, maxOutputTokens: max || 900 } }),
-  });
-  var code = r.getResponseCode();
-  if (code === 429) throw err('cupo de Gemini agotado por ahora', 429);
-  if (code !== 200) throw err('respuesta ' + code, 502);
-  var c = (JSON.parse(r.getContentText()).candidates || [])[0];
-  var t = c && c.content && (c.content.parts || []).map(function (p) { return p.text || ''; }).join('').trim();
-  if (!t) throw err('respuesta vacía', 502);
-  return t;
+  var cuerpo = { systemInstruction: { parts: [{ text: INSTRUCCIONES_ARREGO }] }, contents: contenidos, generationConfig: { temperature: 0.3, maxOutputTokens: Math.max(2048, (max || 900) * 3) } };
+  return conModelos(listaGemini(clave, fijo), 'gemini_ok', function (m) { return pedirGemini(clave, m, cuerpo); });
 }
 
 function llamarGroq(clave, fijo, contexto, historial, pregunta, max) {
   var msgs = [{ role: 'system', content: INSTRUCCIONES_ARREGO }].concat(historial.map(function (m) { return { role: m.de === 'agente' ? 'assistant' : 'user', content: m.texto }; }));
   msgs.push({ role: 'user', content: contexto + '\n\nPEDIDO DEL USUARIO: ' + pregunta });
-  var r = UrlFetchApp.fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + clave },
-    payload: JSON.stringify({ model: fijo || 'llama-3.3-70b-versatile', messages: msgs, temperature: 0.3, max_tokens: max || 900 }),
-  });
-  var code = r.getResponseCode();
-  if (code === 429) throw err('cupo de Groq agotado por ahora', 429);
-  if (code !== 200) throw err('respuesta ' + code, 502);
-  var m = ((JSON.parse(r.getContentText()).choices || [])[0] || {}).message;
-  var t = m && String(m.content || '').trim();
-  if (!t) throw err('respuesta vacía', 502);
-  return t;
+  var base = { messages: msgs, temperature: 0.3, max_tokens: Math.max(1500, (max || 900) * 2) };
+  return conModelos(listaGroq(clave, fijo, false), 'groq_ok', function (m) { return pedirGroq(clave, m, base); });
 }
 
 // Diagnóstico para ejecutar desde el editor de Apps Script (Ejecutar › probarArrego):

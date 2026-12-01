@@ -236,3 +236,14 @@ function llamarGroq(clave, fijo, contexto, historial, pregunta, max) {
   if (!t) throw err('respuesta vacía', 502);
   return t;
 }
+
+// Diagnóstico para ejecutar desde el editor de Apps Script (Ejecutar › probarArrego):
+// le pide a Arrego una respuesta corta y escribe en el registro qué IA contestó. No guarda nada en las hojas.
+function probarArrego() {
+  cargarPlantillas();
+  var r = agente({ admin: true, nombre: 'Prueba desde el editor' }, { mensaje: '¿Cuántos pallets reviso en el chequeo de muelle y qué ítems son críticos? Responde en 5 líneas.', tarea: 'pregunta' });
+  Logger.log('IA que respondió: ' + (r.modelo || 'reglas sin IA'));
+  Logger.log('Pasos: ' + (r.pasos || []).join(' · '));
+  Logger.log('Respuesta: ' + String(r.texto || '').slice(0, 1200));
+  return r.modelo;
+}

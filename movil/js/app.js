@@ -6,6 +6,10 @@ import { NOMBRES_FORMATO } from './tablero.js';
 import { montarFormulario } from './formulario.js';
 import { montarEvidencia, subirEvidencias } from './evidencia.js';
 import { responderSinInternet, cargarBiblioteca } from './agente-local.js';
+import { vistaInformes } from './informes.js';
+import { vistaReuniones } from './reuniones.js';
+import { vistaCruce } from './cruce.js';
+import { montarPanelCorreo } from './correo-ui.js';
 import { vistaPlantillas, sincronizarCatalogos, aprenderLocal, fuenteHtml, conectarFuentes } from './plantillas.js';
 import { SECCION_ARTICULO, tieneCamposArticulo, listaDeCampo, TIPOS_LISTA, NOMBRES_LISTA } from './formatos.js';
 import { $, $$, esc, fmt, hoy, enLinea, leer, guardar, sesion, llamar, bdPoner, bdSacar, bdQuitar, bdTodos, comprimirFoto, virtualizarDocumento, guardarArchivo, abrirFuera, enlaceWhatsApp, copiar, notificar, VERSION_APP, NUBE_POR_DEFECTO, PAGINA_POR_DEFECTO } from './base.js';
@@ -102,7 +106,7 @@ async function refrescarYo(obligado = false) {
 }
 
 // ---------------------------------------------------------------- navegación
-const PESTANAS_ADMIN = [['tablero', 'Tablero'], ['auditores', 'Auditores'], ['tareas', 'Tareas'], ['plantillas', 'Plantillas'], ['llenar', 'Llenar formato'], ['registros', 'Registros'], ['arrego', 'Arrego'], ['ajustes', 'Ajustes']];
+const PESTANAS_ADMIN = [['tablero', 'Tablero'], ['auditores', 'Auditores'], ['tareas', 'Tareas'], ['plantillas', 'Plantillas'], ['llenar', 'Llenar formato'], ['registros', 'Registros'], ['informes', 'Informes'], ['reuniones', 'Reuniones'], ['cruce', 'Cruce'], ['arrego', 'Arrego'], ['ajustes', 'Ajustes']];
 const PESTANAS_AUD = [['tareas', 'Mis tareas'], ['llenar', 'Llenar formato'], ['registros', 'Mis formatos'], ['arrego', 'Arrego'], ['ajustes', 'Ajustes']];
 function ir(vista, extra) {
   estado.vista = vista;
@@ -110,7 +114,7 @@ function ir(vista, extra) {
   $('#pestanas').innerHTML = tabs.map(([k, t]) => `<button data-tab="${k}" class="${k === vista ? 'activa' : ''}">${t}</button>`).join('');
   $$('#pestanas button').forEach((b) => b.addEventListener('click', () => ir(b.dataset.tab)));
   window.scrollTo(0, 0);
-  const v = { tablero: vistaTablero, auditores: vistaAuditores, tareas: esAdmin() ? vistaTareasAdmin : vistaMisTareas, plantillas: esAdmin() ? (x) => vistaPlantillas(ctxPlantillas, x) : null, llenar: vistaLlenar, registros: vistaRegistros, arrego: vistaArrego, ajustes: vistaAjustes }[vista];
+  const v = { tablero: vistaTablero, auditores: vistaAuditores, tareas: esAdmin() ? vistaTareasAdmin : vistaMisTareas, plantillas: esAdmin() ? (x) => vistaPlantillas(ctxPlantillas, x) : null, llenar: vistaLlenar, registros: vistaRegistros, informes: esAdmin() ? vistaInformes : null, reuniones: esAdmin() ? vistaReuniones : null, cruce: esAdmin() ? vistaCruce : null, arrego: vistaArrego, ajustes: vistaAjustes }[vista];
   (v || vistaMisTareas)(extra);
 }
 // Lo que la pestaña «Plantillas» (plantillas.js) usa de este archivo
@@ -541,7 +545,7 @@ function vistaArrego() {
     try {
       const historial = estado.chat.slice(-9, -2).map((m) => ({ de: m.de, texto: String(m.texto || '').slice(0, 800) }));
       const r = await llamar('agente', { mensaje: texto, tarea, historial }, { tiempo: 290000 });
-      resp = { de: 'agente', texto: r.texto, pasos: r.pasos, fuentes: r.fuentes, tarea: r.tarea, id: r.id || '', plan: r.plan, tareas: r.tareas_propuestas || null, plantilla: r.plantilla || null };
+      resp = { de: 'agente', texto: r.texto, pasos: r.pasos, fuentes: r.fuentes, tarea: r.tarea, id: r.id || '', plan: r.plan, tareas: r.tareas_propuestas || null, plantilla: r.plantilla || null, correo: r.correo || null };
     } catch (x) {
       if (x.sinSenal) { const r = await responderSinInternet(texto); resp = { de: 'agente', texto: r.texto, pasos: ['Sin internet: respuesta de la biblioteca del celular'], fuentes: r.fuentes }; }
       else resp = { de: 'agente', texto: 'No pude responder: ' + x.message };
@@ -554,6 +558,7 @@ function vistaArrego() {
   const pintarChat = () => {
     $('#chat').innerHTML = estado.chat.map(msgHtml).join(''); $('#chat').lastElementChild?.scrollIntoView({ block: 'nearest' });
     alClic('[data-copiar-msg]', async (b) => { await copiar(estado.chat[Number(b.dataset.copiarMsg)].texto); notificar('Copiado', 'bien'); });
+    $$('[data-correo-msg]').forEach((el) => montarPanelCorreo(el, estado.chat[Number(el.dataset.correoMsg)].correo, { nombre: 'correo de Arrego', admin: esAdmin() })); // Outlook, Gmail, Teams, WhatsApp (correo-ui.js)
     alClic('[data-doc-msg]', async (b) => {
       const i = Number(b.dataset.docMsg), m = estado.chat[i];
       const r = await llamar('informe_doc', { titulo: `Arrego – ${pedidoDe(i).slice(0, 70)} – ${hoy()}`, texto: m.texto }, { tiempo: 90000 }); notificar('Guardado en Google Docs (Drive › Informes)', 'bien'); abrirFuera(r.url);
@@ -614,7 +619,7 @@ function msgHtml(m, i) {
   if (ag && adm && m.tareas?.length) botones.push(m.tareasCreadas ? `<button class="${b}" disabled>✔ ${m.tareasCreadas} tareas creadas</button>` : `<button class="${b}" data-crear-tareas="${i}">✅ Crear estas tareas (${m.tareas.length})</button>`, `<button class="${b}" data-hoja-msg="${i}">📊 Guardar en Google Sheets</button>`);
   if (ag && adm && m.plantilla) botones.push(m.formatoGuardado ? `<button class="${b}" disabled>✔ Guardado como formato</button>` : `<button class="${b}" data-usar-formato="${i}">📋 Usar como formato</button>`);
   const valorar = ag && m.id ? (m.valor ? `<span class="nota"> ${m.valor === 'si' ? '👍' : '👎'} Gracias: Arrego aprende de esto</span>` : `<button class="${b}" data-valorar="${i}" data-v="si" title="Me sirvió" aria-label="Me sirvió">👍</button><button class="${b}" data-valorar="${i}" data-v="no" title="No me sirvió" aria-label="No me sirvió">👎</button>`) : '';
-  return `<div class="msg ${m.de}">${esc(m.texto)}${plan}${m.pasos?.length ? `<div class="pasos">${m.pasos.map(esc).join(' · ')}</div>` : ''}${m.fuentes?.length ? `<div class="pasos">Fuentes: ${m.fuentes.slice(0, 3).map(esc).join('; ')}</div>` : ''}${tareas}${botones.join('') || valorar ? `<div>${botones.join('')}${valorar}</div>` : ''}</div>`;
+  return `<div class="msg ${m.de}">${esc(m.texto)}${plan}${m.pasos?.length ? `<div class="pasos">${m.pasos.map(esc).join(' · ')}</div>` : ''}${m.fuentes?.length ? `<div class="pasos">Fuentes: ${m.fuentes.slice(0, 3).map(esc).join('; ')}</div>` : ''}${tareas}${botones.join('') || valorar ? `<div>${botones.join('')}${valorar}</div>` : ''}${ag && m.correo ? `<div data-correo-msg="${i}"></div>` : ''}</div>`;
 }
 
 // ---------------------------------------------------------------- AJUSTES

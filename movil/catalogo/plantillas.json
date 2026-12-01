@@ -1,0 +1,3711 @@
+[
+ {
+  "id": "c-precargue",
+  "codigo": "CAT-01",
+  "titulo": "AUDITORÍA DE ZONA DE PRECARGUE Y LIBERACIÓN DE PALLETS",
+  "corto": "Precargue y liberación de pallets",
+  "categoria": "Despacho",
+  "descripcion": "Verifica que los pallets en la zona de precargue estén completos, identificados, estables y liberados antes de pasar al muelle.",
+  "instrucciones": "Tome al azar los pallets de una ruta en precargue. Marque «No» solo con evidencia y escriba el hallazgo con cifra y ubicación.",
+  "fuente": [
+   {
+    "titulo": "OMS, TRS 1025, Anexo 7: Buenas prácticas de almacenamiento y distribución (2020)",
+    "url": "https://www.who.int/publications/m/item/trs-1025-annex-7"
+   },
+   {
+    "titulo": "ISO 9001:2015, Sistemas de gestión de la calidad (8.4 proveedores externos, 9.1 seguimiento, 9.3 revisión, 10.2 acción correctiva)",
+    "url": "https://www.iso.org/standard/62085.html"
+   },
+   {
+    "titulo": "Resolución 2674 de 2013 (Ministerio de Salud), art. 29: transporte de alimentos",
+    "url": "https://www.ins.gov.co/Normatividad/Resoluciones/RESOLUCION%202674%20DE%202013.pdf"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Nombre del auditor",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "turno",
+    "etiqueta": "Turno",
+    "tipo": "opciones",
+    "opciones": [
+     "Mañana",
+     "Tarde",
+     "Noche"
+    ],
+    "de": "turno"
+   },
+   {
+    "id": "ruta",
+    "etiqueta": "Ruta / tienda destino",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "zona",
+    "etiqueta": "Zona o carril de precargue",
+    "tipo": "texto"
+   },
+   {
+    "id": "supervisor",
+    "etiqueta": "Supervisor que verifica",
+    "tipo": "texto",
+    "requerido": true
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "checklist",
+    "id": "precargue",
+    "titulo": "Verificación en precargue",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Pallet identificado",
+      "detalle": "Cada pallet tiene etiqueta de destino legible con ruta, tienda y número de pallet.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Pallet en el carril correcto",
+      "detalle": "El pallet está en el carril o zona asignada a su ruta; no hay pallets de otra ruta mezclados.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Liberación registrada",
+      "detalle": "El pallet aparece liberado en el sistema con usuario y hora del auditor antes de moverse al muelle.",
+      "critico": true
+     },
+     {
+      "n": 4,
+      "titulo": "Cantidad de pallets de la ruta",
+      "detalle": "El número de pallets en precargue coincide con el número planeado para la ruta.",
+      "critico": true
+     },
+     {
+      "n": 5,
+      "titulo": "Estabilidad",
+      "detalle": "Base pesada, carga liviana arriba, sin sobresalir del borde de la estiba ni riesgo de volcamiento.",
+      "critico": true
+     },
+     {
+      "n": 6,
+      "titulo": "Separación de químicos",
+      "detalle": "Aseo y químicos van separados de alimentos (otro pallet o barrera física).",
+      "critico": true
+     },
+     {
+      "n": 7,
+      "titulo": "Empaque íntegro",
+      "detalle": "Sin cajas rotas, húmedas, abiertas o aplastadas a la vista.",
+      "critico": false
+     },
+     {
+      "n": 8,
+      "titulo": "Vinipelado firme",
+      "detalle": "Película estirable desde la base de la estiba hasta el último tendido, sin cortes.",
+      "critico": false
+     },
+     {
+      "n": 9,
+      "titulo": "Altura dentro del límite",
+      "detalle": "La altura del pallet no supera la definida para el vehículo y la tienda.",
+      "critico": false
+     },
+     {
+      "n": 10,
+      "titulo": "Estiba en buen estado",
+      "detalle": "Estiba sin tablas rotas ni clavos salidos.",
+      "critico": false
+     },
+     {
+      "n": 11,
+      "titulo": "Zona despejada",
+      "detalle": "Pasillos y demarcación libres; sin pallets fuera de la línea amarilla.",
+      "critico": false
+     },
+     {
+      "n": 12,
+      "titulo": "Novedades reportadas",
+      "detalle": "Las diferencias encontradas por el auditor quedaron registradas y corregidas antes de liberar.",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "campos",
+    "titulo": "Resultado",
+    "campos": [
+     {
+      "id": "pallets_revisados",
+      "etiqueta": "Pallets revisados",
+      "tipo": "numero",
+      "min": 0,
+      "max": 99
+     },
+     {
+      "id": "pallets_con_hallazgo",
+      "etiqueta": "Pallets con hallazgo",
+      "tipo": "numero",
+      "min": 0,
+      "max": 99
+     },
+     {
+      "id": "requiere_reproceso",
+      "etiqueta": "¿Requiere reproceso?",
+      "tipo": "opciones",
+      "opciones": [
+       "Sí",
+       "No"
+      ]
+     },
+     {
+      "id": "foto_precargue",
+      "etiqueta": "Foto de la zona de precargue",
+      "tipo": "foto"
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "observaciones",
+    "etiqueta": "Hallazgos y acciones inmediatas"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_supervisor",
+    "etiqueta": "Firma del supervisor",
+    "pie": "Nombre y cargo"
+   },
+   {
+    "id": "firma_auditor",
+    "etiqueta": "Firma del auditor",
+    "pie": "Nombre y SAP"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-picking-packing",
+  "codigo": "CAT-02",
+  "titulo": "AUDITORÍA DE PICKING Y EMPAQUE POR MUESTRA",
+  "corto": "Picking y empaque (muestra)",
+  "categoria": "Despacho",
+  "descripcion": "Revisa una muestra de líneas preparadas: referencia, cantidad, lote/vencimiento y calidad del empaque antes de liberar.",
+  "instrucciones": "Cuente primero (conteo ciego) y después compare con el sistema. Una línea con diferencia o trocado es hallazgo crítico.",
+  "fuente": [
+   {
+    "titulo": "OMS, TRS 1025, Anexo 7: Buenas prácticas de almacenamiento y distribución (2020)",
+    "url": "https://www.who.int/publications/m/item/trs-1025-annex-7"
+   },
+   {
+    "titulo": "ISO 9001:2015, Sistemas de gestión de la calidad (8.4 proveedores externos, 9.1 seguimiento, 9.3 revisión, 10.2 acción correctiva)",
+    "url": "https://www.iso.org/standard/62085.html"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Nombre del auditor",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "turno",
+    "etiqueta": "Turno",
+    "tipo": "opciones",
+    "opciones": [
+     "Mañana",
+     "Tarde",
+     "Noche"
+    ],
+    "de": "turno"
+   },
+   {
+    "id": "pedido",
+    "etiqueta": "Pedido / tarea de picking",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "tienda",
+    "etiqueta": "Tienda destino",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "operador_picking",
+    "etiqueta": "Operador de picking evaluado",
+    "tipo": "texto"
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "checklist",
+    "id": "proceso_picking",
+    "titulo": "Proceso de picking y empaque",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Referencia correcta",
+      "detalle": "El código y la presentación coinciden con la orden (sin sabores, tamaños o marcas cambiadas).",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Cantidad correcta",
+      "detalle": "La cantidad contada coincide con la cantidad de la orden en todas las líneas de la muestra.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "FEFO / vencimiento",
+      "detalle": "Se tomó primero lo que vence primero y la vida útil cumple el mínimo exigido por la tienda.",
+      "critico": true
+     },
+     {
+      "n": 4,
+      "titulo": "Producto en buen estado",
+      "detalle": "Sin unidades golpeadas, abolladas, húmedas, con fugas o con empaque abierto.",
+      "critico": true
+     },
+     {
+      "n": 5,
+      "titulo": "Escaneo en terminal",
+      "detalle": "Cada línea fue escaneada en la terminal; no hay confirmaciones manuales sin justificación.",
+      "critico": false
+     },
+     {
+      "n": 6,
+      "titulo": "Armado por peso",
+      "detalle": "Lo pesado va abajo y lo frágil arriba; no hay producto aplastado.",
+      "critico": false
+     },
+     {
+      "n": 7,
+      "titulo": "Empaque de unidades sueltas",
+      "detalle": "Las unidades sueltas van en canastilla o caja cerrada e identificada.",
+      "critico": false
+     },
+     {
+      "n": 8,
+      "titulo": "Etiqueta del pallet",
+      "detalle": "Etiqueta con tienda, pedido y número de bultos, visible por al menos un lado.",
+      "critico": false
+     },
+     {
+      "n": 9,
+      "titulo": "Novedades informadas",
+      "detalle": "Los faltantes de inventario se reportaron en el sistema y no se reemplazaron por otra referencia sin autorización.",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "lineas",
+    "id": "lineas_muestra",
+    "titulo": "Líneas de la muestra (conteo ciego)",
+    "columnas": [
+     {
+      "id": "codigo",
+      "etiqueta": "Código",
+      "tipo": "texto"
+     },
+     {
+      "id": "descripcion",
+      "etiqueta": "Descripción",
+      "tipo": "texto"
+     },
+     {
+      "id": "contado",
+      "etiqueta": "Contado",
+      "tipo": "numero"
+     },
+     {
+      "id": "sistema",
+      "etiqueta": "Sistema",
+      "tipo": "numero"
+     },
+     {
+      "id": "vence",
+      "etiqueta": "Fecha de vencimiento",
+      "tipo": "fecha"
+     },
+     {
+      "id": "linea_correcta",
+      "etiqueta": "¿Línea correcta?",
+      "tipo": "sino",
+      "critico": true
+     },
+     {
+      "id": "obs",
+      "etiqueta": "Observación",
+      "tipo": "texto"
+     }
+    ],
+    "min": 1,
+    "max": 40,
+    "filas": 12
+   },
+   {
+    "tipo": "area",
+    "id": "observaciones",
+    "etiqueta": "Retroalimentación al operador y correcciones hechas"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_auditor",
+    "etiqueta": "Firma del auditor",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_operador",
+    "etiqueta": "Firma del operador de picking",
+    "pie": "Nombre y cédula"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-inspeccion-vehiculo",
+  "codigo": "CAT-03",
+  "titulo": "INSPECCIÓN SANITARIA Y FÍSICA DEL VEHÍCULO ANTES DEL CARGUE",
+  "corto": "Inspección del vehículo",
+  "categoria": "Cargue y transporte",
+  "descripcion": "Decide si el vehículo es apto para cargar alimentos: limpieza, hermeticidad, estructura, equipo de frío y condiciones del conductor.",
+  "instrucciones": "Inspeccione con el vehículo abierto y vacío. Si falla un ítem crítico, el vehículo no se carga hasta corregir.",
+  "fuente": [
+   {
+    "titulo": "Resolución 2674 de 2013 (Ministerio de Salud), art. 29: transporte de alimentos",
+    "url": "https://www.ins.gov.co/Normatividad/Resoluciones/RESOLUCION%202674%20DE%202013.pdf"
+   },
+   {
+    "titulo": "Secretaría Distrital de Salud de Bogotá: Autoevaluación para vehículos transportadores de alimentos",
+    "url": "https://autorregulacion.saludcapital.gov.co/storage/24.Autoevaluaci%C3%B3n%20veh%C3%ADculos%20transportadores%20de%20alimentos.pdf"
+   },
+   {
+    "titulo": "Ministerio de Salud: Guía de inocuidad de alimentos en el transporte",
+    "url": "https://www.minsalud.gov.co/sites/rid/Lists/BibliotecaDigital/RIDE/VS/PP/SNA/Guia-inocuidad-alimentos-transporte.pdf"
+   },
+   {
+    "titulo": "CBP (EE. UU.), CTPAT: lista de inspección de 17 puntos para tractocamiones y remolques (2021)",
+    "url": "https://www.cbp.gov/sites/default/files/assets/documents/2022-Apr/CTPAT%20Job%20Aid%20-%2017-Point%20Inspection%20Checklist%20Sample%20-%20October%202021%20%28508%29%20%28002%29.pdf"
+   },
+   {
+    "titulo": "FDA (EE. UU.), regla de transporte sanitario de alimentos (FSMA)",
+    "url": "https://www.fda.gov/food/food-safety-modernization-act-fsma/fsma-final-rule-sanitary-transportation-human-and-animal-food"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Nombre del auditor",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "placa",
+    "etiqueta": "Placa del vehículo",
+    "tipo": "texto",
+    "requerido": true,
+    "mayusculas": true
+   },
+   {
+    "id": "conductor",
+    "etiqueta": "Conductor",
+    "tipo": "texto"
+   },
+   {
+    "id": "transportadora",
+    "etiqueta": "Transportadora",
+    "tipo": "texto"
+   },
+   {
+    "id": "tipo_vehiculo",
+    "etiqueta": "Tipo de unidad de carga",
+    "tipo": "opciones",
+    "opciones": [
+     "Seco (furgón)",
+     "Isotermo",
+     "Refrigerado",
+     "Congelado"
+    ]
+   },
+   {
+    "id": "muelle",
+    "etiqueta": "Muelle",
+    "tipo": "texto"
+   },
+   {
+    "id": "hora_llegada",
+    "etiqueta": "Hora de llegada al muelle",
+    "tipo": "hora"
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "checklist",
+    "id": "vehiculo_sanitario",
+    "titulo": "Condiciones sanitarias",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Unidad limpia y seca",
+      "detalle": "Piso, paredes y techo sin residuos, polvo, agua estancada ni restos de la carga anterior.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Sin olores ni plagas",
+      "detalle": "Sin olores extraños, excrementos, insectos ni roedores.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Sin carga incompatible",
+      "detalle": "No hay químicos, combustibles, animales ni carga que contamine los alimentos.",
+      "critico": true
+     },
+     {
+      "n": 4,
+      "titulo": "Materiales lavables",
+      "detalle": "Superficies internas lisas, resistentes a la corrosión y fáciles de limpiar.",
+      "critico": false
+     },
+     {
+      "n": 5,
+      "titulo": "Cabina separada",
+      "detalle": "La unidad de carga no se comunica con la cabina del conductor.",
+      "critico": false
+     },
+     {
+      "n": 6,
+      "titulo": "Conductor en condición higiénica",
+      "detalle": "Ropa limpia, sin comer ni fumar en la zona de cargue; certificado de manipulador vigente si lo exige el CEDI.",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "checklist",
+    "id": "vehiculo_fisico",
+    "titulo": "Condiciones físicas (estructura y cierre)",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Puertas y empaques",
+      "detalle": "Puertas cierran bien; empaques completos, sin entrada de luz al cerrar.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Paredes y techo",
+      "detalle": "Sin huecos, fisuras, parches recientes o filtraciones de agua.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Piso firme",
+      "detalle": "Piso sin huecos ni tablas sueltas que afecten las estibas o el montacargas.",
+      "critico": false
+     },
+     {
+      "n": 4,
+      "titulo": "Cerraduras y herrajes",
+      "detalle": "Bisagras, manijas, varillas y remaches sin señales de manipulación, listos para el precinto.",
+      "critico": true
+     },
+     {
+      "n": 5,
+      "titulo": "Pared frontal y piso sin dobles fondos",
+      "detalle": "La medida interna coincide a simple vista con la externa; no hay compartimientos ocultos.",
+      "critico": false
+     },
+     {
+      "n": 6,
+      "titulo": "Leyenda exterior",
+      "detalle": "El vehículo tiene la leyenda exigida para transporte de alimentos.",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "checklist",
+    "id": "vehiculo_frio",
+    "titulo": "Equipo de frío (solo isotermo, refrigerado o congelado)",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Equipo encendido y preenfriado",
+      "detalle": "La unidad llegó encendida y con la temperatura de consigna antes de abrir puertas.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Registrador o termómetro",
+      "detalle": "Tiene registrador o termómetro funcionando y se puede leer la temperatura actual.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Aislamiento en buen estado",
+      "detalle": "Paneles sin golpes ni humedad que reduzcan el aislamiento.",
+      "critico": false
+     },
+     {
+      "n": 4,
+      "titulo": "Circulación de aire",
+      "detalle": "Rieles y canales de aire libres; el piso permite la circulación bajo las estibas.",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "campos",
+    "titulo": "Medición y decisión",
+    "campos": [
+     {
+      "id": "temp_unidad",
+      "etiqueta": "Temperatura interna de la unidad al llegar (°C)",
+      "tipo": "numero",
+      "min": -30,
+      "max": 40,
+      "decimales": 1
+     },
+     {
+      "id": "apto",
+      "etiqueta": "¿Vehículo apto para cargar?",
+      "tipo": "opciones",
+      "opciones": [
+       "Sí",
+       "No, se rechaza",
+       "Apto tras corrección"
+      ]
+     },
+     {
+      "id": "foto_interior",
+      "etiqueta": "Foto del interior antes de cargar",
+      "tipo": "foto"
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "observaciones",
+    "etiqueta": "Novedades y corrección exigida"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_auditor",
+    "etiqueta": "Firma del auditor",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_conductor",
+    "etiqueta": "Firma del conductor",
+    "pie": "Nombre y cédula"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-precinto-salida",
+  "codigo": "CAT-04",
+  "titulo": "CONTROL DE CARGUE, PRECINTO Y SALIDA POR GARITA",
+  "corto": "Precinto y salida por garita",
+  "categoria": "Seguridad",
+  "descripcion": "Asegura que lo cargado sea lo despachado, que el precinto quede bien puesto y registrado y que el vehículo salga con sus documentos.",
+  "instrucciones": "Verifique el precinto mirándolo, comparando el número, halándolo y girándolo. Anote el número exacto y tome foto.",
+  "fuente": [
+   {
+    "titulo": "ISO 28000:2022, Sistemas de gestión de la seguridad (cadena de suministro)",
+    "url": "https://www.iso.org/standard/79612.html"
+   },
+   {
+    "titulo": "WBO BASC, Norma y estándares internacionales, guía de implementación v6-2022",
+    "url": "https://www.wbasco.org/system/files/documentos/BASC%20INTERNATIONAL%20NORM%20AND%20STANDARDS%20IMPLEMENTATION%20GUIDE%20V.6-2022.pdf"
+   },
+   {
+    "titulo": "CBP (EE. UU.), CTPAT: lista de inspección de 17 puntos para tractocamiones y remolques (2021)",
+    "url": "https://www.cbp.gov/sites/default/files/assets/documents/2022-Apr/CTPAT%20Job%20Aid%20-%2017-Point%20Inspection%20Checklist%20Sample%20-%20October%202021%20%28508%29%20%28002%29.pdf"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Nombre del auditor",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "turno",
+    "etiqueta": "Turno",
+    "tipo": "opciones",
+    "opciones": [
+     "Mañana",
+     "Tarde",
+     "Noche"
+    ],
+    "de": "turno"
+   },
+   {
+    "id": "placa",
+    "etiqueta": "Placa del vehículo",
+    "tipo": "texto",
+    "requerido": true,
+    "mayusculas": true
+   },
+   {
+    "id": "ruta",
+    "etiqueta": "Ruta / tiendas",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "muelle",
+    "etiqueta": "Muelle",
+    "tipo": "texto"
+   },
+   {
+    "id": "vigilante",
+    "etiqueta": "Vigilante de garita",
+    "tipo": "texto"
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "checklist",
+    "id": "cargue_seguridad",
+    "titulo": "Cargue y cierre",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Estibas cargadas = manifiesto",
+      "detalle": "El número de estibas cargadas coincide con el manifiesto de la ruta.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Orden de entrega",
+      "detalle": "Lo de la última tienda va al fondo y lo de la primera junto a la puerta.",
+      "critico": false
+     },
+     {
+      "n": 3,
+      "titulo": "Carga asegurada",
+      "detalle": "Estibas firmes, con barras o bandas si se requieren; sin espacios que permitan desplazamiento.",
+      "critico": true
+     },
+     {
+      "n": 4,
+      "titulo": "Cargue supervisado",
+      "detalle": "Nadie ajeno al proceso ingresó al vehículo durante el cargue.",
+      "critico": true
+     },
+     {
+      "n": 5,
+      "titulo": "Precinto de inventario controlado",
+      "detalle": "El precinto sale del inventario de precintos con registro de quién lo entregó.",
+      "critico": true
+     },
+     {
+      "n": 6,
+      "titulo": "Precinto verificado",
+      "detalle": "Se miró el precinto y el cierre, se comparó el número, se haló y se giró sin que cediera.",
+      "critico": true
+     },
+     {
+      "n": 7,
+      "titulo": "Número registrado",
+      "detalle": "El número del precinto quedó anotado en el manifiesto y en el sistema, sin tachones.",
+      "critico": true
+     },
+     {
+      "n": 8,
+      "titulo": "Documentos entregados",
+      "detalle": "El conductor recibió manifiesto/remisión completos y firmó el recibido.",
+      "critico": false
+     },
+     {
+      "n": 9,
+      "titulo": "Verificación en garita",
+      "detalle": "Garita confirmó placa, número de precinto y documentos contra el registro antes de abrir la talanquera.",
+      "critico": true
+     }
+    ]
+   },
+   {
+    "tipo": "campos",
+    "titulo": "Datos del cierre",
+    "campos": [
+     {
+      "id": "estibas_manifiesto",
+      "etiqueta": "Estibas según manifiesto",
+      "tipo": "numero",
+      "min": 0,
+      "max": 99
+     },
+     {
+      "id": "estibas_cargadas",
+      "etiqueta": "Estibas cargadas",
+      "tipo": "numero",
+      "min": 0,
+      "max": 99
+     },
+     {
+      "id": "precinto",
+      "etiqueta": "Número de precinto",
+      "tipo": "texto",
+      "mayusculas": true,
+      "requerido": true
+     },
+     {
+      "id": "precinto_2",
+      "etiqueta": "Segundo precinto (si aplica)",
+      "tipo": "texto",
+      "mayusculas": true
+     },
+     {
+      "id": "hora_cierre",
+      "etiqueta": "Hora de cierre de puertas",
+      "tipo": "hora"
+     },
+     {
+      "id": "hora_salida",
+      "etiqueta": "Hora de salida por garita",
+      "tipo": "hora"
+     },
+     {
+      "id": "foto_precinto",
+      "etiqueta": "Foto del precinto puesto",
+      "tipo": "foto"
+     },
+     {
+      "id": "foto_carga",
+      "etiqueta": "Foto de la carga antes de cerrar",
+      "tipo": "foto"
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "observaciones",
+    "etiqueta": "Novedades de seguridad (precinto dañado, cambio de precinto, demoras)"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_auditor",
+    "etiqueta": "Firma del auditor",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_conductor",
+    "etiqueta": "Firma del conductor",
+    "pie": "Nombre y cédula"
+   },
+   {
+    "id": "firma_garita",
+    "etiqueta": "Firma del vigilante de garita",
+    "pie": "Nombre"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-cadena-frio",
+  "codigo": "CAT-05",
+  "titulo": "CONTROL DE CADENA DE FRÍO EN DESPACHO",
+  "corto": "Cadena de frío en despacho",
+  "categoria": "Cadena de frío",
+  "descripcion": "Registra la temperatura de producto y vehículo, el tiempo fuera de cámara y las condiciones de cargue de refrigerados y congelados.",
+  "instrucciones": "Mida con termómetro verificado. Compare con el rango de la ficha del producto; si está fuera de rango, no despache y avise al jefe de turno.",
+  "fuente": [
+   {
+    "titulo": "Resolución 2674 de 2013 (Ministerio de Salud), art. 29: transporte de alimentos",
+    "url": "https://www.ins.gov.co/Normatividad/Resoluciones/RESOLUCION%202674%20DE%202013.pdf"
+   },
+   {
+    "titulo": "Resolución 2505 de 2004 (Ministerio de Transporte): vehículos para alimentos que requieren refrigeración o congelación (INVIMA)",
+    "url": "https://www.invima.gov.co/biblioteca/resolucion-002505-2004-condiciones-transporte-alimentos"
+   },
+   {
+    "titulo": "OMS, TRS 961, Anexo 9, Suplemento 12: Operaciones de transporte con temperatura controlada por carretera y aire",
+    "url": "https://www.who.int/publications/m/item/Annex-9-k-trs-961"
+   },
+   {
+    "titulo": "OMS, TRS 961, Anexo 9: Guía modelo de almacenamiento y transporte de productos sensibles a tiempo y temperatura",
+    "url": "https://www.who.int/publications/m/item/trs961-annex9"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Nombre del auditor",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "turno",
+    "etiqueta": "Turno",
+    "tipo": "opciones",
+    "opciones": [
+     "Mañana",
+     "Tarde",
+     "Noche"
+    ],
+    "de": "turno"
+   },
+   {
+    "id": "placa",
+    "etiqueta": "Placa del vehículo",
+    "tipo": "texto",
+    "requerido": true,
+    "mayusculas": true
+   },
+   {
+    "id": "ruta",
+    "etiqueta": "Ruta / tiendas",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "tipo_producto",
+    "etiqueta": "Tipo de producto",
+    "tipo": "opciones",
+    "opciones": [
+     "Refrigerado",
+     "Congelado",
+     "Fruver",
+     "Mixto"
+    ]
+   },
+   {
+    "id": "termometro",
+    "etiqueta": "Código del termómetro usado",
+    "tipo": "texto",
+    "mayusculas": true
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "checklist",
+    "id": "frio",
+    "titulo": "Condiciones de cadena de frío",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Vehículo preenfriado",
+      "detalle": "La unidad estaba a la temperatura de consigna antes de abrir puertas.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Cargue con abrigo de muelle",
+      "detalle": "El vehículo se acopló al abrigo o sello de muelle; puertas abiertas solo el tiempo necesario.",
+      "critico": false
+     },
+     {
+      "n": 3,
+      "titulo": "Tiempo fuera de cámara",
+      "detalle": "El producto no estuvo en muelle más del tiempo máximo definido por el CEDI.",
+      "critico": true
+     },
+     {
+      "n": 4,
+      "titulo": "Temperatura de producto en rango",
+      "detalle": "Todas las muestras están dentro del rango de la ficha técnica.",
+      "critico": true
+     },
+     {
+      "n": 5,
+      "titulo": "Sin contacto con el piso",
+      "detalle": "El producto va sobre estiba o canastilla, nunca directo en el piso del vehículo.",
+      "critico": false
+     },
+     {
+      "n": 6,
+      "titulo": "Circulación de aire",
+      "detalle": "Se dejó espacio entre la carga, paredes y techo para que circule el aire frío.",
+      "critico": false
+     },
+     {
+      "n": 7,
+      "titulo": "Separación por riesgo",
+      "detalle": "Crudos separados de listos para consumo; congelado separado de refrigerado si la unidad no tiene compartimientos.",
+      "critico": true
+     },
+     {
+      "n": 8,
+      "titulo": "Termómetro verificado",
+      "detalle": "El termómetro tiene verificación vigente (ver formato de verificación de termómetros).",
+      "critico": false
+     },
+     {
+      "n": 9,
+      "titulo": "Registro de temperatura",
+      "detalle": "El registrador del vehículo quedó encendido y se anotó la temperatura de salida.",
+      "critico": true
+     }
+    ]
+   },
+   {
+    "tipo": "lineas",
+    "id": "mediciones",
+    "titulo": "Mediciones de temperatura (muestras)",
+    "columnas": [
+     {
+      "id": "pallet",
+      "etiqueta": "Pallet / producto",
+      "tipo": "texto"
+     },
+     {
+      "id": "punto",
+      "etiqueta": "Punto de medición",
+      "tipo": "opciones",
+      "opciones": [
+       "Superficie",
+       "Entre cajas",
+       "Interior (sonda)"
+      ]
+     },
+     {
+      "id": "temp",
+      "etiqueta": "Temperatura (°C)",
+      "tipo": "numero"
+     },
+     {
+      "id": "rango",
+      "etiqueta": "Rango exigido",
+      "tipo": "texto"
+     },
+     {
+      "id": "hora",
+      "etiqueta": "Hora",
+      "tipo": "hora"
+     },
+     {
+      "id": "en_rango",
+      "etiqueta": "¿En rango?",
+      "tipo": "sino",
+      "critico": true
+     }
+    ],
+    "min": 1,
+    "max": 20,
+    "filas": 8
+   },
+   {
+    "tipo": "campos",
+    "titulo": "Datos de salida",
+    "campos": [
+     {
+      "id": "temp_vehiculo_salida",
+      "etiqueta": "Temperatura del vehículo al cerrar (°C)",
+      "tipo": "numero",
+      "min": -30,
+      "max": 40,
+      "decimales": 1
+     },
+     {
+      "id": "hora_inicio_cargue",
+      "etiqueta": "Hora de inicio de cargue",
+      "tipo": "hora"
+     },
+     {
+      "id": "hora_fin_cargue",
+      "etiqueta": "Hora de fin de cargue",
+      "tipo": "hora"
+     },
+     {
+      "id": "foto_display",
+      "etiqueta": "Foto del display de temperatura",
+      "tipo": "foto"
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "observaciones",
+    "etiqueta": "Desviaciones y acción tomada (producto retenido, reubicado o rechazado)"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_auditor",
+    "etiqueta": "Firma del auditor",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_conductor",
+    "etiqueta": "Firma del conductor",
+    "pie": "Nombre y cédula"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-termometros",
+  "codigo": "CAT-06",
+  "titulo": "VERIFICACIÓN DE TERMÓMETROS Y REGISTRADORES DE TEMPERATURA",
+  "corto": "Verificación de termómetros",
+  "categoria": "Cadena de frío",
+  "descripcion": "Comprueba que los termómetros de punzón e infrarrojos y los registradores midan bien antes de usarlos para liberar o rechazar producto.",
+  "instrucciones": "Use el punto de hielo (agua con hielo bien mezclada, 0 °C) o un patrón calibrado. Si la diferencia supera la tolerancia, retire el equipo.",
+  "fuente": [
+   {
+    "titulo": "OMS, TRS 961, Anexo 9: Guía modelo de almacenamiento y transporte de productos sensibles a tiempo y temperatura",
+    "url": "https://www.who.int/publications/m/item/trs961-annex9"
+   },
+   {
+    "titulo": "OMS, TRS 1025, Anexo 7: Buenas prácticas de almacenamiento y distribución (2020)",
+    "url": "https://www.who.int/publications/m/item/trs-1025-annex-7"
+   },
+   {
+    "titulo": "Resolución 2674 de 2013 (Ministerio de Salud), art. 29: transporte de alimentos",
+    "url": "https://www.ins.gov.co/Normatividad/Resoluciones/RESOLUCION%202674%20DE%202013.pdf"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Responsable de la verificación",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "metodo",
+    "etiqueta": "Método de verificación",
+    "tipo": "opciones",
+    "opciones": [
+     "Punto de hielo (0 °C)",
+     "Comparación con patrón calibrado",
+     "Certificado de laboratorio"
+    ]
+   },
+   {
+    "id": "tolerancia",
+    "etiqueta": "Tolerancia aceptada (± °C)",
+    "tipo": "numero",
+    "min": 0,
+    "max": 5,
+    "decimales": 1
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "lineas",
+    "id": "equipos",
+    "titulo": "Equipos verificados",
+    "columnas": [
+     {
+      "id": "codigo",
+      "etiqueta": "Código del equipo",
+      "tipo": "texto"
+     },
+     {
+      "id": "tipo",
+      "etiqueta": "Tipo",
+      "tipo": "opciones",
+      "opciones": [
+       "Punzón",
+       "Infrarrojo",
+       "Registrador",
+       "Display de cámara",
+       "Display de vehículo"
+      ]
+     },
+     {
+      "id": "referencia",
+      "etiqueta": "Lectura de referencia (°C)",
+      "tipo": "numero"
+     },
+     {
+      "id": "lectura",
+      "etiqueta": "Lectura del equipo (°C)",
+      "tipo": "numero"
+     },
+     {
+      "id": "conforme",
+      "etiqueta": "¿Dentro de tolerancia?",
+      "tipo": "sino",
+      "critico": true
+     },
+     {
+      "id": "accion",
+      "etiqueta": "Acción (ajuste, retiro, envío a calibrar)",
+      "tipo": "texto"
+     }
+    ],
+    "min": 1,
+    "max": 30,
+    "filas": 10
+   },
+   {
+    "tipo": "checklist",
+    "id": "control_equipos",
+    "titulo": "Control de los equipos",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Equipos identificados",
+      "detalle": "Cada equipo tiene código único visible.",
+      "critico": false
+     },
+     {
+      "n": 2,
+      "titulo": "Certificado vigente",
+      "detalle": "Los equipos patrón tienen certificado de calibración vigente.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Equipo fuera de tolerancia retirado",
+      "detalle": "Los equipos no conformes quedaron marcados «No usar» y fuera del área.",
+      "critico": true
+     },
+     {
+      "n": 4,
+      "titulo": "Limpieza y desinfección",
+      "detalle": "El punzón se limpia y desinfecta antes y después de cada uso.",
+      "critico": false
+     },
+     {
+      "n": 5,
+      "titulo": "Baterías y estado físico",
+      "detalle": "Pantalla legible, batería suficiente, sin golpes ni humedad.",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "observaciones",
+    "etiqueta": "Observaciones y producto revisado con equipos no conformes (si lo hubo)"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_responsable",
+    "etiqueta": "Firma del responsable",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_calidad",
+    "etiqueta": "Firma de calidad",
+    "pie": "Nombre y cargo"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-conteo-ciclico",
+  "codigo": "CAT-07",
+  "titulo": "CONTEO CÍCLICO DE UBICACIONES",
+  "corto": "Conteo cíclico",
+  "categoria": "Inventario",
+  "descripcion": "Cuenta un grupo de ubicaciones (A más seguido que B y C), compara con el sistema, aplica la tolerancia y registra la causa de cada diferencia.",
+  "instrucciones": "Cuente sin ver el sistema. Si la diferencia supera la tolerancia, haga un segundo conteo con otra persona antes de ajustar.",
+  "fuente": [
+   {
+    "titulo": "Rossetti, Collins y Kurgund: Inventory Cycle Counting – A Review (Universidad de Arkansas)",
+    "url": "https://bpb-us-e1.wpmucdn.com/wordpressua.uark.edu/dist/7/795/files/2016/08/ierc_2001_a_kurgand.pdf"
+   },
+   {
+    "titulo": "OMS, TRS 1025, Anexo 7: Buenas prácticas de almacenamiento y distribución (2020)",
+    "url": "https://www.who.int/publications/m/item/trs-1025-annex-7"
+   },
+   {
+    "titulo": "ISO 9001:2015, Sistemas de gestión de la calidad (8.4 proveedores externos, 9.1 seguimiento, 9.3 revisión, 10.2 acción correctiva)",
+    "url": "https://www.iso.org/standard/62085.html"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Contador",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "turno",
+    "etiqueta": "Turno",
+    "tipo": "opciones",
+    "opciones": [
+     "Mañana",
+     "Tarde",
+     "Noche"
+    ],
+    "de": "turno"
+   },
+   {
+    "id": "clase",
+    "etiqueta": "Clase ABC contada",
+    "tipo": "opciones",
+    "opciones": [
+     "A",
+     "B",
+     "C",
+     "Mixta"
+    ]
+   },
+   {
+    "id": "zona",
+    "etiqueta": "Pasillo / zona",
+    "tipo": "texto"
+   },
+   {
+    "id": "tolerancia",
+    "etiqueta": "Tolerancia aceptada (%)",
+    "tipo": "numero",
+    "min": 0,
+    "max": 20,
+    "decimales": 1
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "checklist",
+    "id": "preparacion",
+    "titulo": "Preparación del conteo",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Movimientos detenidos",
+      "detalle": "Las ubicaciones a contar no tienen tareas de picking, reabastecimiento o recibo abiertas durante el conteo.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Conteo ciego",
+      "detalle": "El contador no ve la cantidad del sistema antes de contar.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Unidad de medida clara",
+      "detalle": "Se cuenta en la unidad del sistema (unidad, caja o pallet) y se anotan las cajas abiertas.",
+      "critico": false
+     },
+     {
+      "n": 4,
+      "titulo": "Ubicación correcta",
+      "detalle": "El producto está en la ubicación del sistema; producto en ubicación ajena se anota como hallazgo.",
+      "critico": false
+     },
+     {
+      "n": 5,
+      "titulo": "Segundo conteo",
+      "detalle": "Las diferencias fuera de tolerancia se recontaron con otra persona.",
+      "critico": true
+     },
+     {
+      "n": 6,
+      "titulo": "Ajuste autorizado",
+      "detalle": "Ningún ajuste se hizo sin el visto bueno del responsable de inventario.",
+      "critico": true
+     }
+    ]
+   },
+   {
+    "tipo": "lineas",
+    "id": "conteo",
+    "titulo": "Ubicaciones contadas",
+    "columnas": [
+     {
+      "id": "ubicacion",
+      "etiqueta": "Ubicación",
+      "tipo": "texto"
+     },
+     {
+      "id": "codigo",
+      "etiqueta": "Código",
+      "tipo": "texto"
+     },
+     {
+      "id": "sistema",
+      "etiqueta": "Sistema",
+      "tipo": "numero"
+     },
+     {
+      "id": "contado",
+      "etiqueta": "Primer conteo",
+      "tipo": "numero"
+     },
+     {
+      "id": "reconteo",
+      "etiqueta": "Segundo conteo",
+      "tipo": "numero"
+     },
+     {
+      "id": "dentro_tolerancia",
+      "etiqueta": "¿Dentro de tolerancia?",
+      "tipo": "sino",
+      "critico": true
+     },
+     {
+      "id": "causa",
+      "etiqueta": "Causa probable",
+      "tipo": "opciones",
+      "opciones": [
+       "Picking",
+       "Recibo",
+       "Reabastecimiento",
+       "Ubicación cruzada",
+       "Avería sin registrar",
+       "Unidad de medida",
+       "Sin causa hallada"
+      ]
+     }
+    ],
+    "min": 1,
+    "max": 50,
+    "filas": 15
+   },
+   {
+    "tipo": "campos",
+    "titulo": "Resumen",
+    "campos": [
+     {
+      "id": "ubicaciones_contadas",
+      "etiqueta": "Ubicaciones contadas",
+      "tipo": "numero",
+      "min": 0,
+      "max": 9999
+     },
+     {
+      "id": "ubicaciones_exactas",
+      "etiqueta": "Ubicaciones exactas",
+      "tipo": "numero",
+      "min": 0,
+      "max": 9999
+     },
+     {
+      "id": "exactitud",
+      "etiqueta": "Exactitud de registros (%)",
+      "tipo": "numero",
+      "min": 0,
+      "max": 100,
+      "decimales": 1
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "observaciones",
+    "etiqueta": "Causas encontradas y acciones"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_contador",
+    "etiqueta": "Firma del contador",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_inventario",
+    "etiqueta": "Firma del responsable de inventario",
+    "pie": "Nombre y cargo"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-5s-despacho",
+  "codigo": "CAT-08",
+  "titulo": "AUDITORÍA 5S EN DESPACHO Y MUELLES",
+  "corto": "Auditoría 5S",
+  "categoria": "Calidad",
+  "descripcion": "Califica de 1 a 5 la clasificación, el orden, la limpieza, la estandarización y la disciplina de la zona de despacho y los muelles.",
+  "instrucciones": "Puntaje: 1 = no existe; 2 = existe pero con muchas fallas; 3 = cumple a medias; 4 = cumple con fallas menores; 5 = cumple siempre y se mantiene. Tome foto de antes y después.",
+  "fuente": [
+   {
+    "titulo": "Santoyo y otros: Implementación del sistema de gestión de la calidad 5S (Universidad de Guadalajara, Diversitas, 2013)",
+    "url": "https://dialnet.unirioja.es/descarga/articulo/5883678.pdf"
+   },
+   {
+    "titulo": "ISO 9001:2015, Sistemas de gestión de la calidad (8.4 proveedores externos, 9.1 seguimiento, 9.3 revisión, 10.2 acción correctiva)",
+    "url": "https://www.iso.org/standard/62085.html"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Nombre del auditor",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "turno",
+    "etiqueta": "Turno",
+    "tipo": "opciones",
+    "opciones": [
+     "Mañana",
+     "Tarde",
+     "Noche"
+    ],
+    "de": "turno"
+   },
+   {
+    "id": "zona",
+    "etiqueta": "Zona auditada",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "lider_zona",
+    "etiqueta": "Líder de la zona",
+    "tipo": "texto"
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "checklist",
+    "id": "cinco_s",
+    "titulo": "Evaluación 5S (1 a 5)",
+    "escala": "puntaje",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Clasificar: solo lo necesario",
+      "detalle": "No hay estibas vacías, cartón, película usada ni elementos sin uso en la zona.",
+      "critico": false
+     },
+     {
+      "n": 2,
+      "titulo": "Clasificar: elementos dañados",
+      "detalle": "Estibas, canastillas y herramientas dañadas están separadas e identificadas para reparación o baja.",
+      "critico": false
+     },
+     {
+      "n": 3,
+      "titulo": "Ordenar: demarcación",
+      "detalle": "Pisos con líneas de carriles, pasillos y zonas de precargue visibles y respetadas.",
+      "critico": false
+     },
+     {
+      "n": 4,
+      "titulo": "Ordenar: lugar para cada cosa",
+      "detalle": "Estibadoras, escáneres, película y etiquetas tienen sitio marcado y están en él.",
+      "critico": false
+     },
+     {
+      "n": 5,
+      "titulo": "Ordenar: rutas identificadas",
+      "detalle": "Los carriles de precargue tienen letrero de ruta o tienda.",
+      "critico": false
+     },
+     {
+      "n": 6,
+      "titulo": "Limpiar: pisos y muelles",
+      "detalle": "Pisos sin derrames, residuos ni producto caído; muelles limpios.",
+      "critico": true
+     },
+     {
+      "n": 7,
+      "titulo": "Limpiar: equipos",
+      "detalle": "Montacargas, estibadoras y terminales limpios y sin fugas.",
+      "critico": false
+     },
+     {
+      "n": 8,
+      "titulo": "Estandarizar: ayudas visuales",
+      "detalle": "Hay fotos o láminas del estándar (pallet bien armado, zona en orden) a la vista.",
+      "critico": false
+     },
+     {
+      "n": 9,
+      "titulo": "Estandarizar: rutina de aseo",
+      "detalle": "Existe responsable y horario de limpieza por turno y se cumple.",
+      "critico": false
+     },
+     {
+      "n": 10,
+      "titulo": "Disciplina: se mantiene",
+      "detalle": "Los hallazgos de la auditoría anterior están corregidos.",
+      "critico": false
+     },
+     {
+      "n": 11,
+      "titulo": "Disciplina: el equipo conoce el estándar",
+      "detalle": "Dos personas al azar explican correctamente el estándar de la zona.",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "campos",
+    "titulo": "Evidencias",
+    "campos": [
+     {
+      "id": "foto_antes",
+      "etiqueta": "Foto principal (antes)",
+      "tipo": "foto"
+     },
+     {
+      "id": "foto_despues",
+      "etiqueta": "Foto tras la corrección (después)",
+      "tipo": "foto"
+     },
+     {
+      "id": "puntaje_anterior",
+      "etiqueta": "Puntaje de la auditoría anterior (%)",
+      "tipo": "numero",
+      "min": 0,
+      "max": 100,
+      "decimales": 1
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "compromisos",
+    "etiqueta": "Compromisos con responsable y fecha"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_auditor",
+    "etiqueta": "Firma del auditor",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_lider",
+    "etiqueta": "Firma del líder de la zona",
+    "pie": "Nombre y cargo"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-seguridad-muelles",
+  "codigo": "CAT-09",
+  "titulo": "INSPECCIÓN DE SEGURIDAD EN MUELLES Y OPERACIÓN DE EQUIPOS",
+  "corto": "Seguridad en muelles (SST)",
+  "categoria": "Seguridad",
+  "descripcion": "Inspección planeada de SST en la operación de despacho: vehículo asegurado, rampas, bordes, equipos de carga, EPP y peatones.",
+  "instrucciones": "Inspección de condiciones y actos. Un ítem crítico en «No» detiene la tarea hasta controlarlo. Reporte también los casi accidentes.",
+  "fuente": [
+   {
+    "titulo": "Resolución 0312 de 2019 (Ministerio del Trabajo): estándares mínimos del SG-SST",
+    "url": "https://normograma.mintic.gov.co/mintic/compilacion/docs/resolucion_mtra_0312_2019.htm"
+   },
+   {
+    "titulo": "Decreto 1072 de 2015, Decreto Único Reglamentario del Sector Trabajo (SG-SST)",
+    "url": "https://bogota.gov.co/sites/default/files/inline-files/decreto_1072_de_2015_sector_trabajo.pdf"
+   },
+   {
+    "titulo": "GTC 45 de 2012: Guía para la identificación de peligros y la valoración de riesgos (copia en repositorio universitario)",
+    "url": "https://repository.uniminuto.edu/jspui/bitstream/10656/8306/3/Anexo1_Gu%c3%adaT%c3%a9cnicaColombianaGTC452012.pdf"
+   },
+   {
+    "titulo": "OSHA (EE. UU.), eTool de montacargas: muelles de carga",
+    "url": "https://www.osha.gov/etools/powered-industrial-trucks/workplace/loading-docks"
+   },
+   {
+    "titulo": "OSHA 29 CFR 1910.178: montacargas y vehículos industriales (frenos y calzos en remolques)",
+    "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.178"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Inspector",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "turno",
+    "etiqueta": "Turno",
+    "tipo": "opciones",
+    "opciones": [
+     "Mañana",
+     "Tarde",
+     "Noche"
+    ],
+    "de": "turno"
+   },
+   {
+    "id": "muelles",
+    "etiqueta": "Muelles inspeccionados",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "responsable_sst",
+    "etiqueta": "Responsable de SST que acompaña",
+    "tipo": "texto"
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "checklist",
+    "id": "muelle_condiciones",
+    "titulo": "Condiciones del muelle",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Vehículo asegurado",
+      "detalle": "Vehículo frenado, apagado y con calzos o bloqueo antes de que entre el montacargas o la estibadora.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Rampa o nivelador correcto",
+      "detalle": "Rampa o nivelador apoyado completamente, sin desnivel, con capacidad marcada suficiente.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Borde del muelle señalizado",
+      "detalle": "Borde pintado o demarcado; puertas de muelle cerradas o con barrera cuando no hay vehículo.",
+      "critico": true
+     },
+     {
+      "n": 4,
+      "titulo": "Piso seco y sin obstáculos",
+      "detalle": "Sin agua, hielo, aceite, película ni estibas sueltas en la zona de tránsito.",
+      "critico": false
+     },
+     {
+      "n": 5,
+      "titulo": "Iluminación",
+      "detalle": "Hay luz suficiente en el muelle y dentro del vehículo para cargar sin riesgo.",
+      "critico": false
+     },
+     {
+      "n": 6,
+      "titulo": "Rutas peatonales",
+      "detalle": "Peatones separados del tránsito de equipos; nadie camina detrás de un equipo en reversa.",
+      "critico": true
+     },
+     {
+      "n": 7,
+      "titulo": "Extintor y botiquín",
+      "detalle": "Extintor señalizado, cargado y sin obstáculos; botiquín cerca.",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "checklist",
+    "id": "equipos_personas",
+    "titulo": "Equipos y personas",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Inspección preoperacional",
+      "detalle": "Cada montacargas o estibadora tiene su chequeo preoperacional del turno firmado.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Operador autorizado",
+      "detalle": "Quien opera el equipo está capacitado y autorizado.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Velocidad y carga",
+      "detalle": "Equipos a velocidad segura, carga baja al desplazarse y sin exceder la capacidad.",
+      "critico": true
+     },
+     {
+      "n": 4,
+      "titulo": "EPP completo",
+      "detalle": "Calzado de seguridad, chaleco reflectivo y guantes; ropa térmica en fríos.",
+      "critico": false
+     },
+     {
+      "n": 5,
+      "titulo": "Levantamiento manual seguro",
+      "detalle": "Cajas pesadas se levantan con técnica correcta o entre dos personas.",
+      "critico": false
+     },
+     {
+      "n": 6,
+      "titulo": "Conductor en zona segura",
+      "detalle": "El conductor espera en la zona asignada, no dentro del área de cargue.",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "lineas",
+    "id": "peligros",
+    "titulo": "Peligros encontrados (enfoque GTC 45)",
+    "columnas": [
+     {
+      "id": "peligro",
+      "etiqueta": "Peligro / condición",
+      "tipo": "texto"
+     },
+     {
+      "id": "clasificacion",
+      "etiqueta": "Clasificación",
+      "tipo": "opciones",
+      "opciones": [
+       "Mecánico",
+       "Locativo",
+       "Biomecánico",
+       "Físico",
+       "Químico",
+       "Tránsito",
+       "Psicosocial"
+      ]
+     },
+     {
+      "id": "nivel",
+      "etiqueta": "Nivel de riesgo",
+      "tipo": "opciones",
+      "opciones": [
+       "Bajo",
+       "Medio",
+       "Alto",
+       "Muy alto"
+      ]
+     },
+     {
+      "id": "control",
+      "etiqueta": "Control propuesto",
+      "tipo": "texto"
+     },
+     {
+      "id": "responsable",
+      "etiqueta": "Responsable",
+      "tipo": "texto"
+     },
+     {
+      "id": "fecha_limite",
+      "etiqueta": "Fecha límite",
+      "tipo": "fecha"
+     }
+    ],
+    "min": 0,
+    "max": 20,
+    "filas": 6
+   },
+   {
+    "tipo": "area",
+    "id": "observaciones",
+    "etiqueta": "Actos inseguros observados, casi accidentes y retroalimentación dada"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_inspector",
+    "etiqueta": "Firma del inspector",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_sst",
+    "etiqueta": "Firma del responsable de SST",
+    "pie": "Nombre y cargo"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-proveedor-transporte",
+  "codigo": "CAT-10",
+  "titulo": "EVALUACIÓN MENSUAL DE PROVEEDOR DE TRANSPORTE",
+  "corto": "Evaluación de transportador",
+  "categoria": "Cargue y transporte",
+  "descripcion": "Califica de 1 a 5 al transportador con datos del mes: puntualidad, estado de vehículos, cadena de frío, seguridad, documentos y respuesta a novedades.",
+  "instrucciones": "Califique con datos (registros de muelle, formatos de inspección y reclamos). 1 = muy por debajo de lo acordado; 3 = cumple a medias; 5 = cumple siempre. Comparta el resultado con el transportador.",
+  "fuente": [
+   {
+    "titulo": "ISO 9001:2015, Sistemas de gestión de la calidad (8.4 proveedores externos, 9.1 seguimiento, 9.3 revisión, 10.2 acción correctiva)",
+    "url": "https://www.iso.org/standard/62085.html"
+   },
+   {
+    "titulo": "Resolución 2674 de 2013 (Ministerio de Salud), art. 29: transporte de alimentos",
+    "url": "https://www.ins.gov.co/Normatividad/Resoluciones/RESOLUCION%202674%20DE%202013.pdf"
+   },
+   {
+    "titulo": "ISO 28000:2022, Sistemas de gestión de la seguridad (cadena de suministro)",
+    "url": "https://www.iso.org/standard/79612.html"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Evaluador",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "periodo",
+    "etiqueta": "Mes evaluado",
+    "tipo": "mes",
+    "requerido": true
+   },
+   {
+    "id": "transportadora",
+    "etiqueta": "Transportadora evaluada",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "viajes",
+    "etiqueta": "Viajes del mes",
+    "tipo": "numero",
+    "min": 0,
+    "max": 9999
+   },
+   {
+    "id": "vehiculos",
+    "etiqueta": "Vehículos usados",
+    "tipo": "numero",
+    "min": 0,
+    "max": 999
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "checklist",
+    "id": "criterios",
+    "titulo": "Criterios de evaluación (1 a 5)",
+    "escala": "puntaje",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Puntualidad en muelle",
+      "detalle": "Porcentaje de vehículos que llegaron a la hora citada.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Vehículos aptos",
+      "detalle": "Porcentaje de vehículos aprobados en la inspección previa al cargue sin rechazo.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Cadena de frío",
+      "detalle": "Viajes de refrigerados y congelados sin desviaciones de temperatura.",
+      "critico": true
+     },
+     {
+      "n": 4,
+      "titulo": "Seguridad y precintos",
+      "detalle": "Viajes sin novedad de precinto, ruta o parada no autorizada.",
+      "critico": true
+     },
+     {
+      "n": 5,
+      "titulo": "Entrega completa y a tiempo",
+      "detalle": "Entregas en tienda dentro de la ventana y sin reclamo atribuible al transporte.",
+      "critico": false
+     },
+     {
+      "n": 6,
+      "titulo": "Documentos",
+      "detalle": "Manifiestos y remisiones devueltos firmados y a tiempo.",
+      "critico": false
+     },
+     {
+      "n": 7,
+      "titulo": "Conducta del personal",
+      "detalle": "Conductores cumplen normas de SST, higiene y trato en el CEDI.",
+      "critico": false
+     },
+     {
+      "n": 8,
+      "titulo": "Respuesta a novedades",
+      "detalle": "Atiende reclamos y planes de acción dentro del plazo acordado.",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "campos",
+    "titulo": "Datos del periodo",
+    "campos": [
+     {
+      "id": "rechazos",
+      "etiqueta": "Vehículos rechazados en inspección",
+      "tipo": "numero",
+      "min": 0,
+      "max": 999
+     },
+     {
+      "id": "desviaciones_temp",
+      "etiqueta": "Desviaciones de temperatura",
+      "tipo": "numero",
+      "min": 0,
+      "max": 999
+     },
+     {
+      "id": "reclamos_transporte",
+      "etiqueta": "Reclamos de tienda atribuidos a transporte",
+      "tipo": "numero",
+      "min": 0,
+      "max": 999
+     },
+     {
+      "id": "decision",
+      "etiqueta": "Decisión",
+      "tipo": "opciones",
+      "opciones": [
+       "Continúa",
+       "Continúa con plan de mejora",
+       "En observación",
+       "Se sugiere reemplazo"
+      ]
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "plan_mejora",
+    "etiqueta": "Plan de mejora acordado con el transportador"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_evaluador",
+    "etiqueta": "Firma del evaluador",
+    "pie": "Nombre y cargo"
+   },
+   {
+    "id": "firma_transportador",
+    "etiqueta": "Firma del representante del transportador",
+    "pie": "Nombre y cargo"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-devoluciones",
+  "codigo": "CAT-11",
+  "titulo": "AUDITORÍA DE DEVOLUCIONES DE TIENDA EN MUELLE",
+  "corto": "Devoluciones de tienda",
+  "categoria": "Calidad",
+  "descripcion": "Controla la recepción de devoluciones: documento, conteo, estado del producto, separación en cuarentena y destino final.",
+  "instrucciones": "Nada devuelto vuelve a inventario vendible sin revisión. El producto dudoso va a cuarentena identificada.",
+  "fuente": [
+   {
+    "titulo": "OMS, TRS 1025, Anexo 7: Buenas prácticas de almacenamiento y distribución (2020)",
+    "url": "https://www.who.int/publications/m/item/trs-1025-annex-7"
+   },
+   {
+    "titulo": "Resolución 2674 de 2013 (Ministerio de Salud), art. 29: transporte de alimentos",
+    "url": "https://www.ins.gov.co/Normatividad/Resoluciones/RESOLUCION%202674%20DE%202013.pdf"
+   },
+   {
+    "titulo": "ISO 9001:2015, Sistemas de gestión de la calidad (8.4 proveedores externos, 9.1 seguimiento, 9.3 revisión, 10.2 acción correctiva)",
+    "url": "https://www.iso.org/standard/62085.html"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Nombre del auditor",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "turno",
+    "etiqueta": "Turno",
+    "tipo": "opciones",
+    "opciones": [
+     "Mañana",
+     "Tarde",
+     "Noche"
+    ],
+    "de": "turno"
+   },
+   {
+    "id": "tienda",
+    "etiqueta": "Tienda que devuelve",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "documento",
+    "etiqueta": "Documento de devolución",
+    "tipo": "texto",
+    "mayusculas": true
+   },
+   {
+    "id": "placa",
+    "etiqueta": "Placa del vehículo",
+    "tipo": "texto",
+    "mayusculas": true
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "checklist",
+    "id": "devolucion",
+    "titulo": "Control de la devolución",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Documento autorizado",
+      "detalle": "La devolución tiene documento con número, motivo y firma de la tienda.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Conteo contra documento",
+      "detalle": "Las cantidades físicas coinciden con el documento.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Precinto o cierre de retorno",
+      "detalle": "Si la devolución viaja precintada, el número coincide y el precinto está íntegro.",
+      "critico": false
+     },
+     {
+      "n": 4,
+      "titulo": "Separación inmediata",
+      "detalle": "La devolución se descargó en la zona de devoluciones, no en la de despacho ni en almacenamiento.",
+      "critico": true
+     },
+     {
+      "n": 5,
+      "titulo": "Clasificación por estado",
+      "detalle": "Se separó en apto, averiado, vencido y por revisar.",
+      "critico": false
+     },
+     {
+      "n": 6,
+      "titulo": "Cadena de frío de retorno",
+      "detalle": "Refrigerados y congelados devueltos llegaron en rango o se marcaron como no aptos.",
+      "critico": true
+     },
+     {
+      "n": 7,
+      "titulo": "Cuarentena identificada",
+      "detalle": "El producto por revisar tiene etiqueta de cuarentena y no está disponible en el sistema.",
+      "critico": true
+     },
+     {
+      "n": 8,
+      "titulo": "Destino definido",
+      "detalle": "Cada línea tiene destino: reintegro, proveedor, destrucción o donación según la política.",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "lineas",
+    "id": "lineas_devolucion",
+    "titulo": "Líneas devueltas",
+    "columnas": [
+     {
+      "id": "codigo",
+      "etiqueta": "Código",
+      "tipo": "texto"
+     },
+     {
+      "id": "descripcion",
+      "etiqueta": "Descripción",
+      "tipo": "texto"
+     },
+     {
+      "id": "cantidad",
+      "etiqueta": "Cantidad",
+      "tipo": "numero"
+     },
+     {
+      "id": "motivo",
+      "etiqueta": "Motivo",
+      "tipo": "opciones",
+      "opciones": [
+       "Sobrante",
+       "Trocado",
+       "Avería",
+       "Vencido / próximo a vencer",
+       "Calidad",
+       "Rechazo de tienda",
+       "Otro"
+      ]
+     },
+     {
+      "id": "destino",
+      "etiqueta": "Destino",
+      "tipo": "opciones",
+      "opciones": [
+       "Reintegro",
+       "Proveedor",
+       "Destrucción",
+       "Donación",
+       "Por definir"
+      ]
+     },
+     {
+      "id": "documento_ok",
+      "etiqueta": "¿Coincide con documento?",
+      "tipo": "sino",
+      "critico": true
+     }
+    ],
+    "min": 1,
+    "max": 40,
+    "filas": 10
+   },
+   {
+    "tipo": "area",
+    "id": "observaciones",
+    "etiqueta": "Novedades y relación con reclamos o despachos anteriores"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_auditor",
+    "etiqueta": "Firma del auditor",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_conductor",
+    "etiqueta": "Firma del conductor",
+    "pie": "Nombre y cédula"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-plan-semanal",
+  "codigo": "CAT-12",
+  "titulo": "PLAN DE SEGUIMIENTO SEMANAL DE AUDITORÍAS",
+  "corto": "Plan semanal de auditorías",
+  "categoria": "Gestión de auditoría",
+  "descripcion": "Programa la semana: objetivo, alcance, qué formato se aplica, a quién, quién evalúa y cuándo; al cierre marca lo ejecutado y calcula el cumplimiento.",
+  "instrucciones": "Llénelo el viernes para la semana siguiente. Priorice auditores en rojo, ítems con más fallas y rutas con reclamos. Al cierre de la semana marque «Ejecutado».",
+  "fuente": [
+   {
+    "titulo": "ISO 19011:2018, Directrices para la auditoría de los sistemas de gestión",
+    "url": "https://www.iso.org/standard/70017.html"
+   },
+   {
+    "titulo": "ISO 19011:2018 en español (publicada por una entidad pública colombiana)",
+    "url": "https://www.unidadvictimas.gov.co/wp-content/uploads/2020/07/norma-iso-19011-2018.pdf"
+   },
+   {
+    "titulo": "ISO 9001:2015, Sistemas de gestión de la calidad (8.4 proveedores externos, 9.1 seguimiento, 9.3 revisión, 10.2 acción correctiva)",
+    "url": "https://www.iso.org/standard/62085.html"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha de elaboración",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Elaborado por",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "semana_inicio",
+    "etiqueta": "Semana del (lunes)",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "semana_fin",
+    "etiqueta": "Hasta (domingo)",
+    "tipo": "fecha"
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "campos",
+    "titulo": "Objetivo y alcance",
+    "campos": [
+     {
+      "id": "objetivo",
+      "etiqueta": "Objetivo de la semana (medible)",
+      "tipo": "area",
+      "requerido": true
+     },
+     {
+      "id": "alcance",
+      "etiqueta": "Alcance (naves, turnos, procesos, rutas)",
+      "tipo": "area"
+     },
+     {
+      "id": "riesgos",
+      "etiqueta": "Riesgos y prioridades que justifican el plan",
+      "tipo": "area"
+     },
+     {
+      "id": "meta_cumplimiento",
+      "etiqueta": "Meta de cumplimiento del plan (%)",
+      "tipo": "numero",
+      "min": 0,
+      "max": 100
+     }
+    ]
+   },
+   {
+    "tipo": "lineas",
+    "id": "programacion",
+    "titulo": "Programación",
+    "columnas": [
+     {
+      "id": "dia",
+      "etiqueta": "Día",
+      "tipo": "fecha"
+     },
+     {
+      "id": "formato",
+      "etiqueta": "Formato a aplicar",
+      "tipo": "texto"
+     },
+     {
+      "id": "evaluado",
+      "etiqueta": "Persona o proceso evaluado",
+      "tipo": "texto"
+     },
+     {
+      "id": "evaluador",
+      "etiqueta": "Evaluador",
+      "tipo": "texto"
+     },
+     {
+      "id": "turno_plan",
+      "etiqueta": "Turno",
+      "tipo": "opciones",
+      "opciones": [
+       "Mañana",
+       "Tarde",
+       "Noche"
+      ]
+     },
+     {
+      "id": "ejecutado",
+      "etiqueta": "¿Ejecutado?",
+      "tipo": "sino"
+     },
+     {
+      "id": "resultado",
+      "etiqueta": "Resultado / nota",
+      "tipo": "texto"
+     }
+    ],
+    "min": 1,
+    "max": 60,
+    "filas": 15
+   },
+   {
+    "tipo": "campos",
+    "titulo": "Cierre de la semana",
+    "campos": [
+     {
+      "id": "programadas",
+      "etiqueta": "Auditorías programadas",
+      "tipo": "numero",
+      "min": 0,
+      "max": 999
+     },
+     {
+      "id": "ejecutadas",
+      "etiqueta": "Auditorías ejecutadas",
+      "tipo": "numero",
+      "min": 0,
+      "max": 999
+     },
+     {
+      "id": "cumplimiento",
+      "etiqueta": "Cumplimiento del plan (%)",
+      "tipo": "numero",
+      "min": 0,
+      "max": 100,
+      "decimales": 1
+     },
+     {
+      "id": "hallazgos_criticos",
+      "etiqueta": "Hallazgos críticos de la semana",
+      "tipo": "numero",
+      "min": 0,
+      "max": 999
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "ajustes",
+    "etiqueta": "Ajustes para la próxima semana"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_elabora",
+    "etiqueta": "Firma de quien elabora",
+    "pie": "Nombre y cargo"
+   },
+   {
+    "id": "firma_aprueba",
+    "etiqueta": "Firma de quien aprueba",
+    "pie": "Nombre y cargo"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-acta-seguimiento",
+  "codigo": "CAT-13",
+  "titulo": "ACTA DE REUNIÓN DE SEGUIMIENTO DE AUDITORÍAS",
+  "corto": "Acta de reunión de seguimiento",
+  "categoria": "Gestión de auditoría",
+  "descripcion": "Deja constancia de la reunión: asistentes, objetivos, revisión de metas e indicadores, mejoras propuestas y compromisos con responsable y fecha.",
+  "instrucciones": "Envíe el acta a los asistentes el mismo día. Cada compromiso debe tener una sola persona responsable y una fecha.",
+  "fuente": [
+   {
+    "titulo": "ISO 19011:2018, Directrices para la auditoría de los sistemas de gestión",
+    "url": "https://www.iso.org/standard/70017.html"
+   },
+   {
+    "titulo": "ISO 19011:2018 en español (publicada por una entidad pública colombiana)",
+    "url": "https://www.unidadvictimas.gov.co/wp-content/uploads/2020/07/norma-iso-19011-2018.pdf"
+   },
+   {
+    "titulo": "ISO 9001:2015, Sistemas de gestión de la calidad (8.4 proveedores externos, 9.1 seguimiento, 9.3 revisión, 10.2 acción correctiva)",
+    "url": "https://www.iso.org/standard/62085.html"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha de la reunión",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Secretario del acta",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "numero_acta",
+    "etiqueta": "Número de acta",
+    "tipo": "texto",
+    "mayusculas": true
+   },
+   {
+    "id": "hora_inicio",
+    "etiqueta": "Hora de inicio",
+    "tipo": "hora"
+   },
+   {
+    "id": "hora_fin",
+    "etiqueta": "Hora de fin",
+    "tipo": "hora"
+   },
+   {
+    "id": "lugar",
+    "etiqueta": "Lugar o enlace de la reunión",
+    "tipo": "texto"
+   },
+   {
+    "id": "convoca",
+    "etiqueta": "Convocada por",
+    "tipo": "texto",
+    "requerido": true
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "lineas",
+    "id": "asistentes",
+    "titulo": "Asistentes",
+    "columnas": [
+     {
+      "id": "nombre",
+      "etiqueta": "Nombre",
+      "tipo": "texto"
+     },
+     {
+      "id": "cargo",
+      "etiqueta": "Cargo / área",
+      "tipo": "texto"
+     },
+     {
+      "id": "asistio",
+      "etiqueta": "¿Asistió?",
+      "tipo": "sino"
+     }
+    ],
+    "min": 1,
+    "max": 30,
+    "filas": 8
+   },
+   {
+    "tipo": "area",
+    "id": "objetivos",
+    "etiqueta": "Objetivos de la reunión"
+   },
+   {
+    "tipo": "lineas",
+    "id": "metas",
+    "titulo": "Revisión de metas e indicadores",
+    "columnas": [
+     {
+      "id": "indicador",
+      "etiqueta": "Indicador",
+      "tipo": "texto"
+     },
+     {
+      "id": "meta",
+      "etiqueta": "Meta",
+      "tipo": "texto"
+     },
+     {
+      "id": "resultado",
+      "etiqueta": "Resultado",
+      "tipo": "texto"
+     },
+     {
+      "id": "cumple",
+      "etiqueta": "¿Cumple?",
+      "tipo": "sino"
+     },
+     {
+      "id": "lectura",
+      "etiqueta": "Lectura / causa principal",
+      "tipo": "texto"
+     }
+    ],
+    "min": 0,
+    "max": 20,
+    "filas": 6
+   },
+   {
+    "tipo": "lineas",
+    "id": "compromisos_anteriores",
+    "titulo": "Compromisos de la reunión anterior",
+    "columnas": [
+     {
+      "id": "compromiso",
+      "etiqueta": "Compromiso",
+      "tipo": "texto"
+     },
+     {
+      "id": "responsable",
+      "etiqueta": "Responsable",
+      "tipo": "texto"
+     },
+     {
+      "id": "estado",
+      "etiqueta": "Estado",
+      "tipo": "opciones",
+      "opciones": [
+       "Abierta",
+       "En curso",
+       "Cerrada",
+       "Vencida"
+      ]
+     },
+     {
+      "id": "cumplido",
+      "etiqueta": "¿Cumplido a tiempo?",
+      "tipo": "sino"
+     }
+    ],
+    "min": 0,
+    "max": 20,
+    "filas": 5
+   },
+   {
+    "tipo": "lineas",
+    "id": "mejoras",
+    "titulo": "Mejoras propuestas",
+    "columnas": [
+     {
+      "id": "mejora",
+      "etiqueta": "Mejora propuesta",
+      "tipo": "texto"
+     },
+     {
+      "id": "propone",
+      "etiqueta": "Propuesta por",
+      "tipo": "texto"
+     },
+     {
+      "id": "beneficio",
+      "etiqueta": "Beneficio esperado",
+      "tipo": "texto"
+     },
+     {
+      "id": "aprobada",
+      "etiqueta": "¿Aprobada?",
+      "tipo": "sino"
+     }
+    ],
+    "min": 0,
+    "max": 20,
+    "filas": 5
+   },
+   {
+    "tipo": "lineas",
+    "id": "compromisos",
+    "titulo": "Compromisos nuevos",
+    "columnas": [
+     {
+      "id": "compromiso",
+      "etiqueta": "Compromiso (qué)",
+      "tipo": "texto"
+     },
+     {
+      "id": "responsable",
+      "etiqueta": "Responsable (quién)",
+      "tipo": "texto"
+     },
+     {
+      "id": "fecha_limite",
+      "etiqueta": "Fecha límite",
+      "tipo": "fecha"
+     },
+     {
+      "id": "evidencia",
+      "etiqueta": "Evidencia de cumplimiento",
+      "tipo": "texto"
+     },
+     {
+      "id": "estado",
+      "etiqueta": "Estado",
+      "tipo": "opciones",
+      "opciones": [
+       "Abierta",
+       "En curso",
+       "Cerrada",
+       "Vencida"
+      ]
+     }
+    ],
+    "min": 1,
+    "max": 30,
+    "filas": 8
+   },
+   {
+    "tipo": "area",
+    "id": "conclusiones",
+    "etiqueta": "Conclusiones y fecha de la próxima reunión"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_preside",
+    "etiqueta": "Firma de quien preside",
+    "pie": "Nombre y cargo"
+   },
+   {
+    "id": "firma_secretario",
+    "etiqueta": "Firma del secretario del acta",
+    "pie": "Nombre y SAP"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-calibracion-auditores",
+  "codigo": "CAT-14",
+  "titulo": "REGISTRO DE CALIBRACIÓN ENTRE EVALUADORES",
+  "corto": "Calibración entre evaluadores",
+  "categoria": "Gestión de auditoría",
+  "descripcion": "Dos o más evaluadores revisan los mismos pallets o casos por separado; se comparan sus decisiones con el patrón y se mide el porcentaje de acuerdo.",
+  "instrucciones": "Cada evaluador marca sin ver lo que marcó el otro. Luego se compara con la decisión patrón (definida por el líder). Meta sugerida: 90 % de acuerdo o más.",
+  "fuente": [
+   {
+    "titulo": "ISO 19011:2018, Directrices para la auditoría de los sistemas de gestión",
+    "url": "https://www.iso.org/standard/70017.html"
+   },
+   {
+    "titulo": "ISO 19011:2018 en español (publicada por una entidad pública colombiana)",
+    "url": "https://www.unidadvictimas.gov.co/wp-content/uploads/2020/07/norma-iso-19011-2018.pdf"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha de la sesión",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Líder de la calibración",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "evaluador_a",
+    "etiqueta": "Evaluador A",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "evaluador_b",
+    "etiqueta": "Evaluador B",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "evaluador_c",
+    "etiqueta": "Evaluador C (opcional)",
+    "tipo": "texto"
+   },
+   {
+    "id": "tipo_caso",
+    "etiqueta": "Formato calibrado",
+    "tipo": "opciones",
+    "opciones": [
+     "Chequeo en muelle",
+     "Conteo ciego",
+     "Cargue y vehículo",
+     "Evaluación mensual",
+     "Otro"
+    ]
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "lineas",
+    "id": "casos",
+    "titulo": "Casos revisados",
+    "columnas": [
+     {
+      "id": "caso",
+      "etiqueta": "Pallet / caso",
+      "tipo": "texto"
+     },
+     {
+      "id": "item",
+      "etiqueta": "Ítem evaluado",
+      "tipo": "texto"
+     },
+     {
+      "id": "decision_a",
+      "etiqueta": "Decisión A",
+      "tipo": "opciones",
+      "opciones": [
+       "Cumple",
+       "No cumple",
+       "N/A"
+      ]
+     },
+     {
+      "id": "decision_b",
+      "etiqueta": "Decisión B",
+      "tipo": "opciones",
+      "opciones": [
+       "Cumple",
+       "No cumple",
+       "N/A"
+      ]
+     },
+     {
+      "id": "patron",
+      "etiqueta": "Decisión patrón",
+      "tipo": "opciones",
+      "opciones": [
+       "Cumple",
+       "No cumple",
+       "N/A"
+      ]
+     },
+     {
+      "id": "acuerdo",
+      "etiqueta": "¿A y B coinciden con el patrón?",
+      "tipo": "sino"
+     },
+     {
+      "id": "diferencia",
+      "etiqueta": "Motivo de la diferencia",
+      "tipo": "texto"
+     }
+    ],
+    "min": 3,
+    "max": 40,
+    "filas": 10
+   },
+   {
+    "tipo": "campos",
+    "titulo": "Resultado",
+    "campos": [
+     {
+      "id": "casos_total",
+      "etiqueta": "Casos revisados",
+      "tipo": "numero",
+      "min": 0,
+      "max": 999
+     },
+     {
+      "id": "acuerdos",
+      "etiqueta": "Casos en acuerdo",
+      "tipo": "numero",
+      "min": 0,
+      "max": 999
+     },
+     {
+      "id": "acuerdo_pct",
+      "etiqueta": "Acuerdo (%)",
+      "tipo": "numero",
+      "min": 0,
+      "max": 100,
+      "decimales": 1
+     },
+     {
+      "id": "tendencia",
+      "etiqueta": "Tendencia observada",
+      "tipo": "opciones",
+      "opciones": [
+       "Sin sesgo",
+       "Evaluador indulgente",
+       "Evaluador severo",
+       "Criterio poco claro"
+      ]
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "criterios_ajustados",
+    "etiqueta": "Criterios aclarados o ajustados (se agregan al instructivo)"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_lider",
+    "etiqueta": "Firma del líder",
+    "pie": "Nombre y cargo"
+   },
+   {
+    "id": "firma_evaluador_a",
+    "etiqueta": "Firma del evaluador A",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_evaluador_b",
+    "etiqueta": "Firma del evaluador B",
+    "pie": "Nombre y SAP"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-acciones-correctivas",
+  "codigo": "CAT-15",
+  "titulo": "SEGUIMIENTO DE ACCIONES CORRECTIVAS",
+  "corto": "Seguimiento de acciones correctivas",
+  "categoria": "Gestión de auditoría",
+  "descripcion": "Lleva cada hallazgo desde la corrección inmediata hasta la verificación de eficacia: causa raíz, acciones, responsables, fechas y estado.",
+  "instrucciones": "Una acción se cierra solo cuando se verifica que el problema no se repitió en el periodo definido (por ejemplo, 4 semanas sin reincidencia).",
+  "fuente": [
+   {
+    "titulo": "ISO 9001:2015, Sistemas de gestión de la calidad (8.4 proveedores externos, 9.1 seguimiento, 9.3 revisión, 10.2 acción correctiva)",
+    "url": "https://www.iso.org/standard/62085.html"
+   },
+   {
+    "titulo": "ISO 19011:2018, Directrices para la auditoría de los sistemas de gestión",
+    "url": "https://www.iso.org/standard/70017.html"
+   },
+   {
+    "titulo": "ISO 19011:2018 en español (publicada por una entidad pública colombiana)",
+    "url": "https://www.unidadvictimas.gov.co/wp-content/uploads/2020/07/norma-iso-19011-2018.pdf"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha de apertura",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Responsable del seguimiento",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "codigo_hallazgo",
+    "etiqueta": "Código del hallazgo",
+    "tipo": "texto",
+    "requerido": true,
+    "mayusculas": true
+   },
+   {
+    "id": "origen",
+    "etiqueta": "Origen",
+    "tipo": "opciones",
+    "opciones": [
+     "Auditoría interna",
+     "Reclamo de tienda",
+     "Inspección de vehículo",
+     "Conteo cíclico",
+     "Seguridad (SST)",
+     "Otro"
+    ]
+   },
+   {
+    "id": "clasificacion",
+    "etiqueta": "Clasificación",
+    "tipo": "opciones",
+    "opciones": [
+     "Crítico",
+     "Mayor",
+     "Menor",
+     "Observación"
+    ]
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "campos",
+    "titulo": "Hallazgo y análisis",
+    "campos": [
+     {
+      "id": "descripcion_hallazgo",
+      "etiqueta": "Descripción del hallazgo (hecho, cifra, lugar)",
+      "tipo": "area",
+      "requerido": true
+     },
+     {
+      "id": "correccion",
+      "etiqueta": "Corrección inmediata (contención)",
+      "tipo": "area"
+     },
+     {
+      "id": "causa_raiz",
+      "etiqueta": "Causa raíz (5 porqués o espina de pescado)",
+      "tipo": "area"
+     },
+     {
+      "id": "reincidente",
+      "etiqueta": "¿Es reincidente?",
+      "tipo": "opciones",
+      "opciones": [
+       "No",
+       "Sí"
+      ]
+     }
+    ]
+   },
+   {
+    "tipo": "lineas",
+    "id": "acciones",
+    "titulo": "Acciones",
+    "columnas": [
+     {
+      "id": "accion",
+      "etiqueta": "Acción",
+      "tipo": "texto"
+     },
+     {
+      "id": "responsable",
+      "etiqueta": "Responsable",
+      "tipo": "texto"
+     },
+     {
+      "id": "fecha_compromiso",
+      "etiqueta": "Fecha compromiso",
+      "tipo": "fecha"
+     },
+     {
+      "id": "fecha_cierre",
+      "etiqueta": "Fecha real de cierre",
+      "tipo": "fecha"
+     },
+     {
+      "id": "estado",
+      "etiqueta": "Estado",
+      "tipo": "opciones",
+      "opciones": [
+       "Abierta",
+       "En curso",
+       "Cerrada",
+       "Vencida"
+      ]
+     },
+     {
+      "id": "a_tiempo",
+      "etiqueta": "¿Cerrada a tiempo?",
+      "tipo": "sino"
+     }
+    ],
+    "min": 1,
+    "max": 20,
+    "filas": 6
+   },
+   {
+    "tipo": "campos",
+    "titulo": "Verificación de eficacia",
+    "campos": [
+     {
+      "id": "fecha_verificacion",
+      "etiqueta": "Fecha de verificación",
+      "tipo": "fecha"
+     },
+     {
+      "id": "criterio_eficacia",
+      "etiqueta": "Criterio de eficacia (qué dato se revisó)",
+      "tipo": "texto"
+     },
+     {
+      "id": "eficaz",
+      "etiqueta": "¿La acción fue eficaz?",
+      "tipo": "opciones",
+      "opciones": [
+       "Pendiente",
+       "Sí",
+       "No, se reabre"
+      ]
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "observaciones",
+    "etiqueta": "Observaciones del seguimiento"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_responsable",
+    "etiqueta": "Firma del responsable del seguimiento",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_aprueba",
+    "etiqueta": "Firma de quien verifica la eficacia",
+    "pie": "Nombre y cargo"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-evidencias",
+  "codigo": "CAT-16",
+  "titulo": "INSPECCIÓN DE EVIDENCIAS FOTOGRÁFICAS Y DE VIDEO",
+  "corto": "Inspección de evidencias (foto/video)",
+  "categoria": "Gestión de auditoría",
+  "descripcion": "Revisa una muestra de fotos y videos de los formatos: que sean legibles, prueben lo que dicen, tengan fecha y respeten los datos personales.",
+  "instrucciones": "Tome al azar evidencias de la semana. Una evidencia que no permite verificar el hecho cuenta como «No». No guarde rostros ni documentos personales si no son necesarios.",
+  "fuente": [
+   {
+    "titulo": "ISO 19011:2018, Directrices para la auditoría de los sistemas de gestión",
+    "url": "https://www.iso.org/standard/70017.html"
+   },
+   {
+    "titulo": "ISO 19011:2018 en español (publicada por una entidad pública colombiana)",
+    "url": "https://www.unidadvictimas.gov.co/wp-content/uploads/2020/07/norma-iso-19011-2018.pdf"
+   },
+   {
+    "titulo": "Ley 1581 de 2012: protección de datos personales",
+    "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Revisor",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "periodo_desde",
+    "etiqueta": "Evidencias desde",
+    "tipo": "fecha"
+   },
+   {
+    "id": "periodo_hasta",
+    "etiqueta": "Evidencias hasta",
+    "tipo": "fecha"
+   },
+   {
+    "id": "muestra",
+    "etiqueta": "Evidencias revisadas",
+    "tipo": "numero",
+    "min": 0,
+    "max": 999
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "checklist",
+    "id": "criterios_evidencia",
+    "titulo": "Criterios de una buena evidencia",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "Legible",
+      "detalle": "Enfocada, con luz suficiente; se leen números de etiqueta, precinto o placa.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "Prueba el hecho",
+      "detalle": "Lo que se ve corresponde al hallazgo escrito (producto, cantidad, daño o precinto).",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Identificable",
+      "detalle": "Se reconoce el pallet, la ubicación, la placa o el documento al que pertenece.",
+      "critico": true
+     },
+     {
+      "n": 4,
+      "titulo": "Fecha y hora",
+      "detalle": "La evidencia tiene fecha y hora del registro o del archivo.",
+      "critico": false
+     },
+     {
+      "n": 5,
+      "titulo": "Completa",
+      "detalle": "Hay vista general y detalle cuando el hallazgo lo requiere.",
+      "critico": false
+     },
+     {
+      "n": 6,
+      "titulo": "Sin datos personales innecesarios",
+      "detalle": "No muestra rostros, cédulas ni pantallas con datos personales que no aporten al hallazgo.",
+      "critico": true
+     },
+     {
+      "n": 7,
+      "titulo": "Archivada en su lugar",
+      "detalle": "La evidencia quedó adjunta al formato o en la carpeta del auditor, con nombre claro.",
+      "critico": false
+     },
+     {
+      "n": 8,
+      "titulo": "Sin edición engañosa",
+      "detalle": "No hay recortes ni filtros que cambien lo que se ve.",
+      "critico": true
+     }
+    ]
+   },
+   {
+    "tipo": "lineas",
+    "id": "evidencias_revisadas",
+    "titulo": "Evidencias revisadas",
+    "columnas": [
+     {
+      "id": "registro",
+      "etiqueta": "Registro / formato",
+      "tipo": "texto"
+     },
+     {
+      "id": "tipo",
+      "etiqueta": "Tipo",
+      "tipo": "opciones",
+      "opciones": [
+       "Foto",
+       "Video"
+      ]
+     },
+     {
+      "id": "auditor_evidencia",
+      "etiqueta": "Quién la tomó",
+      "tipo": "texto"
+     },
+     {
+      "id": "valida",
+      "etiqueta": "¿Evidencia válida?",
+      "tipo": "sino",
+      "critico": true
+     },
+     {
+      "id": "falla",
+      "etiqueta": "Falla encontrada",
+      "tipo": "texto"
+     }
+    ],
+    "min": 1,
+    "max": 40,
+    "filas": 10
+   },
+   {
+    "tipo": "area",
+    "id": "retroalimentacion",
+    "etiqueta": "Retroalimentación al equipo y ajustes al instructivo de evidencias"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_revisor",
+    "etiqueta": "Firma del revisor",
+    "pie": "Nombre y SAP"
+   }
+  ],
+  "version": 1
+ },
+ {
+  "id": "c-cruce-reclamo",
+  "codigo": "CAT-17",
+  "titulo": "CRUCE DE RECLAMO DE TIENDA VS. AUDITORÍA DE DESPACHO",
+  "corto": "Cruce reclamo vs. auditoría",
+  "categoria": "Calidad",
+  "descripcion": "Compara cada reclamo de tienda con la auditoría del pallet o ruta para saber si el error se escapó en la auditoría o pasó después (cargue, transporte o tienda).",
+  "instrucciones": "Busque el registro de auditoría del pallet reclamado (formato, fecha, auditor y evidencias) antes de responder a la tienda.",
+  "fuente": [
+   {
+    "titulo": "ISO 9001:2015, Sistemas de gestión de la calidad (8.4 proveedores externos, 9.1 seguimiento, 9.3 revisión, 10.2 acción correctiva)",
+    "url": "https://www.iso.org/standard/62085.html"
+   },
+   {
+    "titulo": "ISO 19011:2018, Directrices para la auditoría de los sistemas de gestión",
+    "url": "https://www.iso.org/standard/70017.html"
+   },
+   {
+    "titulo": "Resolución 2674 de 2013 (Ministerio de Salud), art. 29: transporte de alimentos",
+    "url": "https://www.ins.gov.co/Normatividad/Resoluciones/RESOLUCION%202674%20DE%202013.pdf"
+   }
+  ],
+  "encabezado": [
+   {
+    "id": "fecha",
+    "etiqueta": "Fecha del cruce",
+    "tipo": "fecha",
+    "requerido": true
+   },
+   {
+    "id": "auditor",
+    "etiqueta": "Analista que cruza",
+    "tipo": "auto",
+    "de": "nombre"
+   },
+   {
+    "id": "sap",
+    "etiqueta": "SAP del auditor",
+    "tipo": "auto",
+    "de": "sap"
+   },
+   {
+    "id": "nave",
+    "etiqueta": "Nave",
+    "tipo": "opciones",
+    "opciones": [
+     "Secos",
+     "Fríos",
+     "Fruver"
+    ],
+    "de": "nave"
+   },
+   {
+    "id": "numero_reclamo",
+    "etiqueta": "Número de reclamo",
+    "tipo": "texto",
+    "requerido": true,
+    "mayusculas": true
+   },
+   {
+    "id": "tienda",
+    "etiqueta": "Tienda",
+    "tipo": "texto",
+    "requerido": true
+   },
+   {
+    "id": "fecha_despacho",
+    "etiqueta": "Fecha de despacho",
+    "tipo": "fecha"
+   },
+   {
+    "id": "ruta",
+    "etiqueta": "Ruta / placa",
+    "tipo": "texto"
+   }
+  ],
+  "secciones": [
+   {
+    "tipo": "campos",
+    "titulo": "Datos del reclamo",
+    "campos": [
+     {
+      "id": "tipo_reclamo",
+      "etiqueta": "Tipo de reclamo",
+      "tipo": "opciones",
+      "opciones": [
+       "Faltante",
+       "Sobrante",
+       "Trocado",
+       "Avería / aplastado",
+       "Vencido / próximo a vencer",
+       "Mal paletizado",
+       "Temperatura",
+       "Otro"
+      ],
+      "requerido": true
+     },
+     {
+      "id": "codigo",
+      "etiqueta": "Código (SKU)",
+      "tipo": "texto"
+     },
+     {
+      "id": "cantidad_reclamada",
+      "etiqueta": "Cantidad reclamada",
+      "tipo": "numero",
+      "min": 0,
+      "max": 99999
+     },
+     {
+      "id": "pallet",
+      "etiqueta": "Pallet / etiqueta (LPN)",
+      "tipo": "texto",
+      "mayusculas": true
+     },
+     {
+      "id": "registro_auditoria",
+      "etiqueta": "Registro de auditoría relacionado",
+      "tipo": "texto"
+     },
+     {
+      "id": "auditor_libero",
+      "etiqueta": "Persona que liberó el pallet",
+      "tipo": "texto"
+     }
+    ]
+   },
+   {
+    "tipo": "checklist",
+    "id": "cruce",
+    "titulo": "Verificación cruzada",
+    "items": [
+     {
+      "n": 1,
+      "titulo": "El pallet fue auditado",
+      "detalle": "Existe registro de auditoría (chequeo, conteo ciego o liberación) del pallet reclamado.",
+      "critico": true
+     },
+     {
+      "n": 2,
+      "titulo": "La auditoría registró la línea",
+      "detalle": "La línea reclamada aparece en la auditoría con cantidad y referencia correctas.",
+      "critico": true
+     },
+     {
+      "n": 3,
+      "titulo": "Evidencia coherente",
+      "detalle": "Las fotos de la auditoría muestran el producto o el pallet en buen estado y completo.",
+      "critico": false
+     },
+     {
+      "n": 4,
+      "titulo": "Cargue sin novedad",
+      "detalle": "El formato de cargue no reporta diferencias de estibas ni daños.",
+      "critico": false
+     },
+     {
+      "n": 5,
+      "titulo": "Precinto íntegro en tienda",
+      "detalle": "La tienda recibió con el mismo número de precinto y sin señales de apertura.",
+      "critico": true
+     },
+     {
+      "n": 6,
+      "titulo": "Temperatura en rango",
+      "detalle": "El registro de temperatura del viaje no muestra desviaciones (si aplica).",
+      "critico": false
+     },
+     {
+      "n": 7,
+      "titulo": "Reclamo dentro del plazo",
+      "detalle": "La tienda reportó dentro del plazo acordado y con soporte (foto, acta de recibo).",
+      "critico": false
+     }
+    ]
+   },
+   {
+    "tipo": "campos",
+    "titulo": "Conclusión",
+    "campos": [
+     {
+      "id": "conclusion",
+      "etiqueta": "Dónde se originó el error",
+      "tipo": "opciones",
+      "opciones": [
+       "Escapó a la auditoría",
+       "Picking (no auditado)",
+       "Cargue",
+       "Transporte",
+       "Recibo en tienda",
+       "Reclamo no procede",
+       "Por definir"
+      ],
+      "requerido": true
+     },
+     {
+      "id": "procede",
+      "etiqueta": "¿El reclamo procede?",
+      "tipo": "opciones",
+      "opciones": [
+       "Sí",
+       "No",
+       "Parcial"
+      ]
+     },
+     {
+      "id": "accion",
+      "etiqueta": "Acción (retroalimentación, ajuste de muestreo, nota a transporte)",
+      "tipo": "area"
+     },
+     {
+      "id": "foto_soporte",
+      "etiqueta": "Soporte de la tienda",
+      "tipo": "foto"
+     }
+    ]
+   },
+   {
+    "tipo": "area",
+    "id": "respuesta_tienda",
+    "etiqueta": "Resumen de la respuesta enviada a la tienda"
+   }
+  ],
+  "firmas": [
+   {
+    "id": "firma_analista",
+    "etiqueta": "Firma del analista",
+    "pie": "Nombre y SAP"
+   },
+   {
+    "id": "firma_supervisor",
+    "etiqueta": "Firma del supervisor",
+    "pie": "Nombre y cargo"
+   }
+  ],
+  "version": 1
+ }
+]

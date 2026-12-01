@@ -77,7 +77,7 @@ const RESPONSABLES = ['Picking', 'Auditoría de despacho', 'Cargue', 'Transporte
 // «auto» se llena solo con el perfil del auditor (nombre, sap, nave, turno).
 const FORMATOS = [
   {
-    id: 'f1', codigo: 'FORMATO 1', titulo: 'EVALUACIÓN DE DESEMPEÑO – AUDITORES DE DESPACHO', subtitulo: 'EVALUACIÓN MENSUAL DE DESEMPEÑO Y KPIs', corto: 'Evaluación mensual (KPIs)',
+    id: 'f1', codigo: 'FORMATO 1', titulo: 'EVALUACIÓN DE DESEMPEÑO – AUDITORES DE DESPACHO', subtitulo: 'EVALUACIÓN MENSUAL DE DESEMPEÑO Y KPIs', corto: 'Evaluación mensual (KPIs)', categoria: 'Desempeño del auditor',
     descripcion: 'El supervisor califica 5 indicadores con su peso; la app sugiere el puntaje y calcula la nota final.',
     encabezado: [
       { id: 'auditor', etiqueta: 'Nombre del Auditor', tipo: 'auto', de: 'nombre' },
@@ -91,7 +91,7 @@ const FORMATOS = [
     firmas: [{ id: 'firma_supervisor', etiqueta: 'Firma del Supervisor Evaluador', pie: 'Nombre y Cargo' }, { id: 'firma_auditor', etiqueta: 'Firma del Auditor Evaluado', pie: 'Nombre y Cédula' }],
   },
   {
-    id: 'f2', codigo: 'FORMATO 2', titulo: 'AUDITORÍA AL AUDITOR – VERIFICACIÓN EN MUELLE', subtitulo: 'LISTA DE CHEQUEO DE OBSERVACIÓN EN PISO', corto: 'Chequeo en muelle (3 a 5 pallets)',
+    id: 'f2', codigo: 'FORMATO 2', titulo: 'AUDITORÍA AL AUDITOR – VERIFICACIÓN EN MUELLE', subtitulo: 'LISTA DE CHEQUEO DE OBSERVACIÓN EN PISO', corto: 'Chequeo en muelle (3 a 5 pallets)', categoria: 'Despacho y muelle',
     descripcion: 'Inspección aleatoria de 3 a 5 pallets ya liberados por el auditor antes de su cargue al vehículo.',
     instrucciones: 'Realizar una inspección aleatoria de 3 a 5 pallets ya liberados por el auditor antes de su cargue al vehículo.',
     encabezado: [
@@ -99,7 +99,7 @@ const FORMATOS = [
       { id: 'hora_turno', etiqueta: 'Hora / Turno', tipo: 'texto', de: 'turno' },
       { id: 'auditor', etiqueta: 'Auditor Evaluado', tipo: 'auto', de: 'nombre' },
       { id: 'sap', etiqueta: 'SAP del Auditor', tipo: 'auto', de: 'sap' },
-      { id: 'ruta', etiqueta: 'Ruta / Tienda Destino Auditada', tipo: 'texto', requerido: true },
+      { id: 'ruta', etiqueta: 'Ruta / Tienda Destino Auditada', tipo: 'texto', requerido: true, lista: 'ruta' },
       { id: 'muelle', etiqueta: 'Muelle / Zona de Precargue', tipo: 'texto' },
       { id: 'supervisor', etiqueta: 'Supervisor que Inspecciona', tipo: 'texto', requerido: true },
     ],
@@ -107,7 +107,7 @@ const FORMATOS = [
     firmas: [{ id: 'firma_supervisor', etiqueta: 'Firma del Supervisor', pie: 'Nombre y Cargo' }, { id: 'firma_auditor', etiqueta: 'Firma del Auditor', pie: 'Nombre y Cédula' }],
   },
   {
-    id: 'f3', codigo: 'FORMATO 3', titulo: 'AUDITORÍA DE CARGUE Y VEHÍCULO', subtitulo: 'INSPECCIÓN DEL VEHÍCULO, CARGUE, TEMPERATURA Y PRECINTO', corto: 'Cargue de vehículo y precinto',
+    id: 'f3', codigo: 'FORMATO 3', titulo: 'AUDITORÍA DE CARGUE Y VEHÍCULO', subtitulo: 'INSPECCIÓN DEL VEHÍCULO, CARGUE, TEMPERATURA Y PRECINTO', corto: 'Cargue de vehículo y precinto', categoria: 'Cargue y transporte',
     descripcion: 'Vehículo apto, estibas completas y en orden de entrega, temperatura (fríos) y número de precinto con foto.',
     encabezado: [
       { id: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', requerido: true, hoy: true },
@@ -117,8 +117,9 @@ const FORMATOS = [
       { id: 'placa', etiqueta: 'Placa del vehículo', tipo: 'texto', requerido: true, mayusculas: true },
       { id: 'conductor', etiqueta: 'Conductor', tipo: 'texto' },
       { id: 'transportadora', etiqueta: 'Transportadora', tipo: 'texto' },
-      { id: 'ruta', etiqueta: 'Ruta / Tiendas', tipo: 'texto', requerido: true },
+      { id: 'ruta', etiqueta: 'Ruta / Tiendas', tipo: 'texto', requerido: true, lista: 'ruta' },
       { id: 'muelle', etiqueta: 'Muelle', tipo: 'texto' },
+      { id: 'operadores', etiqueta: 'Operador(es) de cargue', tipo: 'texto', lista: 'operador' },
       { id: 'hora_inicio', etiqueta: 'Hora inicio de cargue', tipo: 'hora' },
       { id: 'hora_fin', etiqueta: 'Hora fin de cargue', tipo: 'hora' },
     ],
@@ -138,7 +139,7 @@ const FORMATOS = [
     firmas: [{ id: 'firma_auditor', etiqueta: 'Firma del Auditor', pie: 'Nombre y SAP' }, { id: 'firma_conductor', etiqueta: 'Firma del Conductor', pie: 'Nombre y Cédula' }],
   },
   {
-    id: 'f4', codigo: 'FORMATO 4', titulo: 'CONTEO CIEGO DE PALLET – VERIFICACIÓN DE PICKING', subtitulo: 'EXACTITUD POR LÍNEA ANTES DE LIBERAR', corto: 'Conteo ciego de pallet',
+    id: 'f4', codigo: 'FORMATO 4', titulo: 'CONTEO CIEGO DE PALLET – VERIFICACIÓN DE PICKING', subtitulo: 'EXACTITUD POR LÍNEA ANTES DE LIBERAR', corto: 'Conteo ciego de pallet', categoria: 'Picking e inventario',
     descripcion: 'Se cuenta primero (sin ver el sistema) y después se compara: faltantes, sobrantes y trocados por línea.',
     instrucciones: 'Cuente primero lo que hay físicamente (columna «Contado»). Solo después escriba la cantidad del sistema o manifiesto.',
     encabezado: [
@@ -146,20 +147,20 @@ const FORMATOS = [
       { id: 'auditor', etiqueta: 'Auditor', tipo: 'auto', de: 'nombre' },
       { id: 'sap', etiqueta: 'SAP del Auditor', tipo: 'auto', de: 'sap' },
       { id: 'pallet', etiqueta: 'Pallet / Etiqueta (LPN)', tipo: 'texto', requerido: true, mayusculas: true },
-      { id: 'tienda', etiqueta: 'Tienda destino', tipo: 'texto', requerido: true },
+      { id: 'tienda', etiqueta: 'Tienda destino', tipo: 'texto', requerido: true, lista: 'tienda' },
       { id: 'tarea', etiqueta: 'Pedido / Tarea', tipo: 'texto' },
-      { id: 'picker', etiqueta: 'Operador de picking', tipo: 'texto' },
+      { id: 'picker', etiqueta: 'Operador de picking', tipo: 'texto', lista: 'operador' },
     ],
     secciones: [{ tipo: 'lineas', min: 1, max: 60 }, { tipo: 'liberacion' }, { tipo: 'area', id: 'observaciones', etiqueta: 'Observaciones / Corrección hecha' }],
     firmas: [{ id: 'firma_auditor', etiqueta: 'Firma del Auditor', pie: 'Nombre y SAP' }],
   },
   {
-    id: 'f5', codigo: 'FORMATO 5', titulo: 'NOVEDAD / RECLAMO DE TIENDA', subtitulo: 'REGISTRO, CAUSA RAÍZ Y PLAN DE ACCIÓN', corto: 'Reclamo de tienda y causa raíz',
+    id: 'f5', codigo: 'FORMATO 5', titulo: 'NOVEDAD / RECLAMO DE TIENDA', subtitulo: 'REGISTRO, CAUSA RAÍZ Y PLAN DE ACCIÓN', corto: 'Reclamo de tienda y causa raíz', categoria: 'Reclamos de tienda',
     descripcion: 'Registra cada reclamo (faltante, sobrante, trocado, avería, vencido), su causa raíz y la acción. Alimenta los KPIs 1 y 3.',
     encabezado: [
       { id: 'fecha', etiqueta: 'Fecha del reclamo', tipo: 'fecha', requerido: true, hoy: true },
-      { id: 'tienda', etiqueta: 'Tienda', tipo: 'texto', requerido: true },
-      { id: 'ruta', etiqueta: 'Ruta', tipo: 'texto' },
+      { id: 'tienda', etiqueta: 'Tienda', tipo: 'texto', requerido: true, lista: 'tienda' },
+      { id: 'ruta', etiqueta: 'Ruta', tipo: 'texto', lista: 'ruta' },
       { id: 'fecha_despacho', etiqueta: 'Fecha de despacho', tipo: 'fecha' },
       { id: 'auditor', etiqueta: 'Auditor que liberó', tipo: 'auto', de: 'nombre' },
       { id: 'sap', etiqueta: 'SAP del Auditor', tipo: 'auto', de: 'sap' },
@@ -168,8 +169,9 @@ const FORMATOS = [
       { tipo: 'campos', titulo: 'Novedad', campos: [
         { id: 'tipo', etiqueta: 'Tipo de novedad', tipo: 'opciones', opciones: TIPOS_NOVEDAD, requerido: true },
         { id: 'critico', etiqueta: '¿Es reclamo crítico? (vencido, aplastado o mal paletizado)', tipo: 'opciones', opciones: ['No', 'Sí'] },
-        { id: 'sku', etiqueta: 'Código (SKU)', tipo: 'texto' },
-        { id: 'descripcion', etiqueta: 'Descripción del producto', tipo: 'texto' },
+        { id: 'sku', etiqueta: 'Código SAP del artículo (SKU)', tipo: 'texto', lista: 'articulo' },
+        { id: 'descripcion', etiqueta: 'Artículo / producto', tipo: 'texto', lista: 'producto' },
+        { id: 'operadores', etiqueta: 'Operador(es) que armó / cargó', tipo: 'texto', lista: 'operador' },
         { id: 'cantidad', etiqueta: 'Cantidad (unidades o cajas)', tipo: 'numero', min: 0, max: 99999 },
         { id: 'pallets_ruta', etiqueta: 'Pallets despachados en esa ruta', tipo: 'numero', min: 0, max: 999 },
         { id: 'foto_evidencia', etiqueta: 'Foto de evidencia', tipo: 'foto' },
@@ -223,7 +225,7 @@ function automaticoDe(c, etiqueta) {
   if (AUTOMATICOS[c.de]) return c.de;
   if (c.tipo && !['texto', 'auto', 'opciones'].includes(c.tipo)) return '';
   const e = etiqueta.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  if (/supervisor|firma|evaluador|jefe|conductor|operador/.test(e)) return '';
+  if (/supervisor|firma|evaluador|jefe|conductor|operador|articulo|producto|sku|material|referencia/.test(e)) return ''; // «Código SAP del artículo» no es el SAP del auditor
   if (/\bsap\b|id empleado|codigo del auditor/.test(e)) return 'sap';
   if (/\bauditor\b/.test(e) && !/cedula/.test(e)) return 'nombre';
   if (/^(cedi \/ )?nave\b/.test(e)) return 'nave';
@@ -236,7 +238,7 @@ function automaticoDe(c, etiqueta) {
 function limpiarPlantilla(x, { id = '' } = {}) {
   const avisos = [];
   const src = x && typeof x === 'object' ? (x.formato && typeof x.formato === 'object' ? x.formato : x) : {};
-  const usados = new Set(['auditor', 'sap', 'nave', 'turno', 'fecha', 'kpis', 'pallets', 'lineas', 'reproceso', 'liberado', 'foto_escaneo']);
+  const usados = new Set(['auditor', 'sap', 'nave', 'turno', 'fecha', 'kpis', 'pallets', 'lineas', 'reproceso', 'liberado', 'foto_escaneo', 'evidencias']);
   const unico = (base, pref) => { let b = slug(base) || pref; if (/^\d/.test(b)) b = pref + '_' + b; let k = b, i = 2; while (usados.has(k)) k = `${b}_${i++}`; usados.add(k); return k; };
   const vistos = new Set();
   const numeroP = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v)) ? undefined : Number(v));
@@ -265,6 +267,7 @@ function limpiarPlantilla(x, { id = '' } = {}) {
     if (verdad(c.requerido)) o.requerido = true;
     if (o.tipo === 'numero') { const mi = numeroP(c.min), ma = numeroP(c.max); if (mi !== undefined) o.min = mi; if (ma !== undefined) o.max = ma; if (verdad(c.decimales) || Number(c.decimales) > 0) o.decimales = 1; }
     if (o.tipo === 'texto' && verdad(c.mayusculas)) o.mayusculas = true;
+    if (o.tipo === 'texto' && LISTAS_VALIDAS.includes(c.lista)) o.lista = c.lista; // lista desplegable que aprende
     return o;
   };
 
@@ -297,6 +300,7 @@ function limpiarPlantilla(x, { id = '' } = {}) {
         const o = { id: k, etiqueta, tipo: TIPOS_COLUMNA.includes(c.tipo) ? c.tipo : 'texto' };
         if (o.tipo === 'opciones') { const ops = [...new Set((Array.isArray(c.opciones) ? c.opciones : String(c.opciones || '').split(/[,;|]/)).map((z) => txtP(z, 40)).filter(Boolean))].slice(0, 20); if (ops.length < 2) o.tipo = 'texto'; else o.opciones = ops; }
         if (o.tipo === 'sino' && verdad(c.critico)) o.critico = true;
+        if (o.tipo === 'texto' && LISTAS_VALIDAS.includes(c.lista)) o.lista = c.lista;
         return o;
       }).filter(Boolean).slice(0, 8);
       if (!columnas.length) { avisos.push(`Se quitó la tabla «${txtP(s.titulo, 60) || 'sin título'}» porque no tenía columnas.`); continue; }
@@ -328,7 +332,96 @@ function limpiarPlantilla(x, { id = '' } = {}) {
   };
   if (!f.instrucciones) delete f.instrucciones;
   if (!f.subtitulo) delete f.subtitulo;
+  // Categoría (filtro de la pestaña Plantillas), de dónde salió (f2, c-…) y la fuente confiable del catálogo
+  const categoria = txtP(src.categoria, 40); if (categoria) f.categoria = categoria;
+  const origen = txtP(src.origen, 40); if (/^(f[1-5]|c-[\w-]{1,36})$/.test(origen)) f.origen = origen;
+  const fuente = (Array.isArray(src.fuente) ? src.fuente : []).slice(0, 6).filter((x) => x && typeof x === 'object')
+    .map((x) => ({ titulo: txtP(x.titulo, 120), url: /^https:\/\/[^\s"'<>]{4,300}$/.test(String(x.url || '')) ? String(x.url) : '' })).filter((x) => x.titulo || x.url);
+  if (fuente.length) f.fuente = fuente;
   return { formato: f, avisos };
+}
+
+// ---------------------------------------------------------------------------------------------
+// LISTAS DESPLEGABLES QUE APRENDEN: tipos de valores que la nube cuenta en la hoja «catalogos» y que la app
+// ofrece con <datalist> (también sin señal). Un campo de texto usa una lista si su definición trae «lista»
+// o si su etiqueta lo dice (p. ej. «Código SAP del artículo», «Operador», «Tienda», «Ruta»).
+const TIPOS_LISTA = ['articulo', 'producto', 'operador', 'tienda', 'ruta'];
+const NOMBRES_LISTA = { articulo: 'Artículos (código SAP)', producto: 'Productos', operador: 'Operadores', tienda: 'Tiendas', ruta: 'Rutas' };
+const LISTAS_VALIDAS = TIPOS_LISTA.concat(['ninguna']);
+const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+function listaDeCampo(c) {
+  if (!c || typeof c !== 'object' || c.de || c.tipo === 'auto') return '';
+  if (TIPOS_LISTA.includes(c.lista)) return c.lista;
+  if (c.lista === 'ninguna' || (c.tipo && c.tipo !== 'texto')) return '';
+  const e = sinTildes(c.etiqueta).toLowerCase().trim();
+  if (/\bsku\b|codigo sap|sap del articulo|codigo del (articulo|producto)|^referencia\b/.test(e)) return 'articulo';
+  if (/operador|picker|alistador|montacarguista|quien (armo|cargo)/.test(e)) return 'operador';
+  if (/^ruta\b/.test(e)) return 'ruta';
+  if (/\btienda\b/.test(e)) return 'tienda';
+  if (/^(articulo|producto)\b|^descripcion( del (articulo|producto))?$/.test(e)) return 'producto';
+  return '';
+}
+// Clave para no repetir valores («ara 12» = «ARA  12» = «Ará 12»)
+const claveCatalogo = (v) => sinTildes(v).replace(/\s+/g, ' ').trim().toUpperCase();
+// Valores de las listas que trae un formato lleno: [{ tipo, valor, descripcion }] (descripcion: la del artículo)
+function valoresCatalogo(fid, d) {
+  const f = formato(fid); if (!f || !d || typeof d !== 'object') return [];
+  const out = [], vistos = new Set();
+  const limpio = (v, max = 80) => (v === null || v === undefined || typeof v === 'object' ? '' : String(v).replace(/\s+/g, ' ').trim().slice(0, max));
+  const nada = (v) => !v || /^(n\/?a|-+|—|\.+|ninguno|ninguna|no aplica|sin dato|x)$/i.test(v);
+  const poner = (tipo, v, desc) => {
+    const partes = tipo === 'operador' ? limpio(v, 200).split(/\s*[,;/+]\s*|\s+y\s+/i) : [v];
+    for (const p of partes) {
+      const valor = limpio(p); if (nada(valor) || (tipo !== 'articulo' && valor.length < 2)) continue;
+      const k = tipo + '|' + claveCatalogo(valor); if (vistos.has(k)) continue; vistos.add(k);
+      out.push({ tipo, valor, descripcion: tipo === 'articulo' ? limpio(desc, 120) : '' });
+    }
+  };
+  const grupo = (campos, obj) => {
+    const prod = campos.find((c) => listaDeCampo(c) === 'producto');
+    for (const c of campos) { const t = listaDeCampo(c); if (t) poner(t, obj[c.id], t === 'articulo' && prod ? obj[prod.id] : ''); }
+  };
+  grupo(f.encabezado, d);
+  for (const s of f.secciones) {
+    if (s.tipo === 'campos') grupo(s.campos, d);
+    if (s.tipo === 'pallets') for (const p of d.pallets || []) { if (p) { poner('articulo', p.sap, p.articulo); poner('producto', p.articulo); poner('operador', p.operador); } }
+    if (s.tipo === 'lineas' && s.columnas) { for (const fila of d[s.id] || []) if (fila && typeof fila === 'object') grupo(s.columnas, fila); }
+    else if (s.tipo === 'lineas') { for (const l of d.lineas || []) if (l) { poner('articulo', l.sku, l.descripcion); poner('producto', l.descripcion); poner('operador', l.operador); } }
+  }
+  return out.slice(0, 200);
+}
+
+// «Copiar y editar» un formato fijo: lo pasa al esquema de los personalizados (los fijos no se modifican).
+// Lo que solo existe en los fijos se convierte: KPIs → lista con puntaje, pallets → lista + tabla de pallets,
+// conteo ciego → tabla de líneas, liberación y reproceso → campos con opciones.
+function plantillaDesdeFijo(fid) {
+  const f = FORMATOS.find((x) => x.id === fid); if (!f) throw new Error('Formato desconocido: ' + fid);
+  const copia = (x) => JSON.parse(JSON.stringify(x));
+  const secciones = [];
+  for (const s of f.secciones) {
+    if (s.tipo === 'kpis') secciones.push({ tipo: 'checklist', titulo: 'Indicadores (KPIs)', escala: 'puntaje', items: KPIS.map((k) => ({ titulo: k.nombre, texto: `${k.mide} Meta: ${k.meta}. Peso ${Math.round(k.peso * 100)} %.`, critico: k.peso >= 0.2 })) });
+    if (s.tipo === 'pallets') {
+      secciones.push({ tipo: 'checklist', titulo: 'Aspectos a verificar en el pallet liberado', escala: 'sino', items: s.items.map((it) => ({ titulo: it.titulo, texto: it.texto, critico: it.critico })) });
+      secciones.push({ tipo: 'lineas', titulo: 'Pallets revisados', min: s.min, max: s.max, filas: s.max, columnas: [{ etiqueta: 'Pallet / etiqueta', tipo: 'texto' }, { etiqueta: 'Código SAP del artículo', tipo: 'texto', lista: 'articulo' }, { etiqueta: 'Artículo / producto', tipo: 'texto', lista: 'producto' }, { etiqueta: 'Operador que armó', tipo: 'texto', lista: 'operador' }, { etiqueta: 'Hallazgo', tipo: 'texto' }, { etiqueta: '¿Aprobado?', tipo: 'sino', critico: true }] });
+    }
+    if (s.tipo === 'reproceso') secciones.push({ tipo: 'campos', titulo: 'Reproceso', campos: [{ etiqueta: '¿Requiere reproceso inmediato?', tipo: 'opciones', opciones: ['No', 'Sí'] }] });
+    if (s.tipo === 'checklist') secciones.push({ tipo: 'checklist', titulo: s.titulo, escala: 'sino', items: s.items.map((it) => ({ titulo: it.titulo, texto: it.texto + (it.soloFrios ? ' (solo fríos)' : ''), critico: it.critico })) });
+    if (s.tipo === 'campos') secciones.push({ tipo: 'campos', titulo: s.titulo, campos: copia(s.campos) });
+    if (s.tipo === 'lineas') secciones.push({ tipo: 'lineas', titulo: 'Líneas contadas', min: 1, max: s.max || 30, filas: 15, columnas: [{ etiqueta: 'Código SAP del artículo', tipo: 'texto', lista: 'articulo' }, { etiqueta: 'Artículo / producto', tipo: 'texto', lista: 'producto' }, { etiqueta: 'Contado', tipo: 'numero' }, { etiqueta: 'Sistema', tipo: 'numero' }, { etiqueta: '¿Cuadra?', tipo: 'sino', critico: true }, { etiqueta: 'Operador', tipo: 'texto', lista: 'operador' }, { etiqueta: 'Obs.', tipo: 'texto' }] });
+    if (s.tipo === 'liberacion') secciones.push({ tipo: 'campos', titulo: 'Liberación', campos: [{ etiqueta: '¿Se liberó el pallet?', tipo: 'opciones', opciones: ['Sí', 'No, reproceso'], requerido: true }] });
+    if (s.tipo === 'area') secciones.push({ tipo: 'area', id: s.id, etiqueta: s.etiqueta });
+  }
+  return { codigo: `${f.codigo}-P`, titulo: f.titulo, subtitulo: f.subtitulo, corto: `${f.corto} (personalizado)`.slice(0, 60), descripcion: f.descripcion, instrucciones: f.instrucciones,
+    categoria: f.categoria, origen: f.id, encabezado: copia(f.encabezado), secciones, firmas: copia(f.firmas || []) };
+}
+// Campos de artículo y operador que se agregan a los formatos personalizados nuevos (se pueden quitar en el editor)
+const SECCION_ARTICULO = () => ({ tipo: 'campos', titulo: 'Artículo y operador', campos: [
+  { id: 'sap_articulo', etiqueta: 'Código SAP del artículo', tipo: 'texto', lista: 'articulo' },
+  { id: 'articulo', etiqueta: 'Artículo / producto', tipo: 'texto', lista: 'producto' },
+  { id: 'operadores', etiqueta: 'Operador(es) (quien armó / cargó)', tipo: 'texto', lista: 'operador' }] });
+function tieneCamposArticulo(def) {
+  const todos = [...(def?.encabezado || []), ...(def?.secciones || []).flatMap((s) => s.campos || s.columnas || [])];
+  return ['articulo', 'producto', 'operador'].every((t) => todos.some((c) => listaDeCampo(c) === t));
 }
 
 // Pone en los datos lo que le falte según la definición (p. ej. un borrador de una versión anterior del formato)
@@ -339,6 +432,9 @@ function completarDatos(fid, d) {
   for (const s of f.secciones) {
     if (s.tipo === 'checklist') d[s.id] = s.items.map((it) => (Array.isArray(d[s.id]) ? d[s.id].find((x) => x && x.n === it.n) : null) || { n: it.n, valor: '', obs: '' });
     if (s.tipo === 'lineas' && s.columnas && !Array.isArray(d[s.id])) d[s.id] = [filaVacia(s)];
+    // Registros y borradores de antes de los campos de artículo y operador
+    if (s.tipo === 'pallets' && Array.isArray(d.pallets)) for (const p of d.pallets) { if (p && typeof p === 'object') for (const k of ['sap', 'articulo', 'operador']) if (p[k] === undefined) p[k] = ''; }
+    if (s.tipo === 'lineas' && !s.columnas && Array.isArray(d.lineas)) for (const l of d.lineas) { if (l && typeof l === 'object' && l.operador === undefined) l.operador = ''; }
   }
   return d;
 }
@@ -367,6 +463,7 @@ function datosIniciales(fid, auditor = {}, hoy = new Date()) {
     if (s.tipo === 'liberacion') d.liberado = '';
     if (s.tipo === 'area') d[s.id] = '';
   }
+  d.evidencias = []; // sección «Evidencia» (fotos y videos cortos): va en TODOS los formatos, fijos y personalizados
   for (const fi of f.firmas || []) d[fi.id] = '';
   return d;
 }
@@ -381,8 +478,9 @@ function datosEnBlanco(fid) {
   }
   return d;
 }
-const palletVacio = (n) => ({ id: 'Pallet ' + n, items: ITEMS_PALLET.map((it) => ({ n: it.n, valor: '', obs: '', foto: '' })) });
-const lineaVacia = () => ({ sku: '', descripcion: '', contado: '', sistema: '', trocado: false, obs: '' });
+// Pallet del Formato 2: sap = código SAP del artículo con hallazgo, articulo = producto, operador = quien armó el pallet
+const palletVacio = (n) => ({ id: 'Pallet ' + n, sap: '', articulo: '', operador: '', items: ITEMS_PALLET.map((it) => ({ n: it.n, valor: '', obs: '', foto: '' })) });
+const lineaVacia = () => ({ sku: '', descripcion: '', contado: '', sistema: '', trocado: false, operador: '', obs: '' });
 
 const numero = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v)) ? null : Number(v));
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -429,7 +527,8 @@ function calcular(fid, d) {
           ok = false;
           const def = ITEMS_PALLET.find((x) => x.n === it.n);
           if (def?.critico) criticos++;
-          m.hallazgos.push({ item: `${p.id} · ${it.n}. ${def?.titulo || ''}`, texto: it.obs || def?.texto || '', critico: !!def?.critico, foto: it.foto || '' });
+          const extra = [p.sap || p.articulo ? `Artículo ${[p.sap, p.articulo].filter(Boolean).join(' ')}` : '', p.operador ? `Operador ${p.operador}` : ''].filter(Boolean).join(' · ');
+          m.hallazgos.push({ item: `${p.id} · ${it.n}. ${def?.titulo || ''}`, texto: [it.obs || def?.texto || '', extra].filter(Boolean).join(' · '), critico: !!def?.critico, foto: it.foto || '', sap: p.sap || '', operador: p.operador || '' });
         }
       }
       if (ok) aprobados++;
@@ -479,7 +578,7 @@ function calcular(fid, d) {
       if (l.trocado) trocados++;
       if (dif !== 0 || l.trocado) {
         malas++;
-        m.hallazgos.push({ item: `${l.sku || 'Sin código'} ${l.descripcion || ''}`.trim(), texto: [dif < 0 ? `Faltan ${-dif}` : '', dif > 0 ? `Sobran ${dif}` : '', l.trocado ? 'Trocado' : '', l.obs || ''].filter(Boolean).join(' · '), critico: true });
+        m.hallazgos.push({ item: `${l.sku || 'Sin código'} ${l.descripcion || ''}`.trim(), texto: [dif < 0 ? `Faltan ${-dif}` : '', dif > 0 ? `Sobran ${dif}` : '', l.trocado ? 'Trocado' : '', l.obs || '', l.operador ? `Operador ${l.operador}` : ''].filter(Boolean).join(' · '), critico: true, sap: l.sku || '', operador: l.operador || '' });
       }
     }
     m.lineas = lineas; m.lineasError = malas; m.faltantes = faltan; m.sobrantes = sobran; m.trocados = trocados;
@@ -491,7 +590,7 @@ function calcular(fid, d) {
     const critico = d.critico === 'Sí' || /Vencido|Avería|Mal paletizado/.test(String(d.tipo || ''));
     m.tipo = d.tipo || ''; m.critico = critico; m.cantidad = numero(d.cantidad) || 0;
     m.abierta = String(d.estado || 'Abierta') !== 'Cerrada';
-    m.hallazgos.push({ item: `${d.tipo || 'Novedad'} · ${d.tienda || ''}`, texto: `${d.sku || ''} ${d.descripcion || ''} · ${m.cantidad} · ${d.responsable_area || 'origen por definir'}`.trim(), critico });
+    m.hallazgos.push({ item: `${d.tipo || 'Novedad'} · ${d.tienda || ''}`, texto: `${d.sku || ''} ${d.descripcion || ''} · ${m.cantidad} · ${d.responsable_area || 'origen por definir'}${d.operadores ? ' · operador ' + d.operadores : ''}`.trim(), critico, sap: d.sku || '', operador: d.operadores || '' });
     m.resumen = `${d.tipo || 'Novedad'} en ${d.tienda || 'tienda'}${critico ? ' (crítico)' : ''} · ${m.abierta ? 'abierta' : 'cerrada'}`;
     return m;
   }
@@ -598,7 +697,9 @@ function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {}, enBlan
     if (s.tipo === 'pallets') {
       partes.push(f.instrucciones ? `<p><i>Instrucciones: ${esc(f.instrucciones)}</i></p>` : '');
       for (const p of d.pallets || []) {
-        partes.push(`<table class="t"><tr><th colspan="4">${esc(p.id)}</th></tr><tr><th>N°</th><th>Aspecto a Verificar en el Pallet Liberado</th><th>Cumple</th><th>Observaciones / Hallazgo</th></tr>
+        const datosPallet = enBlanco ? 'Código SAP del artículo: __________ · Artículo / producto: ____________________ · Operador que armó: ______________'
+          : [p.sap ? `Código SAP del artículo: ${esc(p.sap)}` : '', p.articulo ? `Artículo / producto: ${esc(p.articulo)}` : '', p.operador ? `Operador que armó: ${esc(p.operador)}` : ''].filter(Boolean).join(' · ');
+        partes.push(`<table class="t"><tr><th colspan="4">${esc(p.id)}</th></tr>${datosPallet ? `<tr><td colspan="4">${datosPallet}</td></tr>` : ''}<tr><th>N°</th><th>Aspecto a Verificar en el Pallet Liberado</th><th>Cumple</th><th>Observaciones / Hallazgo</th></tr>
           ${p.items.map((it) => { const def = ITEMS_PALLET.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${enBlanco ? '☐ Sí ☐ No' : marca(it.valor)}</td><td>${esc(it.obs)}${img(foto(it.foto), 120)}</td></tr>`; }).join('')}</table>`);
       }
       partes.push(enBlanco ? `<table class="t"><tr><td><b>Total Pallets Revisados:</b> ____</td><td><b>Pallets Aprobados sin Hallazgos:</b> ____</td></tr>
@@ -623,9 +724,9 @@ function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {}, enBlan
         ${filas.map((x, i) => `<tr><td class="c">${i + 1}</td>${s.columnas.map((c) => `<td class="${c.tipo === 'sino' || c.tipo === 'numero' ? 'c' : ''} ${c.tipo === 'sino' && x[c.id] === 'no' ? 'mal' : ''}">${celda(c, x[c.id])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${s.columnas.length + 1}">Sin filas</td></tr>`}</table>`);
     } else if (s.tipo === 'lineas') {
       partes.push(f.instrucciones ? `<p><i>${esc(f.instrucciones)}</i></p>` : '');
-      partes.push(`<table class="t"><tr><th>Código</th><th>Descripción</th><th>Contado</th><th>Sistema</th><th>Diferencia</th><th>Trocado</th><th>Obs.</th></tr>
-        ${(enBlanco ? Array.from({ length: 15 }, lineaVacia) : (d.lineas || []).filter((l) => l.sku || l.contado !== '')).map((l) => { const dif = numero(l.contado) !== null && numero(l.sistema) !== null ? numero(l.contado) - numero(l.sistema) : ''; return `<tr><td>${esc(l.sku)}</td><td>${esc(l.descripcion)}</td><td class="c">${esc(l.contado)}</td><td class="c">${esc(l.sistema)}</td><td class="c ${dif ? 'mal' : ''}">${dif === '' ? '' : dif > 0 ? '+' + dif : dif}</td><td class="c">${l.trocado ? '✘' : ''}</td><td>${esc(l.obs)}</td></tr>`; }).join('')}
-        <tr><td colspan="7"><b>Exactitud por línea:</b> ${m.exactitud ?? '—'}% · Faltantes ${m.faltantes} · Sobrantes ${m.sobrantes} · Trocados ${m.trocados}</td></tr></table>`);
+      partes.push(`<table class="t"><tr><th>Código SAP</th><th>Artículo / producto</th><th>Contado</th><th>Sistema</th><th>Diferencia</th><th>Trocado</th><th>Operador</th><th>Obs.</th></tr>
+        ${(enBlanco ? Array.from({ length: 15 }, lineaVacia) : (d.lineas || []).filter((l) => l.sku || l.contado !== '')).map((l) => { const dif = numero(l.contado) !== null && numero(l.sistema) !== null ? numero(l.contado) - numero(l.sistema) : ''; return `<tr><td>${esc(l.sku)}</td><td>${esc(l.descripcion)}</td><td class="c">${esc(l.contado)}</td><td class="c">${esc(l.sistema)}</td><td class="c ${dif ? 'mal' : ''}">${dif === '' ? '' : dif > 0 ? '+' + dif : dif}</td><td class="c">${l.trocado ? '✘' : ''}</td><td>${esc(l.operador)}</td><td>${esc(l.obs)}</td></tr>`; }).join('')}
+        <tr><td colspan="8"><b>Exactitud por línea:</b> ${m.exactitud ?? '—'}% · Faltantes ${m.faltantes} · Sobrantes ${m.sobrantes} · Trocados ${m.trocados}</td></tr></table>`);
     }
     if (s.tipo === 'liberacion') partes.push(`<p><b>¿Pallet liberado?</b> ${enBlanco ? '[ ] Sí [ ] No, reproceso' : esc(d.liberado)}</p>`);
     if (s.tipo === 'reproceso') { /* va en la tabla de totales */ }
@@ -633,6 +734,7 @@ function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {}, enBlan
   }
   if ((fid === 'f3' || f.personalizado) && !enBlanco) partes.push(`<p><b>Resultado:</b> ${esc(m.resumen)}</p>`);
   if (f.personalizado && f.instrucciones) partes.unshift(`<p><i>Instrucciones: ${esc(f.instrucciones)}</i></p>`);
+  partes.push(htmlEvidencias(d, { enBlanco, foto })); // sección «Evidencia» al final de cualquier formato
   if (d.foto_escaneo && foto(d.foto_escaneo)) partes.push(`<div class="caja"><b>Anexo: formato en papel escaneado</b> (leído con IA y revisado por quien lo envió)<br>${img(foto(d.foto_escaneo), 520)}</div>`);
   const firmas = (f.firmas || []).map((fi) => `<td class="firma">${img(d[fi.id], 70) || '<div style="height:60px"></div>'}<div class="linea">${esc(fi.etiqueta)}</div><small>${esc(fi.pie)}</small></td>`).join('');
   const fecha = registro.creado ? new Date(new Date(registro.creado).getTime() - 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : '';
@@ -653,6 +755,51 @@ ${partes.join('\n')}
 <table><tr>${firmas}</tr></table>
 <div class="pie">${esc(auditor.nombre || d.auditor || '')} · SAP ${esc(auditor.sap || d.sap || '')} · Registro ${esc(registro.id || 'borrador')}${fecha ? ' · ' + esc(fecha) : ''}${enBlanco ? ' · Para llenar a mano y escanear con la app' : ' · ' + esc(m.resumen)}</div>
 </body></html>`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// EVIDENCIA: fotos y videos cortos al final de TODOS los formatos (fijos y personalizados), aunque la
+// definición no la traiga. datos.evidencias = [{ tipo: 'foto'|'video', clave ('local:…' en el celular; id de
+// Drive ya enviado), nota, bytes, duracion (s, solo videos), fecha, miniatura (JPEG pequeño en data:),
+// qr (PNG en data: con el enlace del video), nombre }]. La pantalla está en evidencia.js; la nube en Evidencia.gs.
+const LIMITES_EVIDENCIA = { fotos: 12, videos: 3, segundos: 30, bytesVideo: 20 * 1024 * 1024 };
+const ID_DRIVE = /^[\w-]{20,80}$/;
+const DATO_IMAGEN = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+// Valida la lista (la usan la app y la nube antes de guardar): tipos, claves, topes y miniaturas seguras.
+function limpiarEvidencias(lista) {
+  const out = [], cuenta = { foto: 0, video: 0 };
+  for (const e of Array.isArray(lista) ? lista.slice(0, 40) : []) {
+    if (!e || typeof e !== 'object' || (e.tipo !== 'foto' && e.tipo !== 'video')) continue;
+    const clave = String(e.clave || '');
+    if (!ID_DRIVE.test(clave) && !/^local:[\w-]{4,60}$/.test(clave)) continue;
+    if (cuenta[e.tipo] >= (e.tipo === 'foto' ? LIMITES_EVIDENCIA.fotos : LIMITES_EVIDENCIA.videos)) continue;
+    cuenta[e.tipo]++;
+    const x = { tipo: e.tipo, clave, nota: txtP(e.nota, 200), bytes: Math.max(0, Math.round(Number(e.bytes) || 0)), fecha: txtP(e.fecha, 30) };
+    if (e.tipo === 'video') x.duracion = Math.max(0, Math.round((Number(e.duracion) || 0) * 10) / 10);
+    if (typeof e.miniatura === 'string' && e.miniatura.length <= 120000 && DATO_IMAGEN.test(e.miniatura)) x.miniatura = e.miniatura;
+    if (typeof e.qr === 'string' && e.qr.length <= 30000 && DATO_IMAGEN.test(e.qr)) x.qr = e.qr;
+    if (e.nombre) x.nombre = txtP(e.nombre, 90);
+    out.push(x);
+  }
+  return out;
+}
+// Sección «Evidencia» del PDF: miniaturas de fotos y videos (3 por fila) con su enlace de Drive y el QR del video.
+function htmlEvidencias(d, { enBlanco = false, foto = () => '' } = {}) {
+  if (enBlanco) return `<div class="caja"><b>Evidencia:</b> las fotos (máx. ${LIMITES_EVIDENCIA.fotos}) y los videos cortos (máx. ${LIMITES_EVIDENCIA.videos}, de ${LIMITES_EVIDENCIA.segundos} s) se adjuntan en la app al pasar este formato.</div>`;
+  const l = limpiarEvidencias(d && d.evidencias);
+  if (!l.length) return '<table class="t"><tr><th>Evidencia</th></tr><tr><td>Sin fotos ni videos adjuntos.</td></tr></table>';
+  const nf = l.filter((e) => e.tipo === 'foto').length, n = { foto: 0, video: 0 };
+  const celdas = l.map((e) => {
+    const k = ++n[e.tipo], src = e.miniatura || (e.tipo === 'foto' ? foto(e.clave) : '');
+    const url = ID_DRIVE.test(e.clave) ? `https://drive.google.com/file/d/${e.clave}/view` : '';
+    const titulo = e.tipo === 'foto' ? `Foto ${k}` : `&#9654; Video ${k}${e.duracion ? ` · ${Math.round(e.duracion)} s` : ''}`;
+    return `<td style="width:33%;text-align:center">${img(src, 130) || '<div style="height:50px"></div>'}<br><b>${titulo}</b>${e.nota ? ` · ${esc(e.nota)}` : ''}`
+      + (url ? `<br><a href="${url}">${e.tipo === 'video' ? 'Ver el video en Drive' : 'Ver la foto completa'}</a>${e.tipo === 'video' ? `<br><small style="word-break:break-all">${url}</small>` : ''}` : e.tipo === 'video' ? '<br><small>(el video se sube al enviar)</small>' : '')
+      + (e.qr ? `<br><img src="${e.qr}" alt="QR del video" style="width:86px;height:86px">` : '') + '</td>';
+  });
+  const filas = [];
+  for (let i = 0; i < celdas.length; i += 3) filas.push(`<tr>${celdas.slice(i, i + 3).join('')}${'<td style="border:none"></td>'.repeat(Math.max(0, 3 - celdas.slice(i, i + 3).length))}</tr>`);
+  return `<table class="t"><tr><th colspan="3">Evidencia (${nf} foto(s) · ${l.length - nf} video(s))</th></tr>${filas.join('')}</table>`;
 }
 
 // Nombre del archivo PDF (con nombre y SAP del auditor)
@@ -676,12 +823,12 @@ function esquemaEscaneo(fid) {
     camposLegibles(f.encabezado).forEach((c) => l.push('  ' + desc(c)));
     for (const s of f.secciones) {
       if (s.tipo === 'kpis') l.push('"kpis": lista de 5 objetos {"id", "resultado": número leído, "puntaje": 1 a 5 si está marcado} con id ' + KPIS.map((k) => `"${k.id}" = ${k.nombre}`).join('; '));
-      if (s.tipo === 'pallets') l.push(`"pallets": lista de ${s.min} a ${s.max} objetos {"id": identificación del pallet, "items": [{"n": 1 a 8, "valor": "si" | "no", "obs": texto del hallazgo}]}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
+      if (s.tipo === 'pallets') l.push(`"pallets": lista de ${s.min} a ${s.max} objetos {"id": identificación del pallet, "sap": código SAP del artículo con hallazgo, "articulo": artículo / producto, "operador": operador que armó el pallet, "items": [{"n": 1 a 8, "valor": "si" | "no", "obs": texto del hallazgo}]}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
       if (s.tipo === 'reproceso') l.push('"reproceso": "Sí" | "No"');
       if (s.tipo === 'checklist') l.push(`"${s.id}": lista de {"n", "valor": ${s.escala === 'puntaje' ? 'número de 1 a 5 (el puntaje marcado)' : '"si" | "no" | "na"'}, "obs"}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
       if (s.tipo === 'campos') camposLegibles(s.campos).forEach((c) => l.push('  ' + desc(c)));
       if (s.tipo === 'lineas' && s.columnas) l.push(`"${s.id}": lista de filas (${s.titulo}), cada una {${s.columnas.map((c) => `"${c.id}": ${c.tipo === 'numero' ? 'número' : c.tipo === 'sino' ? '"si" | "no" | "na"' : c.tipo === 'fecha' ? '"AAAA-MM-DD"' : c.tipo === 'hora' ? '"HH:MM"' : c.tipo === 'opciones' ? c.opciones.map((o) => JSON.stringify(o)).join(' | ') : 'texto'} (${c.etiqueta})`).join(', ')}}`);
-      else if (s.tipo === 'lineas') l.push('"lineas": lista de {"sku", "descripcion", "contado": número, "sistema": número, "trocado": true | false, "obs"}');
+      else if (s.tipo === 'lineas') l.push('"lineas": lista de {"sku", "descripcion", "contado": número, "sistema": número, "trocado": true | false, "operador", "obs"}');
       if (s.tipo === 'liberacion') l.push('"liberado": "Sí" | "No, reproceso"');
       if (s.tipo === 'area') l.push(`"${s.id}": texto (${s.etiqueta})`);
     }
@@ -727,6 +874,7 @@ function aplicarEscaneo(fid, datos, leido) {
       leidos.forEach((p, i) => {
         const dest = d.pallets[i];
         if (p?.id) dest.id = textoLeido(p.id, 60);
+        for (const k of ['sap', 'articulo', 'operador']) { const v = textoLeido(p?.[k], k === 'sap' ? 30 : 120); if (v) dest[k] = v; }
         (Array.isArray(p?.items) ? p.items : []).forEach((it, k) => {
           const n = Number(it?.n) || k + 1, t = dest.items.find((y) => y.n === n); if (!t) return;
           const v = sinoDe(it?.valor); if (v) t.valor = v;
@@ -755,7 +903,7 @@ function aplicarEscaneo(fid, datos, leido) {
       }))).filter((fila) => s.columnas.some((c) => fila[c.id] !== ''));
       if (ls.length) { d[s.id] = ls; llenos.push(`${s.titulo} (${ls.length} fila(s))`); }
     } else if (s.tipo === 'lineas' && Array.isArray(x.lineas)) {
-      const ls = x.lineas.slice(0, s.max || 40).map((l) => ({ sku: textoLeido(l?.sku, 30), descripcion: textoLeido(l?.descripcion, 120), contado: String(numeroLeido(l?.contado)), sistema: String(numeroLeido(l?.sistema)), trocado: l?.trocado === true || sinoDe(l?.trocado) === 'si', obs: textoLeido(l?.obs, 200) }))
+      const ls = x.lineas.slice(0, s.max || 40).map((l) => ({ sku: textoLeido(l?.sku, 30), descripcion: textoLeido(l?.descripcion, 120), contado: String(numeroLeido(l?.contado)), sistema: String(numeroLeido(l?.sistema)), trocado: l?.trocado === true || sinoDe(l?.trocado) === 'si', operador: textoLeido(l?.operador, 80), obs: textoLeido(l?.obs, 200) }))
         .filter((l) => l.sku || l.contado !== '');
       if (ls.length) { d.lineas = ls; llenos.push(`${ls.length} línea(s)`); }
     }
@@ -765,7 +913,7 @@ function aplicarEscaneo(fid, datos, leido) {
   return { datos: d, cambios: llenos.length, campos: llenos };
 }
 
-return { VERSION_FORMATOS, EMPRESA, NAVES, TURNOS, ESCALA, nivelDeNota, KPIS, ITEMS_PALLET, ITEMS_VEHICULO, TIPOS_NOVEDAD, RESPONSABLES, FORMATOS, PERSONALIZADOS, formato, esPersonalizado, registrarFormatos, formatosDisponibles, limpiarPlantilla, completarDatos, filaVacia, datosIniciales, datosEnBlanco, palletVacio, lineaVacia, calcular, validar, htmlImpresion, nombreArchivo, esquemaEscaneo, aplicarEscaneo };
+return { VERSION_FORMATOS, EMPRESA, NAVES, TURNOS, ESCALA, nivelDeNota, KPIS, ITEMS_PALLET, ITEMS_VEHICULO, TIPOS_NOVEDAD, RESPONSABLES, FORMATOS, PERSONALIZADOS, formato, esPersonalizado, registrarFormatos, formatosDisponibles, limpiarPlantilla, TIPOS_LISTA, NOMBRES_LISTA, listaDeCampo, claveCatalogo, valoresCatalogo, plantillaDesdeFijo, SECCION_ARTICULO, tieneCamposArticulo, completarDatos, filaVacia, datosIniciales, datosEnBlanco, palletVacio, lineaVacia, calcular, validar, htmlImpresion, LIMITES_EVIDENCIA, limpiarEvidencias, htmlEvidencias, nombreArchivo, esquemaEscaneo, aplicarEscaneo };
 })();
 var VERSION_FORMATOS = __formatos.VERSION_FORMATOS;
 var EMPRESA = __formatos.EMPRESA;
@@ -785,6 +933,14 @@ var esPersonalizado = __formatos.esPersonalizado;
 var registrarFormatos = __formatos.registrarFormatos;
 var formatosDisponibles = __formatos.formatosDisponibles;
 var limpiarPlantilla = __formatos.limpiarPlantilla;
+var TIPOS_LISTA = __formatos.TIPOS_LISTA;
+var NOMBRES_LISTA = __formatos.NOMBRES_LISTA;
+var listaDeCampo = __formatos.listaDeCampo;
+var claveCatalogo = __formatos.claveCatalogo;
+var valoresCatalogo = __formatos.valoresCatalogo;
+var plantillaDesdeFijo = __formatos.plantillaDesdeFijo;
+var SECCION_ARTICULO = __formatos.SECCION_ARTICULO;
+var tieneCamposArticulo = __formatos.tieneCamposArticulo;
 var completarDatos = __formatos.completarDatos;
 var filaVacia = __formatos.filaVacia;
 var datosIniciales = __formatos.datosIniciales;
@@ -794,6 +950,9 @@ var lineaVacia = __formatos.lineaVacia;
 var calcular = __formatos.calcular;
 var validar = __formatos.validar;
 var htmlImpresion = __formatos.htmlImpresion;
+var LIMITES_EVIDENCIA = __formatos.LIMITES_EVIDENCIA;
+var limpiarEvidencias = __formatos.limpiarEvidencias;
+var htmlEvidencias = __formatos.htmlEvidencias;
 var nombreArchivo = __formatos.nombreArchivo;
 var esquemaEscaneo = __formatos.esquemaEscaneo;
 var aplicarEscaneo = __formatos.aplicarEscaneo;
@@ -984,6 +1143,211 @@ var diagnosticar = __tablero.diagnosticar;
 var hojasExcel = __tablero.hojasExcel;
 var htmlTablero = __tablero.htmlTablero;
 
+// ---- movil/js/correo.js (compartido con la app) ----
+var __correo = (function () {
+// Correos de Arrego para todas las plataformas (funciones puras: las usan la app y la nube).
+// Un «correo» es: { asunto, para: [correos], cc: [correos], roles: [texto], texto, html, firma, plataformas }.
+// plataformas.outlook / gmail: formal, con saludo y firma · teams: corto para chat · whatsapp: corto con *negritas*.
+// También: enlaces para abrir el correo en Outlook web, Gmail, el correo del celular y WhatsApp,
+// el archivo .eml (lo abre Outlook de escritorio como borrador) y la lectura de correos guardados (.eml/.msg/.html).
+
+const PLATAFORMAS_CORREO = [['outlook', 'Outlook / Office'], ['gmail', 'Gmail'], ['teams', 'Teams / chat'], ['whatsapp', 'WhatsApp']];
+const FIRMA_POR_DEFECTO = 'Administración de auditorías de despacho\nCEDI: ______________________';
+const MAX_URL_CORREO = 1900; // más largo que esto, Outlook web y algunos celulares cortan el texto
+
+const RE_CORREO = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+const escCorreo = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const unicos = (l) => l.filter((x, i) => x && l.indexOf(x) === i);
+
+// Texto con formato sencillo (# títulos, - viñetas, 1. listas, **negrita**, tablas con |) → HTML para correo
+function correoMdHtml(t, { fuente = 'Calibri, Arial, sans-serif' } = {}) {
+  const lineas = String(t || '').replace(/\r/g, '').split('\n');
+  const out = []; let lista = '', tabla = [];
+  const negrita = (s) => escCorreo(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  const cerrarLista = () => { if (lista) { out.push(`</${lista}>`); lista = ''; } };
+  const cerrarTabla = () => {
+    if (!tabla.length) return;
+    const filas = tabla.filter((f) => !f.every((c) => /^:?-{2,}:?$/.test(c.trim())));
+    out.push('<table style="border-collapse:collapse;margin:6px 0">' + filas.map((f, i) => '<tr>' + f.map((c) => `<${i ? 'td' : 'th'} style="border:1px solid #c9d3df;padding:4px 8px;${i ? '' : 'background:#eef2f7;'}text-align:left">${negrita(c.trim())}</${i ? 'td' : 'th'}>`).join('') + '</tr>').join('') + '</table>');
+    tabla = [];
+  };
+  for (const crudo of lineas) {
+    const l = crudo.replace(/\s+$/, '');
+    if (/\|/.test(l) && l.split('|').filter((x) => x.trim()).length >= 2) { cerrarLista(); tabla.push(l.replace(/^\s*\||\|\s*$/g, '').split('|')); continue; }
+    cerrarTabla();
+    let m;
+    if (!l.trim()) { cerrarLista(); continue; }
+    if ((m = l.match(/^\s*#{1,4}\s+(.*)$/))) { cerrarLista(); out.push(`<p style="margin:12px 0 4px;font-weight:bold;color:#16324f">${negrita(m[1])}</p>`); continue; }
+    if ((m = l.match(/^\s*(?:[-•*])\s+(.*)$/))) { if (lista !== 'ul') { cerrarLista(); out.push('<ul style="margin:4px 0 4px 18px;padding:0">'); lista = 'ul'; } out.push(`<li>${negrita(m[1])}</li>`); continue; }
+    if ((m = l.match(/^\s*\d+[.)]\s+(.*)$/))) { if (lista !== 'ol') { cerrarLista(); out.push('<ol style="margin:4px 0 4px 18px;padding:0">'); lista = 'ol'; } out.push(`<li>${negrita(m[1])}</li>`); continue; }
+    cerrarLista();
+    out.push(`<p style="margin:0 0 8px">${negrita(l.trim())}</p>`);
+  }
+  cerrarLista(); cerrarTabla();
+  return `<div style="font-family:${fuente};font-size:11pt;color:#1a1a1a;line-height:1.4">${out.join('')}</div>`;
+}
+
+// Quita el formato de texto (para Teams/WhatsApp y el texto plano del correo)
+function correoTextoPlano(t) { return String(t || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/^\s*#{1,4}\s+/gm, '').trim(); }
+
+function separarDestinos(t, correos, roles) {
+  const s = String(t || '');
+  (s.match(RE_CORREO) || []).forEach((c) => correos.push(c.toLowerCase()));
+  s.replace(RE_CORREO, '').split(/[,;/]| y /).map((x) => x.replace(/[()[\]<>"]/g, '').trim()).filter((x) => x.length > 2 && !/^(n\/?a|ninguno|no aplica)$/i.test(x)).forEach((x) => roles.push(x));
+}
+
+// Lo que escribió Arrego (o una persona) → correo listo para cada plataforma.
+// op: { asunto, para: [], cc: [], firma, saludo }
+function correoArmar(texto, op = {}) {
+  const lineas = String(texto || '').replace(/\r/g, '').split('\n');
+  let asunto = String(op.asunto || '').trim();
+  const para = [...(op.para || [])], cc = [...(op.cc || [])], roles = [], cuerpo = [];
+  for (const l of lineas) {
+    const s = l.replace(/\*\*/g, '').trim(); let m;
+    if ((m = s.match(/^(?:#+\s*)?asunto\s*:\s*(.+)$/i))) { if (!asunto) asunto = m[1].trim(); continue; }
+    if ((m = s.match(/^(?:#+\s*)?para\s*:\s*(.*)$/i))) { separarDestinos(m[1], para, roles); continue; }
+    if ((m = s.match(/^(?:#+\s*)?(?:cc|con copia(?: a)?)\s*:\s*(.*)$/i))) { separarDestinos(m[1], cc, roles); continue; }
+    if (/^#\s*correo\b/i.test(s) && !cuerpo.length) continue;
+    cuerpo.push(l.replace(/\s+$/, ''));
+  }
+  while (cuerpo.length && !cuerpo[0].trim()) cuerpo.shift();
+  while (cuerpo.length && !cuerpo[cuerpo.length - 1].trim()) cuerpo.pop();
+  // Si el texto ya trae despedida no se repite: solo va la firma
+  const firmaBase = String(op.firma || FIRMA_POR_DEFECTO).trim();
+  const cola = cuerpo.slice(-4).join(' ');
+  const yaDespide = /(saludos|cordialmente|atentamente|quedo atento|quedo atenta|gracias)/i.test(cola);
+  const firma = (yaDespide ? '' : 'Cordialmente,\n\n') + firmaBase;
+  let cuerpoTxt = cuerpo.join('\n');
+  if (!/^\s*(buen(os)? d[ií]as?|buenas|hola|estimad|apreciad|se[ñn]or)/i.test(cuerpoTxt) && op.saludo !== false) cuerpoTxt = (op.saludo || 'Buen día,') + '\n\n' + cuerpoTxt;
+  if (!asunto) asunto = (cuerpo.find((x) => x.trim() && !/^(buen|hola|estimad)/i.test(x.trim())) || 'Seguimiento de auditorías de despacho').replace(/[#*]/g, '').trim().slice(0, 90);
+  const completo = cuerpoTxt + '\n\n' + firma;
+  // Teams / chat: corto y directo (sin saludo largo ni firma)
+  const sinSaludo = cuerpo.filter((x) => !/^\s*(buen(os)? d[ií]as?|buenas|hola|estimad|apreciad|cordialmente|saludos|quedo atent|atentamente)/i.test(x));
+  const claves = sinSaludo.filter((x) => x.trim()).slice(0, 10);
+  let teams = `**${asunto}**\n` + claves.join('\n');
+  if (teams.length > 900) teams = teams.slice(0, 880).replace(/\s+\S*$/, '') + ' …';
+  // WhatsApp: *negrita*, viñetas • y corto
+  let wa = `*${asunto}*\n\n` + claves.map((x) => x.replace(/\*\*([^*]+)\*\*/g, '*$1*').replace(/^\s*#{1,4}\s+(.*)$/, '*$1*').replace(/^\s*[-*]\s+/, '• ')).join('\n');
+  if (wa.length > 1200) wa = wa.slice(0, 1180).replace(/\s+\S*$/, '') + ' …';
+  const textoPlano = correoTextoPlano(completo);
+  return {
+    asunto, para: unicos(para), cc: unicos(cc).filter((x) => !para.includes(x)), roles: unicos(roles), firma,
+    texto: textoPlano, html: correoMdHtml(completo),
+    plataformas: {
+      outlook: { nombre: 'Outlook / Office', tono: 'formal', texto: textoPlano, html: correoMdHtml(completo) },
+      gmail: { nombre: 'Gmail', tono: 'profesional', texto: textoPlano, html: correoMdHtml(completo, { fuente: 'Arial, sans-serif' }) },
+      teams: { nombre: 'Teams / chat', tono: 'corto', texto: teams },
+      whatsapp: { nombre: 'WhatsApp', tono: 'corto', texto: wa },
+    },
+  };
+}
+
+// Enlaces para abrir el correo ya escrito
+function correoEnlaces(c) {
+  const to = (c.para || []).join(','), cc = (c.cc || []).join(','), cuerpo = c.texto || '', asunto = c.asunto || '';
+  const q = (o) => Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  const outlook = 'https://outlook.office.com/mail/deeplink/compose?' + q({ to, cc, subject: asunto, body: cuerpo });
+  const gmail = 'https://mail.google.com/mail/?view=cm&fs=1&' + q({ to, cc, su: asunto, body: cuerpo });
+  const mailto = 'mailto:' + (c.para || []).map(encodeURIComponent).join(',') + '?' + q({ cc, subject: asunto, body: cuerpo });
+  const wa = (c.plataformas && c.plataformas.whatsapp && c.plataformas.whatsapp.texto) || cuerpo;
+  return { outlook, gmail, mailto, whatsapp: 'https://wa.me/?text=' + encodeURIComponent(wa), largo: outlook.length > MAX_URL_CORREO || mailto.length > MAX_URL_CORREO };
+}
+
+// ---------------------------------------------------------------- archivo .eml (borrador para Outlook de escritorio)
+const b64Utf8 = (s) => { const b = new TextEncoder().encode(String(s)); let bin = ''; for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]); return btoa(bin); };
+const partir76 = (s) => s.replace(/(.{76})/g, '$1\r\n');
+function correoEml(c, { de = '' } = {}) {
+  const lim = 'aud-' + Date.now().toString(36);
+  const enc = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64Utf8(s)}?=`);
+  const h = [];
+  if (de) h.push('From: ' + de);
+  if ((c.para || []).length) h.push('To: ' + c.para.join(', '));
+  if ((c.cc || []).length) h.push('Cc: ' + c.cc.join(', '));
+  h.push('Subject: ' + enc(c.asunto || ''), 'X-Unsent: 1', 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${lim}"`, '');
+  return h.join('\r\n') + '\r\n' +
+    `--${lim}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${partir76(b64Utf8(c.texto || ''))}\r\n` +
+    `--${lim}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${partir76(b64Utf8('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>' + (c.html || correoMdHtml(c.texto)) + '</body></html>'))}\r\n` +
+    `--${lim}--\r\n`;
+}
+
+// ---------------------------------------------------------------- leer correos guardados (reclamaciones de tiendas)
+const ENTIDADES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ', uuml: 'ü', deg: '°', ordm: 'º' };
+function htmlATexto(h) {
+  return String(h || '').replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d|table)>/gi, '\n').replace(/<li[^>]*>/gi, '- ').replace(/<\/t[dh]>/gi, ' | ')
+    .replace(/<[^>]+>/g, '').replace(/&(#\d+|#x[\da-f]+|\w+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENTIDADES[e] ?? m))
+    .replace(/[ \t]+\|\s*$/gm, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n\s*\n+/g, '\n\n').trim();
+}
+const decodificar = (bytes, charset) => { try { return new TextDecoder(String(charset || 'utf-8').toLowerCase().replace(/^(latin-?1|iso8859-1)$/, 'iso-8859-1')).decode(bytes); } catch { return new TextDecoder('utf-8').decode(bytes); } };
+const deB64 = (s) => { const bin = atob(String(s).replace(/[^A-Za-z0-9+/=]/g, '')); const b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; };
+const deQP = (s) => { const t = String(s).replace(/=\r?\n/g, ''); const out = []; for (let i = 0; i < t.length; i++) { if (t[i] === '=' && /^[\da-f]{2}$/i.test(t.substr(i + 1, 2))) { out.push(parseInt(t.substr(i + 1, 2), 16)); i += 2; } else { const c = t.charCodeAt(i); if (c < 128) out.push(c); else new TextEncoder().encode(t[i]).forEach((x) => out.push(x)); } } return new Uint8Array(out); };
+function decodificarEncabezado(v) {
+  return String(v || '').replace(/\?=\s+=\?/g, '?==?').replace(/=\?([\w-]+)\?([bq])\?([^?]*)\?=/gi, (m, cs, t, x) => decodificar(t.toLowerCase() === 'b' ? deB64(x) : deQP(x.replace(/_/g, ' ')), cs));
+}
+function encabezados(bloque) {
+  const h = {};
+  String(bloque).replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/).forEach((l) => { const i = l.indexOf(':'); if (i > 0) { const k = l.slice(0, i).trim().toLowerCase(); if (!(k in h)) h[k] = l.slice(i + 1).trim(); } });
+  return h;
+}
+function parteMime(raw, out) {
+  const i = raw.search(/\r?\n\r?\n/);
+  const h = encabezados(i >= 0 ? raw.slice(0, i) : raw), cuerpo = i >= 0 ? raw.slice(i).replace(/^\r?\n\r?\n/, '') : '';
+  const tipo = (h['content-type'] || 'text/plain').toLowerCase(), lim = (h['content-type'] || '').match(/boundary="?([^";]+)"?/i);
+  const nombre = ((h['content-disposition'] || '') + ' ' + (h['content-type'] || '')).match(/(?:file)?name\*?="?([^";]+)"?/i);
+  if (/^multipart\//.test(tipo) && lim) {
+    cuerpo.split('--' + lim[1]).slice(1).forEach((p) => { if (!/^--/.test(p)) parteMime(p.replace(/^\r?\n/, ''), out); });
+    return h;
+  }
+  const esAdjunto = /attachment/i.test(h['content-disposition'] || '') || (nombre && !/^text\/(plain|html)/.test(tipo));
+  if (esAdjunto) { out.adjuntos.push(decodificarEncabezado(nombre ? nombre[1] : 'adjunto')); return h; }
+  const te = (h['content-transfer-encoding'] || '').toLowerCase(), cs = ((h['content-type'] || '').match(/charset="?([\w-]+)"?/i) || [])[1];
+  const bytes = te === 'base64' ? deB64(cuerpo) : te === 'quoted-printable' ? deQP(cuerpo) : new TextEncoder().encode(cuerpo);
+  const txt = decodificar(bytes, cs || 'utf-8');
+  if (/^text\/plain/.test(tipo) && !out.plano) out.plano = txt;
+  else if (/^text\/html/.test(tipo) && !out.html) out.html = txt;
+  return h;
+}
+// .eml (texto MIME) → { asunto, de, para, fecha, texto, adjuntos }
+function leerEml(raw) {
+  const out = { plano: '', html: '', adjuntos: [] };
+  const h = parteMime(String(raw || ''), out);
+  const f = h.date ? new Date(h.date) : null;
+  return { asunto: decodificarEncabezado(h.subject || ''), de: decodificarEncabezado(h.from || ''), para: decodificarEncabezado(h.to || ''),
+    fecha: f && !isNaN(f) ? new Date(f.getTime() - 5 * 3600e3).toISOString().slice(0, 10) : '', texto: (out.plano || htmlATexto(out.html)).trim(), adjuntos: out.adjuntos };
+}
+// .msg de Outlook (archivo binario): se saca el texto legible (UTF-16 y ASCII) sin librerías
+function textoDeMsg(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const trozos = [];
+  const legible = (c) => c === 9 || c === 10 || c === 13 || (c >= 32 && c !== 127 && c < 0xfffe && !(c >= 0xd800 && c <= 0xdfff));
+  let s = '';
+  for (let i = 0; i + 1 < b.length; i += 2) { const c = b[i] | (b[i + 1] << 8); if (legible(c)) s += String.fromCharCode(c); else { if (s.trim().length >= 6) trozos.push(s); s = ''; } }
+  if (s.trim().length >= 6) trozos.push(s);
+  s = '';
+  for (let i = 0; i < b.length; i++) { const c = b[i]; if (c >= 32 && c < 127 || c === 10 || c === 13 || c === 9) s += String.fromCharCode(c); else { if (s.trim().length >= 12) trozos.push(s); s = ''; } }
+  if (s.trim().length >= 12) trozos.push(s);
+  const vistos = new Set();
+  const limpios = trozos.map((x) => x.replace(/\r/g, '').trim()).filter((x) => /[a-záéíóúñ]{3,}/i.test(x) && !/^(__substg|__properties|__nameid|__recip|__attach|Root Entry)/i.test(x) && !/^[A-Z0-9_]{6,}$/.test(x))
+    .filter((x) => { const k = x.slice(0, 200); if (vistos.has(k)) return false; vistos.add(k); return true; });
+  const asunto = (limpios.join('\n').match(/^Subject:\s*(.+)$/im) || [])[1] || '';
+  return { asunto, texto: limpios.join('\n').slice(0, 30000) };
+}
+
+return { PLATAFORMAS_CORREO, FIRMA_POR_DEFECTO, MAX_URL_CORREO, correoMdHtml, correoTextoPlano, correoArmar, correoEnlaces, correoEml, htmlATexto, decodificarEncabezado, leerEml, textoDeMsg };
+})();
+var PLATAFORMAS_CORREO = __correo.PLATAFORMAS_CORREO;
+var FIRMA_POR_DEFECTO = __correo.FIRMA_POR_DEFECTO;
+var MAX_URL_CORREO = __correo.MAX_URL_CORREO;
+var correoMdHtml = __correo.correoMdHtml;
+var correoTextoPlano = __correo.correoTextoPlano;
+var correoArmar = __correo.correoArmar;
+var correoEnlaces = __correo.correoEnlaces;
+var correoEml = __correo.correoEml;
+var htmlATexto = __correo.htmlATexto;
+var decodificarEncabezado = __correo.decodificarEncabezado;
+var leerEml = __correo.leerEml;
+var textoDeMsg = __correo.textoDeMsg;
+
 // ---- google/nube/Codigo.gs ----
 // =====================================================================================
 //  NUBE · Seguimiento de Auditorías de Despacho (CEDI)
@@ -1007,7 +1371,7 @@ var TZ = 'America/Bogota';
 var PAGINA_POR_DEFECTO = 'https://arregoceslucho.github.io/auditorias-despacho/';
 
 var TABLAS = {
-  auditores: ['id', 'nombre', 'sap', 'cedula', 'nave', 'turno', 'telefono', 'token', 'activo', 'carpeta_id', 'creado', 'actualizado', 'correo'],
+  auditores: ['id', 'nombre', 'sap', 'cedula', 'nave', 'turno', 'telefono', 'token', 'activo', 'carpeta_id', 'creado', 'actualizado', 'correo', 'quitado'],
   tareas: ['id', 'auditor_id', 'formatos', 'titulo', 'nota', 'vence', 'estado', 'hechos', 'creado', 'por', 'actualizado', 'evento_id'],
   registros: ['id', 'tarea_id', 'auditor_id', 'formato', 'fecha', 'resumen', 'metricas', 'datos_id', 'pdf_id', 'pdf_url', 'fotos', 'creado', 'por', 'cliente_id', 'escaneo_id'],
   lecciones: ['fecha', 'quien', 'pregunta', 'respuesta', 'util'],
@@ -1052,7 +1416,9 @@ function atender(b) {
   if (a === 'plantillas_lista') return plantillasLista(q);
   if (a === 'yo') return yo(q);
   if (a === 'foto_subir') return fotoSubir(q, b);
-  if (a === 'registro_guardar') return conCandado(function () { return registroGuardar(q, b); });
+  if (/^evidencia_/.test(a)) return evidenciaAccion(q, a, b); // videos de la sección «Evidencia» por partes (Evidencia.gs)
+  if (a === 'registro_guardar') return conCandado(function () { var rg = registroGuardar(q, b); if (rg && rg.registro && !rg.repetido) aprenderCatalogos(String(b.formato || ''), b.datos, q.admin ? 'admin' : 'auditor'); return rg; }); // las listas desplegables aprenden (Catalogos.gs)
+  if (/^catalogo/.test(a)) return catalogosAccion(q, a, b); // listas desplegables: «catalogos» (todos) y «catalogo_guardar» (admin)
   if (a === 'mis_registros') return { registros: registrosDe(q.auditor ? q.auditor.id : String(b.auditor_id || ''), 60) };
   if (a === 'registro') return registroVer(q, b);
   if (a === 'agente') return agente(q, b);
@@ -1065,6 +1431,7 @@ function atender(b) {
   if (a === 'auditores') return { auditores: auditoresLista(true) };
   if (a === 'auditor_guardar') return conCandado(function () { return auditorGuardar(b); });
   if (a === 'auditor_enlace') return conCandado(function () { return auditorEnlace(b); });
+  if (a === 'auditor_quitar') return conCandado(function () { return auditorQuitar(b); });
   if (a === 'tareas') return { tareas: tareasLista(b) };
   if (a === 'tarea_crear') return conCandado(function () { return tareaCrear(b); });
   if (a === 'tarea_estado') return conCandado(function () { return tareaEstado(b); });
@@ -1074,6 +1441,10 @@ function atender(b) {
   if (a === 'tablero_correo') return tableroCorreo(b);
   if (a === 'tablero_hoja') return tableroHoja(b);
   if (a === 'informe_doc') return informeDoc(b);
+  if (/^informes?_(generar|pdf|docs|hoja|correo|historial)$/.test(a)) return informesAccion(q, a, b); // pestaña Informes (Informes.gs)
+  if (/^reunion(es)?_/.test(a)) return reunionesAccion(q, a, b); // pestaña Reuniones (Reuniones.gs)
+  if (/^(reclamacion|cruce)/.test(a)) return cruceAccion(q, a, b); // pestaña Cruce (Cruce.gs)
+  if (a === 'correo_enviar') return conCandado(function () { return correoEnviar(q, b); }); // «Enviar ahora por Gmail» (Correos.gs)
   if (a === 'plantillas') return plantillas();
   if (a === 'plantilla_desde_foto') return plantillaDesdeFoto(q, b);
   if (a === 'plantilla_guardar') return conCandado(function () { return plantillaGuardar(b); });
@@ -1108,6 +1479,7 @@ function quienEs(b) {
   if (t.length >= 20) {
     var a = auditorPorToken(t);
     if (!a) throw err('Este enlace ya no es válido. Pide uno nuevo al administrador.', 401);
+    if (a.quitado) throw err('Este enlace ya no es válido: el administrador quitó este perfil.', 401);
     if (a.activo === false) throw err('Tu perfil está desactivado. Habla con el administrador.', 403);
     return { admin: false, auditor: a, nombre: a.nombre };
   }
@@ -1123,9 +1495,10 @@ function yo(q) {
 
 // ---------------------------------------------------------------- auditores
 function auditoresLista(conToken) {
-  return tabla('auditores').filas().map(function (a) { a.activo = a.activo !== false && a.activo !== 'false'; return conToken ? a : publico(a); });
+  // Un auditor «quitado» (fecha en la columna quitado) cuenta como inactivo: no entra, no recibe tareas ni sale en las listas
+  return tabla('auditores').filas().map(function (a) { a.quitado = a.quitado ? String(a.quitado) : ''; a.activo = a.activo !== false && a.activo !== 'false' && !a.quitado; return conToken ? a : publico(a); });
 }
-function publico(a) { return { id: a.id, nombre: a.nombre, sap: a.sap, cedula: a.cedula, nave: a.nave, turno: a.turno, telefono: a.telefono, correo: a.correo || '', activo: a.activo !== false && a.activo !== 'false' }; }
+function publico(a) { return { id: a.id, nombre: a.nombre, sap: a.sap, cedula: a.cedula, nave: a.nave, turno: a.turno, telefono: a.telefono, correo: a.correo || '', activo: a.activo !== false && a.activo !== 'false' && !a.quitado, quitado: a.quitado ? String(a.quitado) : '' }; }
 function auditorPorId(id) { return auditoresLista(true).filter(function (a) { return a.id === id; })[0] || null; }
 function auditorPorToken(t) {
   var c = CacheService.getScriptCache(), id = c.get('tok_' + t);
@@ -1143,7 +1516,7 @@ function auditorGuardar(b) {
   if (sap.length < 3) throw err('Escribe el código SAP (solo números)', 400);
   var lista = t.filas();
   var repetido = lista.filter(function (x) { return x.sap === sap && x.id !== d.id; })[0];
-  if (repetido) throw err('Ya existe un auditor con el SAP ' + sap + ' (' + repetido.nombre + ')', 409);
+  if (repetido) throw err('Ya existe un auditor con el SAP ' + sap + ' (' + repetido.nombre + (repetido.quitado ? ', quitado: restáuralo en «Ver quitados»' : '') + ')', 409);
   var ahora = new Date().toISOString();
   var campos = { nombre: nombre, sap: sap, cedula: texto(d.cedula, 20), nave: texto(d.nave, 20), turno: texto(d.turno, 20),
     telefono: texto(d.telefono, 20).replace(/[^\d+]/g, ''), correo: /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(String(d.correo || '').trim()) ? String(d.correo).trim().slice(0, 80) : '', activo: d.activo === false ? false : true, actualizado: ahora };
@@ -1165,8 +1538,23 @@ function auditorGuardar(b) {
 function auditorEnlace(b) {
   var t = tabla('auditores'), a = t.filas().filter(function (x) { return x.id === String(b.id || ''); })[0];
   if (!a) throw err('No encontré ese auditor', 404);
+  if (a.quitado) throw err('Este auditor está quitado: restáuralo primero para enviarle un enlace', 409);
   if (b.nuevo) { CacheService.getScriptCache().remove('tok_' + a.token); a.token = tokenNuevo(); a.actualizado = new Date().toISOString(); t.actualizar(a); }
   return { auditor: a, enlace: enlaceDe(a) };
+}
+
+// Quitar (o restaurar) un auditor: NUNCA se borra la fila ni su carpeta. Queda la fecha en «quitado»;
+// su enlace deja de servir y no sale en las listas ni en tareas nuevas, pero su historial, PDF y carpeta se conservan.
+function auditorQuitar(b) {
+  var t = tabla('auditores'), a = t.filas().filter(function (x) { return x.id === String(b.id || ''); })[0];
+  if (!a) throw err('No encontré ese auditor', 404);
+  var ahora = new Date().toISOString();
+  if (b.restaurar) { a.quitado = ''; a.activo = true; }
+  else { if (a.quitado) return { auditor: publico(a), ya: true }; a.quitado = ahora; }
+  a.actualizado = ahora;
+  try { CacheService.getScriptCache().remove('tok_' + a.token); } catch (x) { /* sin caché */ }
+  t.actualizar(a);
+  return { auditor: publico(a) };
 }
 function enlaceDe(a) {
   var p = PropertiesService.getScriptProperties().getProperty('PAGINA_URL') || PAGINA_POR_DEFECTO;
@@ -1419,7 +1807,8 @@ function agente(q, b) {
     plan: resultados.map(function (r, i) { return { n: i + 1, habilidad: r.habilidad, titulo: r.titulo, pedido: r.pedido, modelo: r.modelo }; }),
     modelo: modelos.join(' + '), fuentes: fuentes, diagnostico: ctx.tablero ? ctx.tablero.diagnostico : null, id: id, acciones: acciones,
     tareas_propuestas: extra.tareas_propuestas, plantilla: extra.plantilla, programa: extra.programa, tendencia: extra.tendencia,
-    lecciones: lecciones.length, segundos: Math.round((Date.now() - inicio) / 100) / 10 };
+    lecciones: lecciones.length, segundos: Math.round((Date.now() - inicio) / 100) / 10,
+    correo: correoDeResultado(resultados, ctx, mensaje) }; // correo listo para Outlook, Gmail, Teams y WhatsApp (Correos.gs)
 }
 
 function buscarAuditorEn(m, auditores) {
@@ -1670,6 +2059,561 @@ function sacarDeCache(clave) {
 }
 
 
+// ---- google/nube/Catalogos.gs ----
+// Listas desplegables que aprenden: hoja «catalogos» con los artículos (código SAP + descripción), productos,
+// operadores, tiendas y rutas que se escriben en los formatos. Cada registro guardado suma sus valores (usos y
+// último uso); la app recibe los más usados para autocompletar (también sin señal, desde su caché).
+// Nada se borra: el administrador corrige un valor o lo marca «oculto».
+
+TABLAS.catalogos = ['id', 'tipo', 'valor', 'descripcion', 'usos', 'ultimo_uso', 'oculto', 'creado', 'actualizado', 'por'];
+var MAX_LISTA = { articulo: 400, producto: 300, operador: 200, tienda: 300, ruta: 200 };
+
+// Acciones: «catalogos» (auditor y administrador) y «catalogo_guardar» (solo administrador)
+function catalogosAccion(q, a, b) {
+  if (a === 'catalogos') return catalogosLista(q, b || {});
+  if (!q.admin) throw err('Solo el administrador puede corregir las listas', 403);
+  if (a === 'catalogo_guardar') return conCandado(function () { return catalogoGuardar(b || {}); });
+  throw err('Acción desconocida: ' + a, 400);
+}
+
+function esOculto(v) { return v === true || String(v).toLowerCase() === 'true'; }
+function filaCatalogo(f) {
+  return { id: f.id, tipo: f.tipo, valor: String(f.valor), descripcion: String(f.descripcion || ''), usos: Number(f.usos) || 0,
+    ultimo_uso: String(f.ultimo_uso || ''), oculto: esOculto(f.oculto) };
+}
+function ordenCatalogo(x, y) { return (y.usos - x.usos) || String(y.ultimo_uso).localeCompare(String(x.ultimo_uso)) || x.valor.localeCompare(y.valor); }
+
+// Los más usados de cada lista (sin los ocultos). El administrador con «todos» recibe todo, con id y ocultos.
+function catalogosLista(q, b) {
+  var filas = tabla('catalogos').filas().filter(function (f) { return TIPOS_LISTA.indexOf(f.tipo) >= 0; }).map(filaCatalogo);
+  if (q.admin && b.todos) return { items: filas.sort(function (x, y) { return x.tipo.localeCompare(y.tipo) || ordenCatalogo(x, y); }) };
+  var out = {};
+  TIPOS_LISTA.forEach(function (t) {
+    out[t] = filas.filter(function (f) { return f.tipo === t && !f.oculto; }).sort(ordenCatalogo).slice(0, MAX_LISTA[t] || 200)
+      .map(function (f) { return f.descripcion ? { valor: f.valor, descripcion: f.descripcion, usos: f.usos } : { valor: f.valor, usos: f.usos }; });
+  });
+  return { catalogos: out, actualizado: new Date().toISOString() };
+}
+
+// Suma los valores de un registro guardado (lo llama el enrutador después de registro_guardar).
+// Nunca rompe el guardado: si algo falla, el registro ya quedó y solo se anota en el registro de Apps Script.
+function aprenderCatalogos(fid, d, quien) {
+  try {
+    var vals = valoresCatalogo(fid, d || {});
+    if (!vals.length) return 0;
+    var t = tabla('catalogos'), h = libro().getSheetByName('catalogos'), cols = TABLAS.catalogos;
+    var filas = t.filas(), porClave = {}, ahora = new Date().toISOString(), nuevos = [], cambiados = [];
+    filas.forEach(function (f) { porClave[f.tipo + '|' + claveCatalogo(f.valor)] = f; });
+    vals.forEach(function (v) {
+      var k = v.tipo + '|' + claveCatalogo(v.valor), f = porClave[k];
+      if (f) {
+        f.usos = (Number(f.usos) || 0) + 1; f.ultimo_uso = ahora;
+        if (v.descripcion && !String(f.descripcion || '').trim()) f.descripcion = v.descripcion;
+        if (f._fila && cambiados.indexOf(f) < 0) cambiados.push(f);
+      } else {
+        f = { id: 'K' + aleatorio(8), tipo: v.tipo, valor: v.valor, descripcion: v.descripcion || '', usos: 1, ultimo_uso: ahora, oculto: false, creado: ahora, actualizado: ahora, por: quien || '' };
+        porClave[k] = f; nuevos.push(f);
+      }
+    });
+    var aFila = function (o) { return cols.map(function (c) { var x = o[c]; return x === undefined || x === null ? '' : x; }); };
+    // Filas cambiadas: una escritura por cada tramo de filas seguidas
+    cambiados.sort(function (x, y) { return x._fila - y._fila; });
+    for (var i = 0; i < cambiados.length;) {
+      var j = i; while (j + 1 < cambiados.length && cambiados[j + 1]._fila === cambiados[j]._fila + 1) j++;
+      h.getRange(cambiados[i]._fila, 1, j - i + 1, cols.length).setValues(cambiados.slice(i, j + 1).map(aFila));
+      i = j + 1;
+    }
+    if (nuevos.length) h.getRange(h.getLastRow() + 1, 1, nuevos.length, cols.length).setValues(nuevos.map(aFila));
+    return vals.length;
+  } catch (x) { Logger.log('Listas: ' + (x.message || x)); return 0; }
+}
+
+// Corregir, agregar u ocultar un valor (nunca se borra la fila)
+function catalogoGuardar(b) {
+  var e = b.item && typeof b.item === 'object' ? b.item : {};
+  var tipo = String(e.tipo || ''), valor = texto(e.valor, 80).replace(/\s+/g, ' ').trim();
+  if (TIPOS_LISTA.indexOf(tipo) < 0) throw err('Lista desconocida', 400);
+  if (!valor) throw err('Escribe el valor', 400);
+  var t = tabla('catalogos'), filas = t.filas(), ahora = new Date().toISOString(), k = claveCatalogo(valor);
+  var mismo = filas.filter(function (f) { return f.tipo === tipo && claveCatalogo(f.valor) === k; })[0] || null;
+  var f;
+  if (e.id) {
+    f = filas.filter(function (x) { return x.id === String(e.id); })[0];
+    if (!f) throw err('No encontré ese valor', 404);
+    if (f.tipo !== tipo) throw err('No se puede cambiar de lista', 400);
+    if (mismo && mismo.id !== f.id) throw err('Ya existe «' + mismo.valor + '» en la lista: oculta uno de los dos', 409);
+  } else if (mismo) {
+    f = mismo; // ya existía: se actualiza (y se vuelve a mostrar si no dicen lo contrario)
+  }
+  var descripcion = e.descripcion !== undefined ? texto(e.descripcion, 120).replace(/\s+/g, ' ').trim() : (f ? String(f.descripcion || '') : '');
+  var oculto = e.oculto !== undefined ? e.oculto === true || e.oculto === 'true' : false;
+  if (f) {
+    f.valor = valor; f.descripcion = tipo === 'articulo' ? descripcion : ''; f.oculto = oculto; f.actualizado = ahora; f.por = 'admin';
+    t.actualizar(f);
+  } else {
+    f = { id: 'K' + aleatorio(8), tipo: tipo, valor: valor, descripcion: tipo === 'articulo' ? descripcion : '', usos: 0, ultimo_uso: '', oculto: oculto, creado: ahora, actualizado: ahora, por: 'admin' };
+    t.agregar(f);
+  }
+  return { item: filaCatalogo(f) };
+}
+
+// ---- google/nube/Correos.gs ----
+// =====================================================================================
+//  CORREOS de Arrego en todas las plataformas
+//  La habilidad «correo» (Habilidades.gs) entrega además un objeto de correo (correo.js, compartido con la app):
+//  asunto, para/CC sugeridos, cuerpo en texto y en HTML, firma y el tono por plataforma
+//  (Outlook/Office formal, Gmail, Teams/chat corto, WhatsApp). La app pone los botones para abrirlo en
+//  Outlook, Gmail, el correo del celular, descargar .eml, copiar para Teams, WhatsApp y «Enviar ahora por Gmail».
+//  Propiedad opcional del script: FIRMA_CORREO (firma de los correos; por defecto «Administración de auditorías…»).
+// =====================================================================================
+
+function firmaCorreo() { return PropertiesService.getScriptProperties().getProperty('FIRMA_CORREO') || FIRMA_POR_DEFECTO; }
+
+// Para agente(): si algún paso fue un correo, lo devuelve armado para todas las plataformas
+function correoDeResultado(resultados, ctx, mensaje) {
+  var r = (resultados || []).filter(function (x) { return x.habilidad === 'correo'; })[0];
+  if (!r) return null;
+  var para = [], cc = [];
+  // Si el pedido nombra a un auditor con correo, se sugiere como destinatario; el administrador va en copia
+  var auds = ctx && ctx.d ? ctx.d.auditores : [];
+  var aid = ctx && ctx.q && ctx.q.admin ? buscarAuditorEn(mensaje, auds) : '';
+  var a = aid ? auds.filter(function (x) { return x.id === aid; })[0] : null;
+  if (a && a.correo) para.push(a.correo);
+  if (ctx && ctx.q && ctx.q.auditor && !ctx.q.admin) { var adm = correoAdmin(); if (adm) para.push(adm); }
+  else if (para.length) { var ad = correoAdmin(); if (ad) cc.push(ad); }
+  return correoArmar(r.texto, { para: para, cc: cc, firma: firmaCorreo() });
+}
+
+function listaCorreos(v, max) {
+  var l = (Array.isArray(v) ? v : String(v || '').split(/[,;\s]+/)).map(function (x) { return String(x || '').trim().toLowerCase(); }).filter(Boolean);
+  l.forEach(function (c) { if (!/^[^@\s,;]+@[^@\s,;]+\.[a-z]{2,}$/i.test(c)) throw err('Este correo no se ve bien: ' + c, 400); });
+  if (l.length > (max || 20)) throw err('Máximo ' + (max || 20) + ' destinatarios', 400);
+  return l.filter(function (x, i) { return l.indexOf(x) === i; });
+}
+
+// «Enviar ahora por Gmail» (con confirmación en la app). El HTML se arma aquí desde el texto (no se acepta HTML de fuera).
+function correoEnviar(q, b) {
+  var para = listaCorreos(b.para), cc = listaCorreos(b.cc);
+  if (!para.length) throw err('Escribe a quién va el correo', 400);
+  var asunto = texto(b.asunto, 200).trim(), cuerpo = String(b.texto || '').slice(0, 20000);
+  if (asunto.length < 3) throw err('Escribe el asunto', 400);
+  if (cuerpo.trim().length < 5) throw err('El correo está vacío', 400);
+  var op = { to: para.join(','), subject: asunto, body: correoTextoPlano(cuerpo), htmlBody: correoMdHtml(cuerpo), name: 'Auditorías de despacho' };
+  if (cc.length) op.cc = cc.join(',');
+  var adjunto = String(b.adjunto_id || '');
+  if (adjunto) {
+    if (!/^[\w-]{20,}$/.test(adjunto)) throw err('Adjunto inválido', 400);
+    var f = DriveApp.getFileById(adjunto);
+    op.attachments = [f.getBlob()];
+  }
+  var queda = null; try { queda = MailApp.getRemainingDailyQuota(); } catch (x) { /* sin dato */ }
+  if (queda !== null && queda < para.length + cc.length) throw err('Se acabó el cupo de correos de hoy en Gmail (' + queda + ' disponibles)', 429);
+  MailApp.sendEmail(op);
+  return { ok: true, para: para.join(', '), cc: cc.join(', ') };
+}
+
+// ---- google/nube/Cruce.gs ----
+// =====================================================================================
+//  CRUCE · reclamaciones de tiendas contra las auditorías hechas (pestaña «Cruce» del administrador)
+//  1) Cargar reclamaciones: Excel/CSV (la app hace el mapeo de columnas), a mano o desde CORREOS
+//     (.eml/.txt/.html/.msg adjuntos, texto pegado o búsqueda en Gmail de solo lectura). Arrego (Gemini/Groq)
+//     lee el correo y saca las reclamaciones; sin IA, reglas y expresiones regulares. El administrador revisa
+//     y guarda (tabla «reclamaciones»; el correo queda como archivo en Drive › Correos).
+//  2) Cruce automático por tienda/ruta, fecha (ventana de ± días), SAP del artículo y pallet:
+//     «auditado con hallazgo relacionado» · «auditado y conforme» (posible error después del despacho) · «no auditado».
+//  3) Indicadores (tasa de reclamos auditados, efectividad de la auditoría) y análisis + respuesta de Arrego.
+//  Nada se borra: una reclamación equivocada se marca «anulada».
+// =====================================================================================
+
+TABLAS.reclamaciones = ['id', 'fecha', 'tienda', 'ruta', 'sap', 'articulo', 'cantidad', 'tipo', 'pallet', 'observacion', 'origen', 'correo_id', 'correo_url', 'asunto', 'remitente', 'estado', 'clave', 'creado', 'por', 'actualizado'];
+TABLAS.cruce_indice = ['id', 'fecha', 'auditor_id', 'formato', 'tienda', 'ruta', 'pallets', 'skus', 'placa', 'texto', 'indexado'];
+
+var CLASES_CRUCE = {
+  detectado: 'Auditado con hallazgo relacionado',
+  conforme: 'Auditado y conforme (posible error después del despacho / transporte)',
+  no_auditado: 'No auditado',
+};
+var METAS_CRUCE = { auditados: 80, efectividad: 90 }; // metas sugeridas (se pueden ajustar con el jefe)
+var TIPOS_RECLAMO = [
+  ['Faltante', /falt|no lleg|incomplet|menos unidades|no vino|no venia/],
+  ['Sobrante', /sobra|de mas|demas|exceso/],
+  ['Trocado', /troc|cambiad|equivocad|errad|otra referencia|referencia diferente/],
+  ['Avería / aplastado', /aver|aplast|rot[oa]s?\b|danad|golpe|mojad|humed|derram|abollad/],
+  ['Vencido / próximo a vencer', /venc|caduc|vida util|fefo|proximo a vencer/],
+  ['Mal paletizado', /paletiz|mal arm|estiba mal|pallet (mal|caido|inclinado)|desarmad/],
+];
+// Palabras de los hallazgos que se relacionan con cada tipo de reclamo
+var RELACION_TIPO = {
+  'Faltante': /falt|cantidad|incomplet|conteo|diferencia|unidades|cajas/,
+  'Sobrante': /sobr|cantidad|conteo|diferencia/,
+  'Trocado': /troc|referencia|cambiad|equivocad|codigo|presentacion/,
+  'Avería / aplastado': /aver|aplast|rot|dan|golpe|estado|empaque|humed|integridad/,
+  'Vencido / próximo a vencer': /venc|fefo|vida util|fecha|lote/,
+  'Mal paletizado': /paletiz|estiba|altura|vinipel|estab|arm|conformacion|pallet/,
+  'Otro': /./,
+};
+var GENERICAS_LUGAR = ['tienda', 'ruta', 'cedi', 'ciudad', 'sede', 'punto', 'almacen', 'destino', 'calle', 'carrera', 'barrio', 'local', 'pedido', 'despacho'];
+
+function normTxt(t) { return sinTildes(t).replace(/[^a-z0-9]+/g, ' ').trim(); }
+function normCodigo(t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function fechaTxt(v) {
+  var s = String(v === null || v === undefined ? '' : v).trim(), m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + '-' + dosDig(Number(m[2])) + '-' + dosDig(Number(m[3]));
+  if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/))) { var y = Number(m[3]); if (y < 100) y += 2000; return y + '-' + dosDig(Number(m[2])) + '-' + dosDig(Number(m[1])); }
+  if (/^\d{5}(\.\d+)?$/.test(s)) { var d = new Date(Date.UTC(1899, 11, 30) + Number(s) * 864e5); return d.toISOString().slice(0, 10); } // fecha de Excel
+  var f = new Date(s); return s && !isNaN(f) ? Utilities.formatDate(f, TZ, 'yyyy-MM-dd') : '';
+}
+function tipoDe(t) { var s = sinTildes(t); for (var i = 0; i < TIPOS_RECLAMO.length; i++) if (TIPOS_RECLAMO[i][1].test(s)) return TIPOS_RECLAMO[i][0]; return ''; }
+function tipoValido(t) { var l = TIPOS_RECLAMO.map(function (x) { return x[0]; }).concat(['Otro']); return l.indexOf(t) >= 0 ? t : (tipoDe(t) || 'Otro'); }
+
+// Lleva una reclamación (de la IA, de Excel o escrita a mano) a la forma de la tabla
+function limpiarReclamacion(r, def) {
+  r = r || {}; def = def || {};
+  var cant = String(r.cantidad === undefined || r.cantidad === null ? '' : r.cantidad).replace(',', '.').match(/-?\d+(\.\d+)?/);
+  return { fecha: fechaTxt(r.fecha) || fechaTxt(def.fecha) || hoyCol(), tienda: texto(r.tienda || def.tienda, 80).trim(), ruta: texto(r.ruta || def.ruta, 40).trim(),
+    sap: texto(String(r.sap === undefined || r.sap === null ? '' : r.sap).replace(/\.0+$/, ''), 30).trim(), articulo: texto(r.articulo || r.descripcion, 120).trim(), cantidad: cant ? Number(cant[0]) : '',
+    tipo: tipoValido(r.tipo || def.tipo || ''), pallet: texto(r.pallet || r.lpn || def.pallet, 40).trim().toUpperCase(), observacion: texto(r.observacion || r.obs, 400).trim() };
+}
+
+// ---------------------------------------------------------------- leer correos: reglas (sin IA)
+function extraerPorReglas(textoCorreo, meta) {
+  meta = meta || {};
+  var t = String(textoCorreo || '').replace(/\r/g, ''), lineas = t.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+  var buscar = function (re) { var m = t.match(re); return m ? m[1].trim() : ''; };
+  var cab = {
+    tienda: buscar(/tienda\s*(?:n[°º.o]*\s*)?[:#\-]?\s*([^\n|;,.]{2,40})/i).replace(/\s+(ruta|sap|fecha|pallet|lpn)\b.*$/i, ''),
+    ruta: buscar(/\bruta\s*[:#\-]?\s*([A-Za-z0-9\-]{1,15})/i),
+    fecha: fechaTxt(buscar(/(?:fecha(?: de (?:despacho|entrega|recibo))?|despacho del|entregado el)\s*[:\-]?\s*(\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4})/i)) || fechaTxt(buscar(/\b(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}|\d{4}-\d{2}-\d{2})\b/)) || meta.fecha || '',
+    pallet: buscar(/\b(?:lpn|pallet|estiba)\s*(?:n[°º.o]*)?\s*[:#\-]?\s*([A-Z0-9\-]{3,20})\b/i),
+    tipo: tipoDe(t),
+  };
+  if (/^(de|del|el|la|las|los)$/i.test(cab.pallet)) cab.pallet = '';
+  var reCodigo = /\b(?:sap|c[oó]d(?:igo)?|art(?:[ií]culo)?|material|sku|plu|ref(?:erencia)?)\.?\s*(?:n[°º.o]*)?\s*[:#\-]?\s*(\d{4,12})\b/i;
+  var items = [];
+  lineas.forEach(function (l) {
+    var m = l.match(reCodigo) || (/\|/.test(l) || /\t/.test(l) ? l.match(/(?:^|[|\t]\s*)(\d{5,12})(?=\s*[|\t]|$)/) : null);
+    if (!m) return;
+    var cant = l.match(/(\d+(?:[.,]\d+)?)\s*(?:und|unds|unid(?:ades)?|un|cajas?|cjs?|kg|kilos?|paquetes?|pq|bolsas?|canastillas?)\b/i) || l.match(/cant(?:idad)?\.?\s*[:#\-]?\s*(\d+(?:[.,]\d+)?)/i);
+    if (!cant && /[|\t]/.test(l)) { var celdas = l.split(/[|\t]/).map(function (c) { return c.trim(); }); var nums = celdas.filter(function (c) { return /^\d{1,4}([.,]\d+)?$/.test(c) && c !== m[1]; }); if (nums.length) cant = [null, nums[0]]; }
+    var desc = l.replace(m[0], ' ').replace(/[|\t]/g, ' ').replace(/(\d+(?:[.,]\d+)?)\s*(?:und|unds|unid(?:ades)?|un|cajas?|cjs?|kg)\b/ig, ' ').replace(/\b(faltante|sobrante|trocado|averiado|vencido|cantidad|cant)\b[:\s]*/ig, ' ').replace(/\s+/g, ' ').replace(/^[\s:\-–]+|[\s:\-–]+$/g, '');
+    var pal = l.match(/\b(?:lpn|pallet|estiba)\s*[:#\-]?\s*([A-Z0-9\-]{3,20})\b/i);
+    items.push(limpiarReclamacion({ fecha: cab.fecha, tienda: cab.tienda, ruta: cab.ruta, sap: m[1], articulo: desc.slice(0, 120), cantidad: cant ? cant[1] : '', tipo: tipoDe(l) || cab.tipo, pallet: pal ? pal[1] : cab.pallet, observacion: l.slice(0, 300) }, meta));
+  });
+  if (!items.length && (cab.tipo || cab.tienda)) items.push(limpiarReclamacion({ fecha: cab.fecha, tienda: cab.tienda, ruta: cab.ruta, tipo: cab.tipo, pallet: cab.pallet, observacion: (meta.asunto ? meta.asunto + ': ' : '') + lineas.slice(0, 6).join(' ').slice(0, 380) }, meta));
+  return items.slice(0, 60);
+}
+
+// ---------------------------------------------------------------- leer correos: Arrego con IA (respaldo: reglas)
+function extraerReclamaciones(q, b) {
+  var correos = (Array.isArray(b.correos) ? b.correos : []).slice(0, 10);
+  if (!correos.length && b.texto) correos = [{ nombre: 'texto pegado', texto: b.texto }];
+  if (!correos.length) throw err('Adjunta un correo o pega su texto', 400);
+  var out = [];
+  correos.forEach(function (c, i) {
+    var txt = String(c.texto || '').slice(0, 15000);
+    if (c.gmail_id && txt.length < 5) { try { var gm = gmailMensaje(String(c.gmail_id)); txt = gm.texto; c.asunto = c.asunto || gm.asunto; c.de = c.de || gm.de; c.fecha = c.fecha || gm.fecha; } catch (x) { /* sin texto */ } }
+    if (txt.trim().length < 5) { out.push({ correo: i, nombre: c.nombre || '', reclamaciones: [], modelo: '', aviso: 'El correo no trae texto legible' }); return; }
+    var meta = { fecha: fechaTxt(c.fecha), asunto: texto(c.asunto, 200) };
+    var tipos = TIPOS_RECLAMO.map(function (x) { return x[0]; }).concat(['Otro']).join(' | ');
+    var ia = iaRedactar(q, 'EXTRAER_RECLAMACIONES. Lee el correo de una tienda al CEDI y saca TODAS las reclamaciones (una por artículo o novedad). Responde SOLO con JSON, sin texto antes ni después: {"reclamaciones":[{"fecha":"AAAA-MM-DD (del despacho o del reclamo)","tienda":"","ruta":"","sap":"código del artículo","articulo":"descripción","cantidad":0,"tipo":"' + tipos + '","pallet":"LPN o pallet","observacion":"lo que dice la tienda, corto"}]}. Si un dato no está, déjalo vacío. No inventes.',
+      'Asunto: ' + (c.asunto || '') + '\nDe: ' + (c.de || '') + '\nFecha del correo: ' + (meta.fecha || '') + '\n\n' + txt, 1500);
+    var lista = [], modelo = 'reglas';
+    if (ia) { var j = jsonDeTexto(ia.texto), l = Array.isArray(j) ? j : (j && Array.isArray(j.reclamaciones) ? j.reclamaciones : []); lista = l.slice(0, 60).map(function (r) { return limpiarReclamacion(r, meta); }).filter(function (r) { return r.tienda || r.sap || r.observacion; }); if (lista.length) modelo = ia.modelo; }
+    if (!lista.length) { lista = extraerPorReglas(txt, meta); modelo = ia ? 'reglas (la IA no devolvió reclamaciones)' : 'reglas (sin llaves de IA)'; }
+    out.push({ correo: i, nombre: texto(c.nombre, 120), asunto: meta.asunto, de: texto(c.de, 120), fecha: meta.fecha, gmail_id: c.gmail_id || '', reclamaciones: lista, modelo: modelo });
+  });
+  return { correos: out, total: out.reduce(function (s, c) { return s + c.reclamaciones.length; }, 0) };
+}
+
+// ---------------------------------------------------------------- Gmail (solo lectura, API de Gmail con el permiso gmail.readonly)
+function gmailApi(ruta) {
+  var r = UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + ruta, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  var c = r.getResponseCode();
+  if (c === 401 || c === 403) throw err('Falta autorizar «Leer Gmail» (gmail.readonly): abre el editor de Apps Script, ejecuta «inicializar» y acepta el permiso nuevo; luego publica una versión nueva.', 403);
+  if (c !== 200) throw err('Gmail respondió ' + c, 502);
+  return JSON.parse(r.getContentText());
+}
+function b64webTexto(d) { return Utilities.newBlob(Utilities.base64DecodeWebSafe(String(d || ''))).getDataAsString('UTF-8'); }
+function gmailMensaje(id) {
+  var m = gmailApi('messages/' + encodeURIComponent(id) + '?format=full'), h = {};
+  ((m.payload || {}).headers || []).forEach(function (x) { h[String(x.name).toLowerCase()] = x.value; });
+  var plano = '', html = '', adjuntos = [];
+  (function recorrer(p) {
+    if (!p) return;
+    if (p.filename) adjuntos.push(p.filename);
+    else if (/^text\/plain/i.test(p.mimeType || '') && p.body && p.body.data && !plano) plano = b64webTexto(p.body.data);
+    else if (/^text\/html/i.test(p.mimeType || '') && p.body && p.body.data && !html) html = b64webTexto(p.body.data);
+    (p.parts || []).forEach(recorrer);
+  })(m.payload);
+  var f = m.internalDate ? Utilities.formatDate(new Date(Number(m.internalDate)), TZ, 'yyyy-MM-dd') : fechaTxt(h.date);
+  return { gmail_id: m.id, asunto: h.subject || '', de: h.from || '', fecha: f, texto: (plano || htmlATexto(html)).slice(0, 20000), adjuntos: adjuntos };
+}
+function gmailBuscar(b) {
+  var partes = [];
+  var limpio = function (v) { return String(v || '').replace(/["()]/g, ' ').trim().slice(0, 80); };
+  if (limpio(b.asunto)) partes.push('subject:(' + limpio(b.asunto) + ')');
+  if (limpio(b.remitente)) partes.push('from:(' + limpio(b.remitente) + ')');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(b.desde || ''))) partes.push('after:' + b.desde.replace(/-/g, '/'));
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(b.hasta || ''))) partes.push('before:' + sumarDias(b.hasta, 1).replace(/-/g, '/'));
+  if (limpio(b.texto)) partes.push(limpio(b.texto));
+  if (!partes.length) throw err('Escribe al menos el asunto, el remitente o las fechas', 400);
+  var l = gmailApi('messages?maxResults=' + Math.min(25, Number(b.max) || 15) + '&q=' + encodeURIComponent(partes.join(' ')));
+  return { consulta: partes.join(' '), mensajes: (l.messages || []).slice(0, 25).map(function (x) { return gmailMensaje(x.id); }) };
+}
+
+// ---------------------------------------------------------------- guardar (correo en Drive › Correos y filas nuevas)
+function guardarCorreo(c) {
+  if (!c) return null;
+  var carpeta = subcarpeta(carpetaRaiz(), 'Correos'), nombre = texto(c.nombre || c.asunto || 'correo', 100).replace(/[\\\/:*?"<>|]+/g, ' ').trim() || 'correo', f;
+  if (c.gmail_id) {
+    var raw = gmailApi('messages/' + encodeURIComponent(c.gmail_id) + '?format=raw');
+    f = carpeta.createFile(Utilities.newBlob(Utilities.base64DecodeWebSafe(raw.raw || ''), 'message/rfc822', hoyCol() + ' ' + nombre.replace(/\.eml$/i, '') + '.eml'));
+  } else if (c.base64) {
+    var datos = String(c.base64).replace(/^data:[^;]*;base64,/, '');
+    if (!/^[A-Za-z0-9+\/=\s]+$/.test(datos)) throw err('El archivo del correo no llegó bien', 400);
+    var bytes = Utilities.base64Decode(datos.replace(/\s/g, ''));
+    if (bytes.length > 8000000) throw err('El correo pesa más de 8 MB', 413);
+    f = carpeta.createFile(Utilities.newBlob(bytes, /\.msg$/i.test(nombre) ? 'application/vnd.ms-outlook' : /\.html?$/i.test(nombre) ? 'text/html' : /\.eml$/i.test(nombre) ? 'message/rfc822' : 'text/plain', hoyCol() + ' ' + nombre));
+  } else if (String(c.texto || '').trim()) {
+    f = carpeta.createFile(Utilities.newBlob(String(c.texto).slice(0, 200000), 'text/plain', hoyCol() + ' ' + nombre.replace(/\.txt$/i, '') + '.txt'));
+  } else return null;
+  return { id: f.getId(), url: 'https://drive.google.com/file/d/' + f.getId() + '/view' };
+}
+function claveReclamacion(r) { return [r.fecha, normTxt(r.tienda), normCodigo(r.sap), r.tipo, String(r.cantidad), normCodigo(r.pallet), normTxt(r.observacion).slice(0, 40)].join('|'); }
+function reclamacionesGuardar(q, b) {
+  var lista = (Array.isArray(b.reclamaciones) ? b.reclamaciones : []).slice(0, 500);
+  if (!lista.length) throw err('No hay reclamaciones para guardar', 400);
+  var origen = ['excel', 'manual', 'correo', 'gmail'].indexOf(b.origen) >= 0 ? b.origen : 'manual';
+  var c = b.correo ? guardarCorreo(b.correo) : null;
+  var t = tabla('reclamaciones'), ya = {}, ahora = new Date().toISOString(), guardadas = [], repetidas = 0;
+  t.filas().forEach(function (x) { if (x.estado !== 'anulada') ya[x.clave] = 1; });
+  lista.forEach(function (r0) {
+    var r = limpiarReclamacion(r0);
+    if (!r.tienda && !r.sap && !r.observacion) return;
+    var clave = claveReclamacion(r);
+    if (ya[clave]) { repetidas++; return; }
+    ya[clave] = 1;
+    var fila = { id: 'RC' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-' + aleatorio(5), fecha: r.fecha, tienda: r.tienda, ruta: r.ruta, sap: r.sap, articulo: r.articulo, cantidad: r.cantidad, tipo: r.tipo, pallet: r.pallet, observacion: r.observacion,
+      origen: origen, correo_id: c ? c.id : '', correo_url: c ? c.url : '', asunto: texto((b.correo || {}).asunto, 200), remitente: texto((b.correo || {}).de, 120), estado: 'activa', clave: clave, creado: ahora, por: q.admin ? 'admin' : '', actualizado: ahora };
+    t.agregar(fila); guardadas.push(fila);
+  });
+  return { guardadas: guardadas.length, repetidas: repetidas, correo_url: c ? c.url : '', reclamaciones: guardadas.map(reclamacionPublica) };
+}
+function reclamacionPublica(x) { return { id: x.id, fecha: fechaTxt(x.fecha), tienda: x.tienda, ruta: String(x.ruta || ''), sap: String(x.sap || ''), articulo: x.articulo, cantidad: x.cantidad, tipo: x.tipo, pallet: String(x.pallet || ''), observacion: x.observacion, origen: x.origen, correo_url: x.correo_url, asunto: x.asunto, estado: x.estado || 'activa', creado: x.creado }; }
+function reclamacionesLista(b) {
+  b = b || {};
+  return tabla('reclamaciones').filas().map(reclamacionPublica).filter(function (x) {
+    return (b.anuladas || x.estado !== 'anulada') && (!b.desde || x.fecha >= b.desde) && (!b.hasta || x.fecha <= b.hasta) && (!b.tienda || normTxt(x.tienda).indexOf(normTxt(b.tienda)) >= 0);
+  }).sort(function (a, c) { return String(c.fecha).localeCompare(String(a.fecha)); }).slice(0, Math.min(3000, Number(b.max) || 2000));
+}
+function reclamacionEstado(b) {
+  var t = tabla('reclamaciones'), x = t.filas().filter(function (y) { return y.id === String(b.id || ''); })[0];
+  if (!x) throw err('No encontré esa reclamación', 404);
+  x.estado = b.estado === 'activa' ? 'activa' : 'anulada'; x.actualizado = new Date().toISOString(); t.actualizar(x);
+  return { ok: true, estado: x.estado };
+}
+
+// ---------------------------------------------------------------- índice de los formatos (tienda, ruta, pallets, SAP)
+// Los datos completos de cada formato están en su JSON de Drive; para no abrirlos en cada cruce se guarda un índice.
+function datosAIndice(r, d, m) {
+  d = d || {}; var tiendas = [], rutas = [], pallets = [], skus = [], textos = [];
+  Object.keys(d).forEach(function (k) {
+    var v = d[k];
+    if (typeof v !== 'string' && typeof v !== 'number') return;
+    v = String(v); if (!v.trim() || /^foto|firma/.test(k) || v.length > 300) return;
+    if (/tienda|destino/.test(k)) tiendas.push(v);
+    else if (/ruta/.test(k)) rutas.push(v);
+    else if (/pallet|lpn|estiba/.test(k)) pallets.push(v);
+    else if (/sku|sap_art|codigo|articulo/.test(k) && k !== 'sap') skus.push(v);
+    if (!/^(auditor|sap|supervisor|cedula)$/.test(k)) textos.push(v);
+  });
+  Object.keys(d).forEach(function (k) {
+    if (!Array.isArray(d[k])) return;
+    d[k].forEach(function (x) {
+      if (!x || typeof x !== 'object') return;
+      Object.keys(x).forEach(function (c) { var v = x[c]; if (v === null || v === undefined || typeof v === 'object') return; v = String(v); if (/^(sku|codigo|sap|articulo|referencia)$/.test(c)) skus.push(v); if (/^(pallet|lpn|id)$/.test(c) && /\d/.test(v)) pallets.push(v); if (/^(obs|descripcion)$/.test(c) && v) textos.push(v); });
+    });
+  });
+  ((m || {}).hallazgos || []).forEach(function (h) { textos.push(h.item + ' ' + h.texto); });
+  return { id: r.id, fecha: String(r.fecha).slice(0, 10), auditor_id: r.auditor_id, formato: r.formato, tienda: tiendas.join(' / ').slice(0, 200), ruta: rutas.join(' / ').slice(0, 120),
+    pallets: pallets.map(normCodigo).filter(String).join(' ').slice(0, 1000), skus: skus.map(normCodigo).filter(function (s) { return s.length >= 3; }).join(' ').slice(0, 2000), placa: texto(d.placa, 20), texto: textos.join(' · ').slice(0, 3000), indexado: new Date().toISOString() };
+}
+function cruceIndice(desde, hasta) {
+  var ti = tabla('cruce_indice'), idx = {};
+  ti.filas().forEach(function (x) { idx[x.id] = x; });
+  var nuevos = 0, inicio = Date.now();
+  tabla('registros').filas().forEach(function (r) {
+    var f = String(r.fecha).slice(0, 10);
+    if (idx[r.id] || r.formato === 'f1' || r.formato === 'f5' || f < desde || f > hasta) return;
+    if (nuevos >= 300 || Date.now() - inicio > 120000) return; // el resto se indexa en el siguiente cruce
+    var d = {};
+    try { d = (JSON.parse(DriveApp.getFileById(r.datos_id).getBlob().getDataAsString()) || {}).datos || {}; } catch (x) { /* sin datos */ }
+    var fila = datosAIndice(r, d, json(r.metricas, {}));
+    ti.agregar(fila); idx[r.id] = fila; nuevos++;
+  });
+  return { idx: idx, nuevos: nuevos };
+}
+
+// ---------------------------------------------------------------- el cruce
+function tokensLugar(t) {
+  var ws = normTxt(t).split(' ').filter(Boolean);
+  return { nums: ws.filter(function (w) { return /\d/.test(w) && w.length >= 2; }), palabras: ws.filter(function (w) { return !/\d/.test(w) && w.length >= 4 && GENERICAS_LUGAR.indexOf(w) < 0; }) };
+}
+function puntajeCruce(rec, ix) {
+  var p = 0, motivos = [];
+  var pal = normCodigo(rec.pallet), sap = normCodigo(rec.sap), txt = normCodigo(ix.texto);
+  if (pal && pal.length >= 3 && ((' ' + ix.pallets + ' ').indexOf(' ' + pal + ' ') >= 0 || txt.indexOf(pal) >= 0)) { p += 5; motivos.push('pallet ' + rec.pallet); }
+  if (sap && sap.length >= 4 && ((' ' + ix.skus + ' ').indexOf(' ' + sap + ' ') >= 0 || txt.indexOf(sap) >= 0)) { p += 3; motivos.push('SAP ' + rec.sap); }
+  var rr = normTxt(rec.ruta), ir = normTxt(ix.ruta + ' ' + ix.tienda);
+  if (rr && (' ' + ir + ' ').indexOf(' ' + rr + ' ') >= 0) { p += 3; motivos.push('ruta ' + rec.ruta); }
+  var a = tokensLugar(rec.tienda + ' ' + rec.ruta), b = tokensLugar(ix.tienda + ' ' + ix.ruta);
+  var nums = a.nums.filter(function (n) { return b.nums.indexOf(n) >= 0 && n !== rr; });
+  if (nums.length) { p += 3; motivos.push('tienda ' + nums[0]); }
+  var pals = a.palabras.filter(function (w) { return b.palabras.indexOf(w) >= 0; });
+  if (pals.length) { p += Math.min(2, pals.length); motivos.push('lugar «' + pals.slice(0, 2).join(' ') + '»'); }
+  var fuerte = motivos.some(function (m) { return /^(pallet|SAP|ruta|tienda)/.test(m); });
+  return { puntos: p, motivos: motivos, candidato: fuerte || pals.length >= 2 };
+}
+function hallazgoRelacionado(rec, reg, ix) {
+  var hs = ((reg.metricas || {}).hallazgos || []), re = RELACION_TIPO[rec.tipo] || RELACION_TIPO.Otro, sap = normCodigo(rec.sap), pal = normCodigo(rec.pallet);
+  var h = hs.filter(function (x) { var s = sinTildes(x.item + ' ' + x.texto), c = normCodigo(x.item + ' ' + x.texto); return re.test(s) || (sap.length >= 4 && c.indexOf(sap) >= 0) || (pal.length >= 3 && c.indexOf(pal) >= 0); })[0];
+  if (h) return h.item + (h.texto ? ': ' + h.texto : '');
+  var m = reg.metricas || {};
+  if (reg.formato === 'f4' && (m.lineasError || m.faltan || m.sobran || m.trocados) && /Faltante|Sobrante|Trocado/.test(rec.tipo)) return 'Conteo ciego con diferencias (' + (m.resumen || '') + ')';
+  if (reg.formato === 'f3' && m.apto === false && /Avería|Vencido|Mal paletizado/.test(rec.tipo)) return 'Vehículo no apto: ' + (m.resumen || '');
+  return '';
+}
+function cruzar(d, recl, op) {
+  op = op || {};
+  var ventana = Math.max(0, Math.min(15, Number(op.ventana === undefined ? 3 : op.ventana)));
+  var nombres = {}; d.auditores.forEach(function (a) { nombres[a.id] = a.nombre; });
+  var porId = {}; d.registros.forEach(function (r) { porId[r.id] = r; });
+  var fechas = recl.map(function (r) { return r.fecha; }).filter(Boolean).sort();
+  var indice = fechas.length ? cruceIndice(sumarDias(fechas[0], -ventana), sumarDias(fechas[fechas.length - 1], ventana)) : { idx: {}, nuevos: 0 };
+  var lista = Object.keys(indice.idx).map(function (k) { return indice.idx[k]; }).filter(function (ix) { return porId[ix.id]; });
+  var filas = recl.map(function (rec) {
+    var mejor = null;
+    lista.forEach(function (ix) {
+      var dd = Math.abs(diasEntre(String(ix.fecha).slice(0, 10), rec.fecha));
+      if (!(dd <= ventana)) return;
+      var pc = puntajeCruce(rec, ix);
+      if (!pc.candidato) return;
+      var reg = porId[ix.id], rel = hallazgoRelacionado(rec, reg, ix);
+      var puntos = pc.puntos + (rel ? 2 : 0) - dd * 0.1;
+      if (!mejor || puntos > mejor.puntos) mejor = { ix: ix, reg: reg, puntos: puntos, motivos: pc.motivos, rel: rel, dias: dd };
+    });
+    var clase = !mejor ? 'no_auditado' : mejor.rel ? 'detectado' : 'conforme';
+    return { id: rec.id, fecha: rec.fecha, tienda: rec.tienda, ruta: rec.ruta, sap: rec.sap, articulo: rec.articulo, cantidad: rec.cantidad, tipo: rec.tipo, pallet: rec.pallet, observacion: rec.observacion,
+      clase: clase, clase_txt: CLASES_CRUCE[clase], registro_id: mejor ? mejor.reg.id : '', registro_fecha: mejor ? mejor.reg.fecha : '', formato: mejor ? (NOMBRES_FORMATO[mejor.reg.formato] || mejor.reg.formato) : '',
+      auditor_id: mejor ? mejor.reg.auditor_id : '', auditor: mejor ? (nombres[mejor.reg.auditor_id] || '') : '', pdf_url: mejor ? mejor.reg.pdf_url : '', coincide: mejor ? mejor.motivos.join(', ') + (mejor.dias ? ' · ' + mejor.dias + ' día(s) de diferencia' : ' · mismo día') : '', hallazgo: mejor ? mejor.rel : '' };
+  });
+  var cuenta = function (l, c) { return l.filter(function (f) { return f.clase === c; }).length; };
+  var pct = function (a, b) { return b ? Math.round((a / b) * 1000) / 10 : null; };
+  var grupo = function (campo) {
+    var g = {};
+    filas.forEach(function (f) { var k = f[campo] || '(sin dato)'; g[k] = g[k] || []; g[k].push(f); });
+    return Object.keys(g).map(function (k) { var l = g[k], au = l.length - cuenta(l, 'no_auditado'); return { clave: k, total: l.length, auditados: au, detectados: cuenta(l, 'detectado'), no_detectados: cuenta(l, 'conforme'), no_auditados: cuenta(l, 'no_auditado'), efectividad: pct(cuenta(l, 'detectado'), au) }; })
+      .sort(function (a, b) { return b.total - a.total; });
+  };
+  var aud = filas.length - cuenta(filas, 'no_auditado');
+  var resumen = { total: filas.length, auditados: aud, tasa_auditados: pct(aud, filas.length), detectados: cuenta(filas, 'detectado'), no_detectados: cuenta(filas, 'conforme'), no_auditados: cuenta(filas, 'no_auditado'),
+    efectividad: pct(cuenta(filas, 'detectado'), aud), ventana: ventana, metas: METAS_CRUCE, indexados: indice.nuevos };
+  return { resumen: resumen, filas: filas, por_auditor: grupo('auditor').filter(function (x) { return x.clave !== '(sin dato)'; }), por_ruta: grupo('ruta'), por_tienda: grupo('tienda'), por_tipo: grupo('tipo') };
+}
+function cruceNube(b) {
+  var desde = /^\d{4}-\d{2}-\d{2}$/.test(String(b.desde || '')) ? b.desde : sumarDias(hoyCol(), -30), hasta = /^\d{4}-\d{2}-\d{2}$/.test(String(b.hasta || '')) ? b.hasta : hoyCol();
+  var recl = reclamacionesLista({ desde: desde, hasta: hasta, tienda: b.tienda });
+  var r = cruzar(datosTablero(), recl, { ventana: b.ventana });
+  r.periodo = { desde: desde, hasta: hasta, tienda: texto(b.tienda, 60) };
+  return r;
+}
+
+// ---------------------------------------------------------------- análisis de Arrego y respuesta a la tienda
+function cruceTexto(c) {
+  var r = c.resumen, l = ['Periodo ' + c.periodo.desde + ' a ' + c.periodo.hasta + ' · ventana ±' + r.ventana + ' días',
+    'Reclamaciones: ' + r.total + ' · auditadas ' + r.auditados + ' (' + valorTxt(r.tasa_auditados, '%') + ', meta ' + METAS_CRUCE.auditados + '%) · con hallazgo relacionado ' + r.detectados + ' · auditadas y conformes (no detectadas) ' + r.no_detectados + ' · no auditadas ' + r.no_auditados + ' · efectividad de detección ' + valorTxt(r.efectividad, '%') + ' (meta ' + METAS_CRUCE.efectividad + '%)'];
+  l.push('Por tipo: ' + c.por_tipo.map(function (x) { return x.clave + ' ' + x.total + ' (no detectados ' + x.no_detectados + ', no auditados ' + x.no_auditados + ')'; }).join('; '));
+  if (c.por_auditor.length) l.push('Por auditor: ' + c.por_auditor.map(function (x) { return x.clave + ' auditó ' + x.auditados + ', detectó ' + x.detectados + ', no detectó ' + x.no_detectados; }).join('; '));
+  l.push('Por ruta: ' + c.por_ruta.slice(0, 8).map(function (x) { return x.clave + ' ' + x.total; }).join('; '));
+  l.push('Detalle: ' + c.filas.slice(0, 25).map(function (f) { return f.fecha + ' ' + f.tienda + ' SAP ' + f.sap + ' ' + f.tipo + ' → ' + f.clase_txt + (f.auditor ? ' (' + f.auditor + ')' : '') + (f.hallazgo ? ' · hallazgo: ' + f.hallazgo : ''); }).join(' | '));
+  return l.join('\n');
+}
+function cruceAnalisisReglas(c) {
+  var r = c.resumen, l = ['# Análisis del cruce de reclamaciones (por reglas)', 'Periodo ' + c.periodo.desde + ' a ' + c.periodo.hasta + ' · ventana de ±' + r.ventana + ' días.', ''];
+  l.push('## Resultado', '- ' + r.total + ' reclamaciones de tiendas.', '- ' + r.auditados + ' tenían una auditoría del mismo despacho (' + valorTxt(r.tasa_auditados, '%') + '; meta sugerida ' + METAS_CRUCE.auditados + '%).',
+    '- ' + r.detectados + ' con hallazgo relacionado: la auditoría lo vio; falta asegurar que se corrija antes de cargar.', '- ' + r.no_detectados + ' auditadas y conformes: la auditoría no lo detectó o el daño pasó después del despacho (transporte, descargue en tienda).',
+    '- ' + r.no_auditados + ' sin auditoría: no hubo muestreo de ese despacho.', '- Efectividad de detección: ' + valorTxt(r.efectividad, '%') + ' (meta sugerida ' + METAS_CRUCE.efectividad + '%).', '');
+  var tipo = c.por_tipo[0];
+  l.push('## Dónde se concentra');
+  if (tipo) l.push('- Tipo más frecuente: ' + tipo.clave + ' (' + tipo.total + ').');
+  if (c.por_ruta[0]) l.push('- Ruta con más reclamos: ' + c.por_ruta[0].clave + ' (' + c.por_ruta[0].total + ').');
+  var floja = c.por_auditor.filter(function (x) { return x.no_detectados; }).sort(function (a, b) { return b.no_detectados - a.no_detectados; })[0];
+  if (floja) l.push('- Auditor con más reclamos no detectados: ' + floja.clave + ' (' + floja.no_detectados + ' de ' + floja.auditados + ').');
+  l.push('', '## Acciones', '1. Calibrar con el supervisor a los auditores con reclamos no detectados (repetir el chequeo de 1 pallet ya auditado).',
+    '2. Subir el muestreo en las rutas con más reclamos no auditados (' + (c.por_ruta.filter(function (x) { return x.no_auditados; }).slice(0, 3).map(function (x) { return x.clave; }).join(', ') || 'ninguna') + ').',
+    '3. Para los «auditados y conformes» revisar con transporte la entrega (fotos de cargue, precinto y temperatura).', '4. Cerrar cada reclamo con causa raíz (5 porqués) y responder a la tienda con fecha.');
+  return l.join('\n');
+}
+function respuestaTiendaReglas(c) {
+  var r = c.resumen, tiendas = c.por_tienda.slice(0, 3).map(function (x) { return x.clave; }).join(', ');
+  var l = ['Asunto: Respuesta a las reclamaciones de despacho (' + c.periodo.desde + ' a ' + c.periodo.hasta + ')', '', 'Buen día,', '',
+    'Gracias por reportar las novedades' + (tiendas ? ' de ' + tiendas : '') + '. Revisamos cada reclamación contra las auditorías de despacho del CEDI:', '',
+    '- Reclamaciones revisadas: ' + r.total, '- Con auditoría del despacho: ' + r.auditados, '- Novedades que la auditoría había identificado: ' + r.detectados, '- Despachos auditados sin novedad: ' + r.no_detectados + ' (revisamos con transporte lo que pudo pasar después del cargue)', '- Despachos sin auditoría: ' + r.no_auditados, '',
+    'Acciones: reforzamos el chequeo de los pallets en muelle, la verificación de cantidades y fechas (FEFO) y la revisión del cargue. Les compartiremos el cierre de cada caso a más tardar el ' + sumarDias(hoyCol(), 5) + '.', '', 'Quedamos atentos a cualquier novedad adicional.'];
+  return l.join('\n');
+}
+function cruceAnalisis(q, b) {
+  var c = cruceNube(b);
+  if (!c.filas.length) throw err('No hay reclamaciones en el periodo para analizar', 400);
+  var datos = cruceTexto(c);
+  var ia = iaRedactar(q, 'Redacta el ANÁLISIS del cruce entre las reclamaciones de las tiendas y las auditorías de despacho: 1) resultado con cifras (tasa de reclamos auditados y efectividad contra la meta); 2) dónde se concentra (tipo, ruta, auditor); 3) qué significa (fallas de detección de la auditoría frente a errores después del despacho); 4) 4 a 6 acciones con responsable y fecha. Usa títulos (#) y viñetas.', datos, 1300);
+  var ia2 = iaRedactar(q, 'Redacta la RESPUESTA a la tienda por correo: primera línea «Asunto: …», saludo, agradecimiento, qué se revisó y qué se encontró (sin culpar a personas), acciones del CEDI y fecha de cierre, despedida. Tono cordial y profesional. Máximo 15 líneas.', datos, 700);
+  var respuesta = ia2 ? ia2.texto : respuestaTiendaReglas(c);
+  return { analisis: ia ? ia.texto : cruceAnalisisReglas(c), modelo: ia ? ia.modelo : 'reglas', respuesta: correoArmar(respuesta, {}), respuesta_texto: respuesta, resumen: c.resumen };
+}
+
+// ---------------------------------------------------------------- exportar (Excel en la app y PDF en Drive)
+function cruceHojas(c) {
+  var r = c.resumen, cols = ['Fecha', 'Tienda', 'Ruta', 'SAP', 'Artículo', 'Cantidad', 'Tipo', 'Pallet', 'Resultado', 'Auditor', 'Formato', 'Fecha del formato', 'Coincide por', 'Hallazgo relacionado', 'PDF'];
+  var grupo = function (titulo, l) { return [[titulo, 'Total', 'Auditados', 'Con hallazgo', 'No detectados', 'No auditados', 'Efectividad %']].concat(l.map(function (x) { return [x.clave, x.total, x.auditados, x.detectados, x.no_detectados, x.no_auditados, x.efectividad === null ? '' : x.efectividad]; })); };
+  return {
+    Resumen: [['Indicador', 'Valor', 'Meta sugerida'], ['Periodo', c.periodo.desde + ' a ' + c.periodo.hasta, ''], ['Ventana (± días)', r.ventana, ''], ['Reclamaciones', r.total, ''], ['Auditadas', r.auditados, ''], ['Tasa de reclamos auditados %', r.tasa_auditados === null ? '' : r.tasa_auditados, METAS_CRUCE.auditados],
+      ['Con hallazgo relacionado', r.detectados, ''], ['Auditadas y conformes (no detectadas)', r.no_detectados, ''], ['No auditadas', r.no_auditados, ''], ['Efectividad de detección %', r.efectividad === null ? '' : r.efectividad, METAS_CRUCE.efectividad]],
+    Cruce: [cols].concat(c.filas.map(function (f) { return [f.fecha, f.tienda, f.ruta, f.sap, f.articulo, f.cantidad, f.tipo, f.pallet, f.clase_txt, f.auditor, f.formato, f.registro_fecha, f.coincide, f.hallazgo, f.pdf_url]; })),
+    'Por auditor': grupo('Auditor', c.por_auditor), 'Por ruta': grupo('Ruta', c.por_ruta), 'Por tienda': grupo('Tienda', c.por_tienda), 'Por tipo': grupo('Tipo', c.por_tipo),
+  };
+}
+function htmlCruce(c, analisis) {
+  var r = c.resumen, h = cruceHojas(c), t = function (filas) { return tablaHtml({ columnas: filas[0], filas: filas.slice(1) }); };
+  var tarj = [['Reclamaciones', r.total, ''], ['Auditadas', valorTxt(r.tasa_auditados, '%'), 'meta ' + METAS_CRUCE.auditados + '%', semaforoInd(r.tasa_auditados, METAS_CRUCE.auditados, 1, '%')], ['Efectividad de detección', valorTxt(r.efectividad, '%'), 'meta ' + METAS_CRUCE.efectividad + '%', semaforoInd(r.efectividad, METAS_CRUCE.efectividad, 1, '%')], ['No detectadas por la auditoría', r.no_detectados, ''], ['No auditadas', r.no_auditados, '']]
+    .map(function (x) { return '<td class="kpi"><div class="kn">' + svgEsc(x[0]) + '</div><div class="kv">' + svgEsc(x[1]) + '</div><div class="ks">' + (x[3] ? '<span class="punto" style="background:' + COLOR_SEMAFORO[x[3]] + '"></span> ' + TEXTO_SEMAFORO[x[3]] + ' · ' : '') + svgEsc(x[2]) + '</div></td>'; }).join('');
+  var graf = svgBarras({ titulo: 'Reclamaciones por tipo y resultado del cruce', unidad: '', etiquetas: c.por_tipo.map(function (x) { return x.clave; }), series: [{ nombre: 'Con hallazgo', valores: c.por_tipo.map(function (x) { return x.detectados; }) }, { nombre: 'Auditado y conforme', valores: c.por_tipo.map(function (x) { return x.no_detectados; }) }, { nombre: 'No auditado', valores: c.por_tipo.map(function (x) { return x.no_auditados; }) }] });
+  return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Cruce de reclamaciones</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;font-size:10px;color:#1a1a1a}h1{font-size:18px;color:#16324f;margin:0}h2{font-size:12px;background:#16324f;color:#fff;padding:4px 8px;margin:14px 0 6px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cfd6df;padding:3px 4px;text-align:left;vertical-align:top}th{background:#eef2f7}.kpi{padding:6px}.kn{color:#555}.kv{font-size:18px;font-weight:bold;color:#16324f}.ks{font-size:9.5px}.punto{display:inline-block;width:9px;height:9px;border-radius:5px}.nota{color:#666}pre{white-space:pre-wrap;font-family:Arial;font-size:11px}</style></head><body>' +
+    '<h1>Cruce de reclamaciones de tiendas con las auditorías de despacho</h1><p>CEDI: ______________________ · Periodo ' + svgEsc(c.periodo.desde + ' a ' + c.periodo.hasta) + ' · ventana ±' + r.ventana + ' días · generado ' + hoyCol() + '</p>' +
+    '<h2>Indicadores</h2><table><tr>' + tarj + '</tr></table>' + (c.por_tipo.length ? '<div>' + graf + '</div>' : '') +
+    (analisis ? '<h2>Análisis de Arrego</h2>' + parrafosHtml(analisis) : '') +
+    '<h2>Por auditor</h2>' + t(h['Por auditor']) + '<h2>Por ruta</h2>' + t(h['Por ruta']) + '<h2>Por tipo</h2>' + t(h['Por tipo']) + '<h2>Detalle del cruce</h2>' + t(h.Cruce) + '</body></html>';
+}
+function crucePdf(q, b) {
+  var c = cruceNube(b), html = htmlConImagenes(htmlCruce(c, String(b.analisis || '').slice(0, 8000)), b.imagenes);
+  var nombre = 'Cruce de reclamaciones ' + c.periodo.desde + ' a ' + c.periodo.hasta + '.pdf';
+  var f = subcarpeta(carpetaRaiz(), 'Cruce de reclamaciones').createFile(HtmlService.createHtmlOutput(html).getBlob().getAs('application/pdf').setName(nombre));
+  return { pdf_url: 'https://drive.google.com/file/d/' + f.getId() + '/view', pdf_id: f.getId(), nombre: nombre };
+}
+
+// Una línea en el despachador de Codigo.gs (solo administrador)
+function cruceAccion(q, a, b) {
+  if (a === 'reclamaciones_extraer') return extraerReclamaciones(q, b);
+  if (a === 'reclamaciones_gmail') return gmailBuscar(b);
+  if (a === 'reclamaciones_guardar') return conCandado(function () { return reclamacionesGuardar(q, b); });
+  if (a === 'reclamaciones_lista') return { reclamaciones: reclamacionesLista(b) };
+  if (a === 'reclamacion_estado') return conCandado(function () { return reclamacionEstado(b); });
+  if (a === 'cruce') { var c = conCandado(function () { return cruceNube(b); }); c.hojas = cruceHojas(c); c.html = htmlCruce(c, ''); return c; }
+  if (a === 'cruce_analisis') return conCandado(function () { return cruceAnalisis(q, b); });
+  if (a === 'cruce_pdf') return conCandado(function () { return crucePdf(q, b); });
+  throw err('Acción desconocida: ' + a, 400);
+}
+
 // ---- google/nube/Escaner.gs ----
 // Escáner: la foto de un formato en papel (ya "virtualizada" por la app: recortada a 1600 px, gris y con contraste)
 // se guarda en Drive y la IA la lee (Gemini con imagen; si falla, Groq con un modelo de visión).
@@ -1763,6 +2707,117 @@ function visionGroq(clave, modelo, b64, instrucciones) {
   var t = m && String(m.content || '').trim();
   if (!t) throw err('respuesta vacía', 502);
   return t;
+}
+
+// ---- google/nube/Evidencia.gs ----
+// Evidencia: videos cortos de la sección «Evidencia» (todos los formatos) subidos POR PARTES, porque Apps Script
+// recibe a lo sumo ≈ 50 MB por petición y cada ejecución dura máximo 6 minutos. Las fotos de la evidencia siguen
+// por «foto_subir» (con carpeta: 'Evidencias'). Lo usa la app desde movil/js/evidencia.js.
+//
+//   evidencia_inicio { subida, nombre, bytes, tipo, duracion, fecha } → { subida, partes, parte_b64, recibidas: [n…], final? }
+//        Crea el registro temporal (o lo retoma si la subida se cortó: dice qué partes ya llegaron).
+//   evidencia_parte  { subida, n, base64 } → { n, recibidas, partes }
+//        Cada parte = 4 MB de texto base64 (3 MB exactos del video) guardada en Drive como archivo temporal.
+//   evidencia_fin    { subida } → { id, url, bytes, nombre }
+//        Une las partes (los textos base64 se pegan uno tras otro porque cada parte es múltiplo de 3 bytes),
+//        crea el video final en la carpeta del auditor › mes › Evidencias y anota el resultado (repetir no duplica).
+//
+// NADA SE BORRA: las partes temporales quedan en «Evidencias (temporal)». Se pueden limpiar a mano en Drive
+// solo con autorización del dueño.
+
+var EVI_MAX_BYTES = 20 * 1024 * 1024; // 20 MB por video (la app ya los comprime a ≈ 2–3 MB)
+var EVI_MAX_SEG = 30;                 // 30 segundos por video
+var EVI_PARTE_B64 = 4 * 1024 * 1024;  // 4 MB de base64 por parte = 3 MB del video (múltiplo de 3: se pegan sin romperse)
+var EVI_TEMPORAL = 'Evidencias (temporal)';
+
+function evidenciaAccion(q, accion, b) {
+  var a = q.auditor;
+  if (!a) throw err('Elige el auditor', 400);
+  var subida = String(b.subida || '');
+  if (!/^[\w-]{8,40}$/.test(subida)) throw err('Falta el código de la subida del video', 400);
+  if (accion === 'evidencia_inicio') return eviInicio(a, subida, b);
+  if (accion === 'evidencia_parte') return eviParte(a, subida, b);
+  if (accion === 'evidencia_fin') return conCandado(function () { return eviFin(a, subida); });
+  throw err('Acción desconocida: ' + accion, 400);
+}
+
+// Carpeta temporal de UNA subida (va con el id del auditor: nadie más la puede tocar)
+function eviCarpeta(a, subida, crear) {
+  var tmp = subcarpeta(carpetaRaiz(), EVI_TEMPORAL), nombre = String(a.id) + '_' + subida;
+  var it = tmp.getFoldersByName(nombre);
+  if (it.hasNext()) return it.next();
+  return crear ? tmp.createFolder(nombre) : null;
+}
+function eviArchivo(c, nombre) { var it = c.getFilesByName(nombre); return it.hasNext() ? it.next() : null; }
+function eviJson(c, nombre) { var f = eviArchivo(c, nombre); return f ? JSON.parse(f.getBlob().getDataAsString()) : null; }
+function eviNombreParte(n) { return 'parte-' + ('000' + n).slice(-3) + '.b64'; }
+function eviRecibidas(c, total) { var r = []; for (var i = 0; i < total; i++) if (eviArchivo(c, eviNombreParte(i))) r.push(i); return r; }
+function eviLargoB64(bytes) { return Math.ceil(bytes / 3) * 4; }
+function eviExtension(tipo) { return /webm/.test(tipo) ? '.webm' : /3gp/.test(tipo) ? '.3gp' : /quicktime/.test(tipo) ? '.mov' : /matroska/.test(tipo) ? '.mkv' : '.mp4'; }
+function eviNombre(nombre, tipo) {
+  var n = texto(nombre, 90).replace(/\.[A-Za-z0-9]{2,5}$/, '').replace(/[^\w.\- ]+/g, '').replace(/\s+/g, ' ').trim() || ('Evidencia ' + Date.now());
+  return n + eviExtension(tipo);
+}
+
+function eviInicio(a, subida, b) {
+  var bytes = Math.floor(Number(b.bytes) || 0), dur = Number(b.duracion) || 0;
+  var tipo = String(b.tipo || '').split(';')[0].trim().toLowerCase();
+  if (!(bytes > 0)) throw err('El video está vacío', 400);
+  if (bytes > EVI_MAX_BYTES) throw err('El video pesa más de 20 MB: grábalo más corto (máximo 30 segundos)', 413);
+  if (dur > EVI_MAX_SEG + 1) throw err('El video dura más de 30 segundos', 400);
+  if (!/^video\/[\w.+-]{2,30}$/.test(tipo)) throw err('Ese archivo no es un video', 400);
+  var c = eviCarpeta(a, subida, false);
+  if (c) { // reanudar: la subida ya existía
+    var m = eviJson(c, 'subida.json');
+    if (!m) throw err('La subida quedó a medias: vuelve a intentar', 409);
+    if (m.bytes !== bytes) throw err('El video cambió: se empieza una subida nueva', 409);
+    var listo = eviJson(c, 'final.json');
+    if (listo) return { subida: subida, partes: m.partes, parte_b64: EVI_PARTE_B64, recibidas: [], final: listo };
+    return { subida: subida, partes: m.partes, parte_b64: EVI_PARTE_B64, recibidas: eviRecibidas(c, m.partes), reanudada: true };
+  }
+  c = eviCarpeta(a, subida, true);
+  var meta = { subida: subida, auditor_id: a.id, nombre: eviNombre(b.nombre, tipo), tipo: tipo, bytes: bytes,
+    partes: Math.max(1, Math.ceil(eviLargoB64(bytes) / EVI_PARTE_B64)), duracion: Math.round(dur * 10) / 10,
+    fecha: /^\d{4}-\d{2}-\d{2}/.test(String(b.fecha || '')) ? String(b.fecha).slice(0, 10) : hoyCol(), creado: new Date().toISOString() };
+  c.createFile(Utilities.newBlob(JSON.stringify(meta), 'application/json', 'subida.json'));
+  return { subida: subida, partes: meta.partes, parte_b64: EVI_PARTE_B64, recibidas: [] };
+}
+
+function eviParte(a, subida, b) {
+  var c = eviCarpeta(a, subida, false);
+  if (!c) throw err('No encontré esa subida: vuelve a empezarla', 404);
+  var m = eviJson(c, 'subida.json');
+  if (!m) throw err('La subida quedó a medias: vuelve a intentar', 409);
+  var n = Math.floor(Number(b.n));
+  if (!(n >= 0 && n < m.partes)) throw err('Parte fuera de rango', 400);
+  var d = String(b.base64 || '');
+  var esperado = n === m.partes - 1 ? eviLargoB64(m.bytes) - n * EVI_PARTE_B64 : EVI_PARTE_B64;
+  if (d.length !== esperado || !/^[A-Za-z0-9+\/]+={0,2}$/.test(d) || (n < m.partes - 1 && d.indexOf('=') >= 0)) throw err('La parte ' + (n + 1) + ' de ' + m.partes + ' no llegó completa', 400);
+  if (!eviArchivo(c, eviNombreParte(n))) c.createFile(Utilities.newBlob(d, 'text/plain', eviNombreParte(n))); // repetida: no se duplica
+  return { n: n, recibidas: eviRecibidas(c, m.partes).length, partes: m.partes };
+}
+
+function eviFin(a, subida) {
+  var c = eviCarpeta(a, subida, false);
+  if (!c) throw err('No encontré esa subida: vuelve a empezarla', 404);
+  var listo = eviJson(c, 'final.json');
+  if (listo) return listo; // reintento: ya estaba unido
+  var m = eviJson(c, 'subida.json');
+  if (!m) throw err('La subida quedó a medias: vuelve a intentar', 409);
+  var trozos = [];
+  for (var i = 0; i < m.partes; i++) {
+    var f = eviArchivo(c, eviNombreParte(i));
+    if (!f) throw err('Falta la parte ' + (i + 1) + ' de ' + m.partes + ' del video: se reanuda la subida', 409);
+    trozos.push(f.getBlob().getDataAsString());
+  }
+  var bytes = Utilities.base64Decode(trozos.join(''));
+  trozos = null;
+  if (bytes.length !== m.bytes) throw err('El video llegó incompleto (' + bytes.length + ' de ' + m.bytes + ' bytes): se sube de nuevo', 409);
+  var destino = subcarpeta(subcarpeta(carpetaAuditor(a), mesDe(m.fecha)), 'Evidencias');
+  var video = destino.createFile(Utilities.newBlob(bytes, m.tipo, m.nombre));
+  var r = { id: video.getId(), url: 'https://drive.google.com/file/d/' + video.getId() + '/view', bytes: bytes.length, nombre: m.nombre, duracion: m.duracion };
+  c.createFile(Utilities.newBlob(JSON.stringify(r), 'application/json', 'final.json'));
+  return r;
 }
 
 // ---- google/nube/Google.gs ----
@@ -2049,10 +3104,10 @@ var HABILIDADES = {
     descripcion: 'Guion de retroalimentación en piso para un auditor: reconocer, corregir con evidencia, compromisos y verificación.',
     cuando: '«Retroalimentación para Beto», «feedback».',
     pedido: 'Prepara la RETROALIMENTACIÓN EN PISO para el auditor indicado: qué reconocer, qué corregir (con evidencia), compromisos concretos y cuándo se vuelve a verificar. Tono respetuoso y directo.' },
-  correo: { titulo: 'Correo', admin: false, max: 900, guardar: 'doc',
-    descripcion: 'Correo profesional con asunto, mensaje, cifras del periodo y petición con fecha.',
-    cuando: '«Redacta un correo», «mensaje para el jefe».',
-    pedido: 'Redacta un CORREO profesional (asunto, saludo, primera línea con el mensaje, datos, petición clara con fecha, cierre) sobre lo que pide el usuario, con las cifras del periodo.' },
+  correo: { titulo: 'Correo', admin: false, max: 1000, guardar: 'doc',
+    descripcion: 'Correo profesional listo para Outlook/Office, Gmail, Teams y WhatsApp: asunto, para/CC sugeridos, cuerpo con formato, firma y tono según la plataforma.',
+    cuando: '«Redacta un correo», «mensaje para el jefe», «correo para Outlook / Teams / WhatsApp».',
+    pedido: 'Redacta un CORREO profesional sobre lo que pide el usuario, con las cifras del periodo. Formato EXACTO: primera línea «Asunto: …» (concreto, máx. 90 caracteres); segunda «Para: …» (rol o correo sugerido); tercera «CC: …» (o «CC: ninguno»); luego línea en blanco y el cuerpo: saludo, primera línea con el mensaje principal, datos en viñetas (-), petición clara con fecha y cierre. Sin firma (la app la pone). Tono formal para Outlook/Office; si el usuario pide Teams o WhatsApp, más corto y directo.' },
   pregunta: { titulo: 'Pregunta', admin: false, max: 900,
     descripcion: 'Responde dudas de auditoría, inventarios, redacción y procesos con la biblioteca.',
     cuando: 'Cualquier otra pregunta.',
@@ -2417,6 +3472,11 @@ function reglasHabilidad(h, ctx, ex, trozos, pedido) {
   var t = ctx.tablero, l = [], hoy = hoyCol();
   var pie = function () { if (trozos.length) l.push('', 'Fuente: ' + trozos[0].titulo + ' › ' + trozos[0].seccion); };
   if (h === 'plantilla') { return plantillaTexto(ex.plantilla || ex.base); }
+  if (h === 'correo' && !t) { // auditor o sin datos: correo con el pedido (la app lo deja listo para cada plataforma)
+    var tema = String(pedido || '').replace(/^\s*(redacta(me)?|escribe|haz|prepara)\s+(un\s+)?(correo|mensaje|email)\s*(para|a|sobre|de)?\s*:?\s*/i, '').trim() || 'auditorías de despacho';
+    return ['Asunto: ' + tema.charAt(0).toUpperCase() + tema.slice(1, 85), 'Para: supervisor de auditoría', 'CC: ninguno', '', 'Buen día,', '', 'Le escribo sobre: ' + tema + '.', '',
+      '- Situación: (describa lo que pasó, con fecha, ruta o tienda y pallet)', '- Evidencia: (formato, foto o PDF)', '- Lo que solicito: (acción concreta)', '', 'Agradezco su respuesta a más tardar el ' + sumarDias(hoy, 2) + '.', '', 'Quedo atento.'].join('\n');
+  }
   if (!t || h === 'pregunta') return sinIA(h, t, trozos, pedido);
 
   if (h === 'diagnostico') {
@@ -2509,7 +3569,7 @@ function reglasHabilidad(h, ctx, ex, trozos, pedido) {
     l.push.apply(l, a.alertas.length || top.length ? a.alertas.map(function (x) { return '- ' + x; }).concat(top.map(function (k) { return '- Hallazgo repetido: ' + k + ' (' + hall[k] + ' veces)'; })) : ['- Sin alertas en el periodo.']);
     l.push('', '## Compromisos', '- Revisar en piso los ítems con hallazgo antes de liberar cada pallet.', '- Registrar cada novedad el mismo turno.', '', '## Verificación', '- Nuevo chequeo en muelle el ' + sumarDias(hoy, 7) + ' y revisión con el supervisor el ' + sumarDias(hoy, 14) + '.');
   } else if (h === 'correo') {
-    l.push('Asunto: Seguimiento de auditorías de despacho – ' + hoy, '', 'Buen día,', '', 'Comparto el estado de las auditorías de despacho del periodo:');
+    l.push('Asunto: Seguimiento de auditorías de despacho – ' + hoy, 'Para: jefe de despacho', 'CC: supervisor de auditoría', '', 'Buen día,', '', 'Comparto el estado de las auditorías de despacho del periodo:');
     resumenCifras(t.resumen).forEach(function (x) { l.push('- ' + x); });
     var al = t.diagnostico.filter(function (x) { return x.nivel === 'alto'; })[0];
     l.push('', al ? 'Punto principal: ' + al.texto + ' Propuesta: ' + al.accion : 'No hay alertas altas en el periodo.', '', 'Solicito su apoyo para revisar estos puntos a más tardar el ' + sumarDias(hoy, 3) + '.', '', 'Quedo atento.', 'Saludos,');
@@ -2631,6 +3691,601 @@ function agenteAccion(q, a, b) {
   if (a === 'agente_aprender') return conCandado(aprenderSemanal);
   if (a === 'agente_hoja') return cronogramaHoja(b);
   if (a === 'agente_lecciones') return { lecciones: leccionesTodas().filter(function (f) { return ['leccion', 'patron'].indexOf(String(f.util)) >= 0; }).slice(-50).reverse().map(function (f) { return { fecha: f.fecha, tipo: f.util, pregunta: f.pregunta, respuesta: f.respuesta }; }) };
+  throw err('Acción desconocida: ' + a, 400);
+}
+
+// ---- google/nube/Informes.gs ----
+// =====================================================================================
+//  INFORMES PROFESIONALES (pestaña «Informes» del administrador)
+//    semanal (semana ISO) · por auditor (auditor y periodo) · histórico anual (por mes y contra el año anterior)
+//  Cada informe: portada, resumen ejecutivo (Arrego con IA si hay llaves; si no, por reglas), indicadores
+//  con meta y semáforo, comparación con el periodo anterior, gráficos (SVG en el HTML/PDF; nativos en
+//  Sheets), Pareto, hallazgos críticos, reclamos, tareas, plan de acción y conclusiones.
+//  Salidas: PDF en Drive › Informes, Google Docs (tablas reales), Google Sheets (gráficos nativos),
+//  Excel (lo arma la app con SheetJS desde «hojas») y Gmail. Historial en la tabla «informes».
+//  Nada se borra: cada salida es un archivo nuevo y el historial solo agrega o actualiza su fila.
+// =====================================================================================
+
+TABLAS.informes = ['id', 'tipo', 'titulo', 'desde', 'hasta', 'auditor_id', 'parametros', 'resumen', 'modelo', 'pdf_url', 'doc_url', 'hoja_url', 'enviado_a', 'creado', 'por', 'actualizado'];
+
+var COLOR_SERIE = ['#257de0', '#f47230', '#00b894', '#6a4ce2'];
+var COLOR_SEMAFORO = { verde: '#1f9d55', amarillo: '#e0a100', rojo: '#d62828', gris: '#9aa3ad' };
+var TEXTO_SEMAFORO = { verde: 'En meta', amarillo: 'Cerca de la meta', rojo: 'Fuera de meta', gris: 'Sin meta / sin dato' };
+var MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+var MESES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+// ---------------------------------------------------------------- IA (la usan Informes, Reuniones y Cruce)
+// Devuelve { texto, modelo } o null si no hay llaves, cupo o respuesta (entonces se usan las reglas).
+function iaRedactar(q, tarea, datos, max) {
+  var pr = PropertiesService.getScriptProperties(), gk = pr.getProperty('GEMINI_KEY'), qk = pr.getProperty('GROQ_KEY') || pr.getProperty('NUBE_KEY');
+  if (!gk && !qk) return null;
+  try { limitarAgente(q); } catch (x) { return null; }
+  var contexto = 'TAREA: ' + tarea + '\n\nDATOS DE LA NUBE (reales):\n' + String(datos || '').slice(0, 12000);
+  if (gk) { try { return { texto: llamarGemini(gk, pr.getProperty('GEMINI_MODELO'), contexto, [], tarea.slice(0, 300), max || 900), modelo: 'Gemini' }; } catch (x) { /* sigue con Groq */ } }
+  if (qk) { try { return { texto: llamarGroq(qk, pr.getProperty('GROQ_MODELO'), contexto, [], tarea.slice(0, 300), max || 900), modelo: 'Groq' }; } catch (x) { /* reglas */ } }
+  return null;
+}
+
+// ---------------------------------------------------------------- semanas ISO y meses
+function dosDig(n) { return (n < 10 ? '0' : '') + n; }
+function semanaISO(t) {
+  var m = String(t || '').match(/^(\d{4})-W(\d{1,2})$/);
+  if (!m) throw err('Elige la semana (AAAA-Wnn)', 400);
+  var anio = Number(m[1]), n = Number(m[2]);
+  if (n < 1 || n > 53) throw err('Semana inválida', 400);
+  var ene4 = anio + '-01-04', lunes1 = sumarDias(ene4, -((diaSemana(ene4) + 6) % 7));
+  var desde = sumarDias(lunes1, (n - 1) * 7);
+  return { anio: anio, n: n, desde: desde, hasta: sumarDias(desde, 6), etiqueta: anio + '-W' + dosDig(n) };
+}
+function semanaDe(f) {
+  var jueves = sumarDias(f, 3 - ((diaSemana(f) + 6) % 7)), anio = Number(jueves.slice(0, 4));
+  return anio + '-W' + dosDig(Math.floor(diasEntre(anio + '-01-01', jueves) / 7) + 1);
+}
+function ultimoDiaMes(anio, mes) { var sig = mes === 12 ? (anio + 1) + '-01-01' : anio + '-' + dosDig(mes + 1) + '-01'; return sumarDias(sig, -1); }
+
+// ---------------------------------------------------------------- parámetros del informe
+function informeParametros(b) {
+  var tipo = ['semanal', 'auditor', 'anual'].indexOf(b.tipo) >= 0 ? b.tipo : 'semanal', hoy = hoyCol(), p = { tipo: tipo };
+  if (tipo === 'semanal') {
+    var s = semanaISO(b.semana || semanaDe(hoy));
+    p.semana = s.etiqueta; p.desde = s.desde; p.hasta = s.hasta; p.antes = { desde: sumarDias(s.desde, -7), hasta: sumarDias(s.hasta, -7) };
+    p.etiqueta = 'Semana ' + s.n + ' de ' + s.anio + ' (' + s.desde + ' a ' + s.hasta + ')';
+    p.titulo = 'Informe semanal de auditorías de despacho · Semana ' + s.n + ' de ' + s.anio;
+  } else if (tipo === 'auditor') {
+    var a = auditorPorId(String(b.auditor_id || ''));
+    if (!a) throw err('Elige el auditor', 400);
+    p.auditor = publico(a); p.auditor_id = a.id;
+    p.hasta = /^\d{4}-\d{2}-\d{2}$/.test(String(b.hasta || '')) ? b.hasta : hoy;
+    p.desde = /^\d{4}-\d{2}-\d{2}$/.test(String(b.desde || '')) ? b.desde : sumarDias(p.hasta, -29);
+    if (p.desde > p.hasta) throw err('La fecha «desde» es mayor que «hasta»', 400);
+    var largo = diasEntre(p.desde, p.hasta) + 1;
+    p.antes = { desde: sumarDias(p.desde, -largo), hasta: sumarDias(p.desde, -1) };
+    p.etiqueta = p.desde + ' a ' + p.hasta;
+    p.titulo = 'Informe de desempeño del auditor · ' + a.nombre + ' (SAP ' + a.sap + ')';
+  } else {
+    var anio = Number(b.anio) || Number(hoy.slice(0, 4));
+    if (anio < 2000 || anio > 2100) throw err('Año inválido', 400);
+    p.anio = anio; p.desde = anio + '-01-01'; p.hasta = anio + '-12-31';
+    var corte = String(anio) === hoy.slice(0, 4) ? hoy : p.hasta; // año en curso: se compara contra el mismo corte del año anterior
+    p.corte = corte;
+    p.antes = { desde: (anio - 1) + '-01-01', hasta: (anio - 1) + corte.slice(4) };
+    if (p.antes.hasta === (anio - 1) + '-02-29' && !esBisiesto(anio - 1)) p.antes.hasta = (anio - 1) + '-02-28';
+    p.etiqueta = 'Año ' + anio + (corte !== p.hasta ? ' (enero 1 a ' + corte + ')' : '');
+    p.titulo = 'Informe histórico anual de auditorías de despacho · ' + anio;
+  }
+  return p;
+}
+function esBisiesto(a) { return (a % 4 === 0 && a % 100 !== 0) || a % 400 === 0; }
+
+// ---------------------------------------------------------------- indicadores con meta y semáforo
+var IND_INFORME = [
+  // id, nombre, unidad, meta, sentido (1 = más es mejor; -1 = menos es mejor), decimales
+  ['conformidad', 'Conformidad en muelle', '%', function () { return METAS.conformidad; }, 1],
+  ['exactitud', 'Exactitud por conteo ciego', '%', function () { return METAS.exactitud; }, 1],
+  ['vehiculosAptos', 'Vehículos aptos', '%', function () { return METAS.aptos; }, 1],
+  ['notaPromedio', 'Nota mensual promedio', ' / 5', function () { return METAS.nota; }, 1],
+  ['tareasCumplimiento', 'Cumplimiento de tareas', '%', function () { return METAS.tareas; }, 1],
+  ['criticos', 'Reclamos críticos de tienda', '', function () { return 0; }, -1],
+  ['reclamos', 'Reclamos de tienda (formato 5)', '', function () { return null; }, -1],
+  ['reprocesos', 'Reprocesos en muelle', '', function () { return null; }, -1],
+  ['registros', 'Formatos registrados', '', function () { return null; }, 1],
+];
+function semaforoInd(v, meta, sentido, unidad) {
+  if (v === null || v === undefined || v === '' || meta === null || meta === undefined) return 'gris';
+  if (sentido > 0) { if (v >= meta) return 'verde'; return v >= meta - (unidad === '%' ? 5 : 0.5) ? 'amarillo' : 'rojo'; }
+  if (v <= meta) return 'verde';
+  return v <= meta + 1 ? 'amarillo' : 'rojo';
+}
+function indicadoresDe(rAhora, rAntes) {
+  return IND_INFORME.map(function (x) {
+    var v = rAhora[x[0]], a = rAntes ? rAntes[x[0]] : null, meta = x[3]();
+    v = v === undefined ? null : v; a = a === undefined ? null : a;
+    var delta = v !== null && a !== null ? Math.round((v - a) * 10) / 10 : null;
+    return { id: x[0], nombre: x[1], unidad: x[2], meta: meta, sentido: x[4], valor: v, anterior: a, delta: delta,
+      estado: delta === null ? 'sin dato' : delta === 0 ? 'igual' : (delta * x[4] > 0 ? 'mejora' : 'empeora'), semaforo: semaforoInd(v, meta, x[4], x[2]) };
+  });
+}
+function valorTxt(v, u) { return v === null || v === undefined || v === '' ? '—' : String(Math.round(Number(v) * 10) / 10).replace('.', ',') + (u || ''); }
+
+// ---------------------------------------------------------------- construir el informe (datos)
+function informeConstruir(q, b) {
+  var p = informeParametros(b), d = datosTablero(), aid = p.auditor_id || '';
+  var nombres = {}; d.auditores.forEach(function (a) { nombres[a.id] = a.nombre; });
+  var t = armarTablero(d, { desde: p.desde, hasta: p.tipo === 'anual' ? p.corte : p.hasta, auditor: aid });
+  var tA = armarTablero({ registros: d.registros, auditores: d.auditores, tareas: [] }, { desde: p.antes.desde, hasta: p.antes.hasta, auditor: aid });
+  var enRango = function (f) { f = String(f || '').slice(0, 10); return f >= p.desde && f <= p.hasta; };
+  var regs = d.registros.filter(function (r) { return enRango(r.fecha) && (!aid || r.auditor_id === aid); });
+  var inf = { id: '', tipo: p.tipo, titulo: p.titulo, periodo: { desde: p.desde, hasta: p.hasta, etiqueta: p.etiqueta, semana: p.semana || '', anio: p.anio || '' }, anterior: p.antes,
+    auditor: p.auditor || null, generado: hoyCol(), elaborado_por: texto(b.elaborado_por, 80) || 'Administrador de auditorías de despacho', cedi: texto(b.cedi, 80) || '______________________',
+    indicadores: indicadoresDe(t.resumen, tA.resumen), resumen: t.resumen, diagnostico: t.diagnostico, series: [], tablas: [] };
+
+  // Comparación con el periodo anterior
+  inf.tablas.push({ id: 'comparacion', titulo: 'Comparación con el periodo anterior (' + p.antes.desde + ' a ' + p.antes.hasta + ')', columnas: ['Indicador', 'Anterior', 'Actual', 'Cambio', 'Lectura'],
+    filas: inf.indicadores.map(function (x) { return [x.nombre, valorTxt(x.anterior, x.unidad), valorTxt(x.valor, x.unidad), x.delta === null ? '—' : (x.delta > 0 ? '+' : '') + valorTxt(x.delta), x.estado]; }) });
+
+  // Auditores (o registros del auditor)
+  if (p.tipo !== 'auditor') {
+    inf.tablas.push({ id: 'auditores', titulo: 'Desempeño por auditor', columnas: ['Auditor', 'SAP', 'Nave', 'Formatos', 'Nota', 'Conformidad %', 'Exactitud %', 'Vehículos aptos %', 'Reclamos (críticos)', 'Tareas pend. (venc.)', 'Semáforo', 'Alertas'],
+      filas: t.auditores.map(function (a) { return [a.nombre, a.sap, a.nave, a.registros, valorTxt(a.nota), valorTxt(a.conformidad), valorTxt(a.exactitud), valorTxt(a.aptos), a.reclamos + ' (' + a.criticos + ')', a.tareasPend + ' (' + a.tareasVenc + ')', a.semaforo, a.alertas.join('; ')]; }) });
+    var conAud = t.auditores.filter(function (a) { return a.registros; }).slice(0, 14);
+    if (conAud.length) inf.series.push({ id: 'conf_auditor', tipo: 'barras', titulo: 'Conformidad en muelle por auditor (%)', unidad: '%', meta: METAS.conformidad, etiquetas: conAud.map(function (a) { return a.nombre.split(' ').slice(0, 2).join(' '); }),
+      series: [{ nombre: 'Conformidad %', valores: conAud.map(function (a) { return a.conformidad; }) }] });
+    if (conAud.length) inf.series.push({ id: 'formatos_auditor', tipo: 'barras', titulo: 'Formatos registrados por auditor', unidad: '', etiquetas: conAud.map(function (a) { return a.nombre.split(' ').slice(0, 2).join(' '); }),
+      series: [{ nombre: 'Formatos', valores: conAud.map(function (a) { return a.registros; }) }] });
+  } else {
+    inf.tablas.push({ id: 'registros', titulo: 'Formatos del auditor en el periodo', columnas: ['Fecha', 'Formato', 'Resumen', 'Hallazgos', 'PDF'],
+      filas: regs.slice(0, 120).map(function (r) { return [r.fecha, NOMBRES_FORMATO[r.formato] || r.formato, r.resumen, ((r.metricas || {}).hallazgos || []).length, r.pdf_url || '']; }) });
+  }
+
+  // Series de tiempo
+  if (p.tipo === 'semanal') {
+    var dias = [], cuenta = [], hall = [];
+    for (var i = 0; i < 7; i++) { var f = sumarDias(p.desde, i); dias.push(['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'][i] + ' ' + f.slice(8)); var del = regs.filter(function (r) { return r.fecha === f; }); cuenta.push(del.length); hall.push(del.reduce(function (s, r) { return s + ((r.metricas || {}).hallazgos || []).length; }, 0)); }
+    inf.series.push({ id: 'dias', tipo: 'barras', titulo: 'Formatos y hallazgos por día', unidad: '', etiquetas: dias, series: [{ nombre: 'Formatos', valores: cuenta }, { nombre: 'Hallazgos', valores: hall }] });
+  } else if (p.tipo === 'auditor') {
+    var semanas = [], sDesde = sumarDias(p.desde, -((diaSemana(p.desde) + 6) % 7));
+    for (var s = sDesde; s <= p.hasta && semanas.length < 16; s = sumarDias(s, 7)) semanas.push(s);
+    var porSem = semanas.map(function (s0) { var s1 = sumarDias(s0, 6), tt = armarTablero({ registros: regs, auditores: d.auditores, tareas: [] }, { desde: s0, hasta: s1, auditor: aid }); return { etiqueta: s0.slice(5), formatos: tt.resumen.registros, conformidad: tt.resumen.conformidad }; });
+    inf.series.push({ id: 'semanas', tipo: 'barras', titulo: 'Formatos por semana', unidad: '', etiquetas: porSem.map(function (x) { return x.etiqueta; }), series: [{ nombre: 'Formatos', valores: porSem.map(function (x) { return x.formatos; }) }] });
+    if (porSem.some(function (x) { return x.conformidad !== null; })) inf.series.push({ id: 'conf_semanas', tipo: 'linea', titulo: 'Conformidad en muelle por semana (%)', unidad: '%', meta: METAS.conformidad, etiquetas: porSem.map(function (x) { return x.etiqueta; }), series: [{ nombre: 'Conformidad %', valores: porSem.map(function (x) { return x.conformidad; }) }] });
+  } else {
+    var meses = [], antes = [];
+    var corteMes = Number(p.corte.slice(5, 7));
+    for (var m = 1; m <= 12; m++) {
+      var r0 = m <= corteMes ? armarTablero({ registros: d.registros, auditores: d.auditores, tareas: d.tareas }, { desde: p.anio + '-' + dosDig(m) + '-01', hasta: m === corteMes ? p.corte : ultimoDiaMes(p.anio, m) }).resumen : null;
+      var r1 = armarTablero({ registros: d.registros, auditores: d.auditores, tareas: [] }, { desde: (p.anio - 1) + '-' + dosDig(m) + '-01', hasta: ultimoDiaMes(p.anio - 1, m) }).resumen;
+      meses.push(r0); antes.push(r1);
+    }
+    var col = function (l, k) { return l.map(function (r) { return r ? r[k] : null; }); };
+    inf.mensual = MESES.map(function (n, k) { var r = meses[k], a = antes[k]; return { mes: n, actual: r, anterior: a }; });
+    inf.tablas.push({ id: 'mensual', titulo: 'Resultados por mes (' + p.anio + ' frente a ' + (p.anio - 1) + ')', columnas: ['Mes', 'Formatos', 'Formatos año ant.', 'Conformidad %', 'Conformidad año ant. %', 'Exactitud %', 'Vehículos aptos %', 'Nota', 'Reclamos', 'Reclamos año ant.', 'Críticos'],
+      filas: MESES.map(function (n, k) { var r = meses[k] || {}, a = antes[k] || {}; return [n, r.registros === undefined ? '—' : r.registros, a.registros || 0, valorTxt(r.conformidad), valorTxt(a.conformidad), valorTxt(r.exactitud), valorTxt(r.vehiculosAptos), valorTxt(r.notaPromedio), r.reclamos === undefined ? '—' : r.reclamos, a.reclamos || 0, r.criticos === undefined ? '—' : r.criticos]; }) });
+    inf.series.push({ id: 'conf_mes', tipo: 'linea', titulo: 'Conformidad en muelle por mes (%)', unidad: '%', meta: METAS.conformidad, etiquetas: MESES, series: [{ nombre: String(p.anio), valores: col(meses, 'conformidad') }, { nombre: String(p.anio - 1), valores: col(antes, 'conformidad') }] });
+    inf.series.push({ id: 'formatos_mes', tipo: 'barras', titulo: 'Formatos registrados por mes', unidad: '', etiquetas: MESES, series: [{ nombre: String(p.anio), valores: col(meses, 'registros') }, { nombre: String(p.anio - 1), valores: col(antes, 'registros') }] });
+    inf.series.push({ id: 'reclamos_mes', tipo: 'barras', titulo: 'Reclamos de tienda por mes', unidad: '', etiquetas: MESES, series: [{ nombre: String(p.anio), valores: col(meses, 'reclamos') }, { nombre: String(p.anio - 1), valores: col(antes, 'reclamos') }] });
+    // Tendencias: mejor y peor mes y dirección de la conformidad
+    var conf = meses.map(function (r, k) { return r && r.conformidad !== null ? { k: k, v: r.conformidad } : null; }).filter(Boolean);
+    inf.tendencias = [];
+    if (conf.length) {
+      var mejor = conf.slice().sort(function (x, y) { return y.v - x.v; })[0], peor = conf.slice().sort(function (x, y) { return x.v - y.v; })[0];
+      inf.tendencias.push('Mejor mes en conformidad: ' + MESES_LARGO[mejor.k] + ' (' + valorTxt(mejor.v, '%') + '); peor mes: ' + MESES_LARGO[peor.k] + ' (' + valorTxt(peor.v, '%') + ').');
+      if (conf.length >= 3) { var pend = pendiente(conf.map(function (x) { return [x.k, x.v]; })); inf.tendencias.push('Tendencia de la conformidad: ' + (Math.abs(pend) < 0.3 ? 'estable' : pend > 0 ? 'al alza' : 'a la baja') + ' (' + (pend > 0 ? '+' : '') + valorTxt(pend) + ' puntos por mes).'); }
+    }
+    var regAnt = antes.reduce(function (s, r) { return s + (r.registros || 0); }, 0);
+    inf.tendencias = (inf.tendencias || []).concat(['Formatos del año: ' + t.resumen.registros + ' frente a ' + regAnt + ' del año anterior en el mismo corte.']);
+  }
+
+  // Pareto
+  inf.pareto = t.pareto.slice(0, 12);
+  if (inf.pareto.length) inf.series.push({ id: 'pareto', tipo: 'pareto', titulo: 'Pareto de hallazgos', etiquetas: inf.pareto.map(function (x) { return x.item; }), series: [{ nombre: 'Veces', valores: inf.pareto.map(function (x) { return x.n; }) }], acumulado: inf.pareto.map(function (x) { return x.acumulado; }) });
+
+  // Hallazgos críticos
+  inf.criticos = [];
+  regs.forEach(function (r) { ((r.metricas || {}).hallazgos || []).forEach(function (h) { if (h.critico) inf.criticos.push({ fecha: r.fecha, auditor: nombres[r.auditor_id] || '', formato: NOMBRES_FORMATO[r.formato] || r.formato, item: h.item, texto: h.texto, pdf_url: r.pdf_url || '' }); }); });
+  inf.criticos = inf.criticos.slice(0, 60);
+  inf.tablas.push({ id: 'criticos', titulo: 'Hallazgos críticos', columnas: ['Fecha', 'Auditor', 'Formato', 'Ítem', 'Detalle', 'PDF'], filas: inf.criticos.map(function (h) { return [h.fecha, h.auditor, h.formato, h.item, h.texto, h.pdf_url]; }) });
+
+  // Reclamos: formato 5 y reclamaciones cargadas en «Cruce»
+  var f5 = regs.filter(function (r) { return r.formato === 'f5'; });
+  var recl = reclamacionesLista({ desde: p.desde, hasta: p.hasta }).filter(function (x) { return !aid || true; });
+  var cruce = recl.length ? cruzar(d, recl, { ventana: 3 }) : null;
+  if (aid && cruce) { cruce.filas = cruce.filas.filter(function (f) { return f.auditor_id === aid; }); }
+  inf.reclamos = { formato5: f5.length, criticos: t.resumen.criticos, abiertos: t.resumen.abiertos, tipos: t.resumen.tiposReclamo, reclamaciones: aid && cruce ? cruce.filas.length : recl.length, cruce: cruce ? cruce.resumen : null };
+  inf.tablas.push({ id: 'reclamos', titulo: 'Reclamos de tienda registrados (formato 5)', columnas: ['Fecha', 'Auditor', 'Resumen', 'Crítico', 'PDF'],
+    filas: f5.slice(0, 60).map(function (r) { return [r.fecha, nombres[r.auditor_id] || '', r.resumen, (r.metricas || {}).critico ? 'Sí' : 'No', r.pdf_url || '']; }) });
+  if (cruce && cruce.filas.length) inf.tablas.push({ id: 'cruce', titulo: 'Reclamaciones de tiendas frente a las auditorías', columnas: ['Fecha', 'Tienda', 'Ruta', 'SAP', 'Tipo', 'Resultado del cruce', 'Auditor', 'PDF'],
+    filas: cruce.filas.slice(0, 80).map(function (f) { return [f.fecha, f.tienda, f.ruta, f.sap, f.tipo, f.clase_txt, f.auditor || '', f.pdf_url || '']; }) });
+
+  // Tareas
+  var tars = d.tareas.filter(function (x) { var c = String(x.creado || '').slice(0, 10), v = String(x.vence || ''); return (!aid || x.auditor_id === aid) && ((c >= p.desde && c <= p.hasta) || (v >= p.desde && v <= p.hasta)); });
+  inf.tareas = { total: tars.length, completas: tars.filter(function (x) { return x.estado === 'completa'; }).length, vencidas: tars.filter(function (x) { return x.vence && x.vence < hoyCol() && ['completa', 'cerrada'].indexOf(x.estado) < 0; }).length };
+  inf.tareas.cumplimiento = inf.tareas.total ? Math.round((inf.tareas.completas / inf.tareas.total) * 1000) / 10 : null;
+  inf.tablas.push({ id: 'tareas', titulo: 'Tareas asignadas', columnas: ['Tarea', 'Auditor', 'Formatos', 'Plazo', 'Estado'],
+    filas: tars.slice(0, 80).map(function (x) { return [x.titulo, nombres[x.auditor_id] || '', (x.formatos || []).map(function (f) { return NOMBRES_FORMATO[f] || f; }).join(', '), x.vence || '', x.estado]; }) });
+
+  // Acciones y conclusiones (reglas)
+  inf.acciones = filasPlanAccion(t);
+  inf.tablas.push({ id: 'acciones', titulo: 'Plan de acción', columnas: ['Qué', 'Por qué (dato)', 'Quién', 'Cuándo', 'Cómo se mide'], filas: inf.acciones.map(function (f) { return [f.que, f.porque, f.quien, f.cuando, f.medida]; }) });
+  inf.conclusiones = conclusionesInforme(inf);
+  var reglas = resumenEjecutivoReglas(inf);
+  var resumen = String(b.resumen || '').trim();
+  if (resumen.length >= 20) { inf.resumen_ejecutivo = resumen.slice(0, 6000); inf.resumen_modelo = texto(b.resumen_modelo, 40) || 'editado'; }
+  else if (b.ia) {
+    var ia = iaRedactar(q, 'Redacta el RESUMEN EJECUTIVO de este ' + (p.tipo === 'semanal' ? 'informe semanal' : p.tipo === 'auditor' ? 'informe de desempeño del auditor' : 'informe histórico anual') + ' de auditorías de despacho: máximo 10 líneas en 2 o 3 párrafos, con las cifras clave contra la meta, lo que mejoró o empeoró frente al periodo anterior, el problema principal y la decisión que se pide. Sin títulos ni viñetas. No inventes cifras.', informeDatosTexto(inf), 700);
+    inf.resumen_ejecutivo = ia ? ia.texto : reglas; inf.resumen_modelo = ia ? ia.modelo : 'reglas (la IA no respondió o no hay llaves)';
+  } else { inf.resumen_ejecutivo = reglas; inf.resumen_modelo = 'reglas'; }
+  return inf;
+}
+
+function pendiente(puntos) { // mínimos cuadrados
+  var n = puntos.length, sx = 0, sy = 0, sxy = 0, sxx = 0;
+  puntos.forEach(function (p) { sx += p[0]; sy += p[1]; sxy += p[0] * p[1]; sxx += p[0] * p[0]; });
+  var den = n * sxx - sx * sx; return den ? Math.round(((n * sxy - sx * sy) / den) * 10) / 10 : 0;
+}
+
+function resumenEjecutivoReglas(inf) {
+  var r = inf.resumen, l = [], ind = inf.indicadores;
+  var conMeta = ind.filter(function (x) { return x.meta !== null && x.valor !== null; }), enMeta = conMeta.filter(function (x) { return x.semaforo === 'verde'; });
+  var antes = ind.filter(function (x) { return x.id === 'registros'; })[0];
+  l.push((inf.tipo === 'auditor' ? inf.auditor.nombre + ' registró ' : 'En el periodo ' + inf.periodo.etiqueta + ' se registraron ') + r.registros + ' formatos' + (inf.tipo === 'auditor' ? ' en el periodo ' + inf.periodo.etiqueta : ' de ' + r.auditores + ' auditores') + (antes && antes.anterior !== null ? ' (periodo anterior: ' + antes.anterior + ').' : '.'));
+  if (conMeta.length) {
+    var rojos = conMeta.filter(function (x) { return x.semaforo === 'rojo'; });
+    l.push(enMeta.length + ' de ' + conMeta.length + ' indicadores con meta están en meta.' + (rojos.length ? ' Fuera de meta: ' + rojos.map(function (x) { return x.nombre.toLowerCase() + ' ' + valorTxt(x.valor, x.unidad) + ' (meta ' + valorTxt(x.meta, x.unidad) + ')'; }).join('; ') + '.' : ''));
+  } else l.push('No hay datos suficientes para medir los indicadores contra la meta.');
+  var mej = ind.filter(function (x) { return x.estado === 'mejora' && x.id !== 'registros'; }), emp = ind.filter(function (x) { return x.estado === 'empeora' && x.id !== 'registros'; });
+  if (mej.length || emp.length) l.push('Frente al periodo anterior ' + (mej.length ? 'mejoraron ' + mej.map(function (x) { return x.nombre.toLowerCase(); }).join(', ') : 'no mejoró ningún indicador') + (emp.length ? ' y empeoraron ' + emp.map(function (x) { return x.nombre.toLowerCase() + ' (' + valorTxt(x.anterior, x.unidad) + ' → ' + valorTxt(x.valor, x.unidad) + ')'; }).join(', ') : '') + '.');
+  if (inf.pareto.length) l.push('El hallazgo que más se repite es «' + inf.pareto[0].item + '» (' + inf.pareto[0].n + ' veces, ' + valorTxt(inf.pareto[0].acumulado, '%') + ' del total).');
+  if (r.reclamos || inf.reclamos.reclamaciones) l.push('Reclamos de tienda: ' + r.reclamos + ' registrados en el formato 5 (' + r.criticos + ' críticos)' + (inf.reclamos.cruce ? '; de ' + inf.reclamos.cruce.total + ' reclamaciones cargadas, ' + valorTxt(inf.reclamos.cruce.tasa_auditados, '%') + ' tenían auditoría y ' + inf.reclamos.cruce.no_detectados + ' no fueron detectadas por la auditoría.' : '.'));
+  var alto = inf.diagnostico.filter(function (x) { return x.nivel === 'alto'; })[0];
+  l.push(alto ? 'Decisión que se pide: ' + alto.accion : 'Decisión que se pide: mantener el plan de seguimiento y el muestreo actual.');
+  return l.join(' ');
+}
+
+function conclusionesInforme(inf) {
+  var c = [], ind = inf.indicadores;
+  var rojos = ind.filter(function (x) { return x.semaforo === 'rojo'; }), verdes = ind.filter(function (x) { return x.semaforo === 'verde'; });
+  if (verdes.length) c.push('Se cumple la meta en: ' + verdes.map(function (x) { return x.nombre.toLowerCase(); }).join(', ') + '.');
+  if (rojos.length) c.push('Prioridad: llevar a meta ' + rojos.map(function (x) { return x.nombre.toLowerCase(); }).join(', ') + ' con las acciones del plan.');
+  var emp = ind.filter(function (x) { return x.estado === 'empeora' && x.id !== 'registros'; });
+  if (emp.length) c.push('Vigilar lo que empeoró frente al periodo anterior: ' + emp.map(function (x) { return x.nombre.toLowerCase(); }).join(', ') + '.');
+  var vital = inf.pareto.filter(function (p) { return p.acumulado <= 80; });
+  if (vital.length) c.push('Atacar primero ' + vital.length + ' causa(s) que suman el ' + valorTxt(vital[vital.length - 1].acumulado, '%') + ' de los hallazgos (Pareto 80/20).');
+  if (inf.criticos.length) c.push(inf.criticos.length + ' hallazgo(s) crítico(s): cada uno debe cerrarse con causa raíz y verificación en piso.');
+  if (inf.reclamos.cruce && inf.reclamos.cruce.no_detectados) c.push(inf.reclamos.cruce.no_detectados + ' reclamo(s) de tienda pasaron la auditoría como conformes: revisar el muestreo y la calibración de los auditores.');
+  (inf.tendencias || []).forEach(function (x) { c.push(x); });
+  if (!c.length) c.push('Sin datos suficientes en el periodo: asignar formatos y repetir el informe.');
+  return c;
+}
+
+function informeDatosTexto(inf) {
+  var l = [inf.titulo, 'Periodo: ' + inf.periodo.etiqueta + ' · periodo anterior ' + inf.anterior.desde + ' a ' + inf.anterior.hasta];
+  if (inf.auditor) l.push('Auditor: ' + inf.auditor.nombre + ' (SAP ' + inf.auditor.sap + ')');
+  inf.indicadores.forEach(function (x) { l.push('- ' + x.nombre + ': ' + valorTxt(x.valor, x.unidad) + (x.meta !== null ? ' (meta ' + valorTxt(x.meta, x.unidad) + ', ' + TEXTO_SEMAFORO[x.semaforo] + ')' : '') + ' · anterior ' + valorTxt(x.anterior, x.unidad) + ' (' + x.estado + ')'); });
+  if (inf.pareto.length) l.push('Pareto: ' + inf.pareto.slice(0, 6).map(function (p) { return p.item + ' ' + p.n + ' (' + p.acumulado + '% acum.)'; }).join('; '));
+  l.push('Hallazgos críticos: ' + inf.criticos.length + (inf.criticos.length ? ' · ' + inf.criticos.slice(0, 5).map(function (h) { return h.item + ': ' + h.texto; }).join('; ') : ''));
+  l.push('Reclamos: formato 5 ' + inf.reclamos.formato5 + ', críticos ' + inf.reclamos.criticos + ', abiertos ' + inf.reclamos.abiertos + (inf.reclamos.cruce ? ' · cruce: ' + JSON.stringify(inf.reclamos.cruce) : ''));
+  l.push('Tareas: ' + inf.tareas.total + ' (completas ' + inf.tareas.completas + ', vencidas ' + inf.tareas.vencidas + ')');
+  (inf.tendencias || []).forEach(function (x) { l.push('Tendencia: ' + x); });
+  l.push('Diagnóstico por reglas: ' + inf.diagnostico.map(function (x) { return '[' + x.nivel + '] ' + x.texto + ' → ' + x.accion; }).join(' | '));
+  return l.join('\n');
+}
+
+// ---------------------------------------------------------------- gráficos SVG (se ven en la app y en el PDF)
+function svgEsc(v) { return String(v === undefined || v === null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function corto(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function numTxt(v) { return v === null || v === undefined ? '—' : String(Math.round(v * 10) / 10).replace('.', ','); }
+function escalaMax(vals, meta, unidad) {
+  var m = Math.max.apply(null, vals.filter(function (v) { return v !== null && v !== undefined; }).concat([meta || 0, 1]));
+  if (unidad === '%' && m <= 100) return 100;
+  var paso = Math.pow(10, Math.floor(Math.log(m) / Math.LN10)), k = m / paso;
+  return (k <= 1 ? 1 : k <= 2 ? 2 : k <= 5 ? 5 : 10) * paso;
+}
+function svgMarco(g, ancho, alto, titulo) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" class="grafico" width="' + ancho + '" height="' + alto + '" viewBox="0 0 ' + ancho + ' ' + alto + '" role="img" aria-label="' + svgEsc(titulo) + '" font-family="Arial, sans-serif">' +
+    '<rect width="' + ancho + '" height="' + alto + '" fill="#ffffff"/><text x="0" y="14" font-size="13" font-weight="bold" fill="#16324f">' + svgEsc(titulo) + '</text>' + g + '</svg>';
+}
+function svgEjes(x0, y0, w, h, max, unidad) {
+  var g = '';
+  for (var i = 0; i <= 4; i++) { var y = y0 - (h * i) / 4; g += '<line x1="' + x0 + '" x2="' + (x0 + w) + '" y1="' + y + '" y2="' + y + '" stroke="' + (i ? '#e6e9ee' : '#9aa3ad') + '" stroke-width="1"/><text x="' + (x0 - 6) + '" y="' + (y + 3) + '" font-size="10" fill="#666" text-anchor="end">' + numTxt((max * i) / 4) + (unidad === '%' ? '%' : '') + '</text>'; }
+  return g;
+}
+function svgLeyenda(series, x, y) {
+  if (series.length < 2) return '';
+  var g = '', cx = x;
+  series.forEach(function (s, i) { g += '<rect x="' + cx + '" y="' + (y - 9) + '" width="10" height="10" rx="2" fill="' + (s.color || COLOR_SERIE[i]) + '"/><text x="' + (cx + 14) + '" y="' + y + '" font-size="11" fill="#333">' + svgEsc(s.nombre) + '</text>'; cx += 24 + String(s.nombre).length * 6.5; });
+  return g;
+}
+function svgMeta(x0, w, y0, h, max, meta, unidad) {
+  if (meta === null || meta === undefined) return '';
+  var y = y0 - (h * meta) / max;
+  return '<line x1="' + x0 + '" x2="' + (x0 + w) + '" y1="' + y + '" y2="' + y + '" stroke="#333" stroke-width="1.2" stroke-dasharray="5 4"/><text x="' + (x0 + w) + '" y="' + (y - 4) + '" font-size="10" fill="#333" text-anchor="end">Meta ' + numTxt(meta) + (unidad === '%' ? '%' : '') + '</text>';
+}
+function barraRedonda(x, y, w, h0) { // barra con la punta redondeada y la base recta sobre el eje
+  var r = Math.min(4, w / 2, (h0 - y) / 2 || 0);
+  if (h0 - y < 1) return '';
+  return 'M' + x + ',' + h0 + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + h0 + 'Z';
+}
+function svgBarras(o) {
+  var ancho = 680, alto = 250, x0 = 46, y0 = alto - 52, top = 40, w = ancho - x0 - 14, h = y0 - top, n = o.etiquetas.length, k = o.series.length;
+  var todos = []; o.series.forEach(function (s) { todos = todos.concat(s.valores); });
+  var max = escalaMax(todos, o.meta, o.unidad), g = svgEjes(x0, y0, w, h, max, o.unidad) + svgLeyenda(o.series, x0, 32);
+  var grupo = w / Math.max(1, n), bw = Math.max(4, Math.min(30, (grupo * 0.72 - (k - 1) * 2) / k)), rotar = n > 8;
+  var etiquetarValores = n * k <= 18;
+  o.etiquetas.forEach(function (et, i) {
+    var gx = x0 + grupo * i + (grupo - (bw * k + (k - 1) * 2)) / 2;
+    o.series.forEach(function (s, j) {
+      var v = s.valores[i]; if (v === null || v === undefined) return;
+      var y = y0 - (h * v) / max, x = gx + j * (bw + 2);
+      g += '<path d="' + barraRedonda(x, y, bw, y0) + '" fill="' + (s.color || COLOR_SERIE[j]) + '"><title>' + svgEsc(et + ' · ' + s.nombre + ': ' + numTxt(v) + (o.unidad === '%' ? '%' : '')) + '</title></path>';
+      if (etiquetarValores) g += '<text x="' + (x + bw / 2) + '" y="' + (y - 4) + '" font-size="10" fill="#333" text-anchor="middle">' + numTxt(v) + '</text>';
+    });
+    var lx = x0 + grupo * i + grupo / 2;
+    g += rotar ? '<text x="' + lx + '" y="' + (y0 + 12) + '" font-size="10" fill="#555" text-anchor="end" transform="rotate(-35 ' + lx + ' ' + (y0 + 12) + ')">' + svgEsc(corto(et, 14)) + '</text>'
+      : '<text x="' + lx + '" y="' + (y0 + 14) + '" font-size="10" fill="#555" text-anchor="middle">' + svgEsc(corto(et, 14)) + '</text>';
+  });
+  return svgMarco(g + svgMeta(x0, w, y0, h, max, o.meta, o.unidad), ancho, alto, o.titulo);
+}
+function svgLinea(o) {
+  var ancho = 680, alto = 250, x0 = 46, y0 = alto - 40, top = 40, w = ancho - x0 - 60, h = y0 - top, n = o.etiquetas.length;
+  var todos = []; o.series.forEach(function (s) { todos = todos.concat(s.valores); });
+  var max = escalaMax(todos, o.meta, o.unidad), g = svgEjes(x0, y0, w, h, max, o.unidad) + svgLeyenda(o.series, x0, 32);
+  var px = function (i) { return x0 + (n <= 1 ? w / 2 : (w * i) / (n - 1)); }, py = function (v) { return y0 - (h * v) / max; };
+  o.etiquetas.forEach(function (et, i) { g += '<text x="' + px(i) + '" y="' + (y0 + 14) + '" font-size="10" fill="#555" text-anchor="middle">' + svgEsc(corto(et, 8)) + '</text>'; });
+  o.series.forEach(function (s, j) {
+    var color = s.color || COLOR_SERIE[j], tramo = [], ultimo = null;
+    var cerrar = function () { if (tramo.length > 1) g += '<polyline points="' + tramo.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round"/>'; tramo = []; };
+    s.valores.forEach(function (v, i) { if (v === null || v === undefined) { cerrar(); return; } tramo.push(px(i) + ',' + py(v)); ultimo = i; });
+    cerrar();
+    s.valores.forEach(function (v, i) { if (v === null || v === undefined) return; g += '<circle cx="' + px(i) + '" cy="' + py(v) + '" r="4" fill="' + color + '" stroke="#fff" stroke-width="2"><title>' + svgEsc(o.etiquetas[i] + ' · ' + s.nombre + ': ' + numTxt(v) + (o.unidad === '%' ? '%' : '')) + '</title></circle>'; });
+    if (ultimo !== null) g += '<text x="' + (px(ultimo) + 8) + '" y="' + (py(s.valores[ultimo]) + 4) + '" font-size="10" fill="#333">' + numTxt(s.valores[ultimo]) + (o.unidad === '%' ? '%' : '') + (o.series.length > 1 ? ' ' + svgEsc(s.nombre) : '') + '</text>';
+  });
+  return svgMarco(g + svgMeta(x0, w, y0, h, max, o.meta, o.unidad), ancho, alto, o.titulo);
+}
+function svgPareto(o) {
+  var filas = o.etiquetas.slice(0, 10), ancho = 680, fila = 24, alto = 46 + filas.length * fila + 18, x0 = 250, w = ancho - x0 - 120;
+  var vals = o.series[0].valores, max = Math.max.apply(null, vals.concat([1])), g = '';
+  filas.forEach(function (et, i) {
+    var y = 34 + i * fila, v = vals[i], bw = Math.max(3, (w * v) / max), vital = o.acumulado[i] <= 80 || i === 0;
+    g += '<text x="' + (x0 - 8) + '" y="' + (y + 13) + '" font-size="10.5" fill="#333" text-anchor="end">' + svgEsc(corto(et, 42)) + '</text>' +
+      '<path d="M' + x0 + ',' + (y + 3) + 'H' + (x0 + bw - 4) + 'Q' + (x0 + bw) + ',' + (y + 3) + ' ' + (x0 + bw) + ',' + (y + 7) + 'V' + (y + 13) + 'Q' + (x0 + bw) + ',' + (y + 17) + ' ' + (x0 + bw - 4) + ',' + (y + 17) + 'H' + x0 + 'Z" fill="' + (vital ? COLOR_SERIE[0] : '#a9c9ef') + '"><title>' + svgEsc(et + ': ' + v + ' (' + numTxt(o.acumulado[i]) + '% acumulado)') + '</title></path>' +
+      '<text x="' + (x0 + bw + 6) + '" y="' + (y + 14) + '" font-size="10.5" fill="#333">' + v + ' · ' + numTxt(o.acumulado[i]) + '% acum.</text>';
+  });
+  g += '<text x="' + x0 + '" y="' + (alto - 6) + '" font-size="10" fill="#666">Barras oscuras: causas que suman hasta el 80 % de los hallazgos (atacarlas primero).</text>';
+  return svgMarco(g, ancho, alto, o.titulo);
+}
+function svgSerie(s) { return s.tipo === 'linea' ? svgLinea(s) : s.tipo === 'pareto' ? svgPareto(s) : svgBarras(s); }
+
+// ---------------------------------------------------------------- HTML imprimible (vista previa y PDF)
+function tablaHtml(t) {
+  if (!t.filas.length) return '<p class="nota">Sin datos en el periodo.</p>';
+  return '<table><tr>' + t.columnas.map(function (c) { return '<th>' + svgEsc(c) + '</th>'; }).join('') + '</tr>' + t.filas.map(function (f) {
+    return '<tr>' + f.map(function (v, i) { var s = String(v === null || v === undefined ? '' : v); var col = t.columnas[i];
+      if (/^https:\/\//.test(s)) return '<td><a href="' + svgEsc(s) + '">Ver PDF</a></td>';
+      if (col === 'Semáforo' && COLOR_SEMAFORO[s]) return '<td><span class="punto" style="background:' + COLOR_SEMAFORO[s] + '"></span> ' + svgEsc(s) + '</td>';
+      return '<td>' + svgEsc(s) + '</td>'; }).join('') + '</tr>';
+  }).join('') + '</table>';
+}
+function parrafosHtml(t) { return String(t || '').split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + svgEsc(x.replace(/\*\*/g, '')) + '</p>'; }).join(''); }
+function htmlInforme(inf) {
+  var tabla = function (id) { return inf.tablas.filter(function (t) { return t.id === id; })[0]; };
+  var sec = 0, h2 = function (t) { sec++; return '<h2>' + sec + '. ' + svgEsc(t) + '</h2>'; };
+  var tarjetas = inf.indicadores.map(function (x) {
+    var flecha = x.delta === null || x.delta === 0 ? '' : (x.delta > 0 ? '▲ ' : '▼ ') + (x.delta > 0 ? '+' : '') + numTxt(x.delta) + ' (' + x.estado + ')';
+    return '<td class="kpi"><div class="kn">' + svgEsc(x.nombre) + '</div><div class="kv">' + valorTxt(x.valor, x.unidad) + '</div>' +
+      '<div class="ks"><span class="punto" style="background:' + COLOR_SEMAFORO[x.semaforo] + '"></span> ' + TEXTO_SEMAFORO[x.semaforo] + (x.meta !== null ? ' · meta ' + valorTxt(x.meta, x.unidad) : '') + '</div>' +
+      '<div class="kd">Anterior: ' + valorTxt(x.anterior, x.unidad) + (flecha ? ' · ' + flecha : '') + '</div></td>';
+  });
+  var filasK = []; for (var i = 0; i < tarjetas.length; i += 3) filasK.push('<tr>' + tarjetas.slice(i, i + 3).join('') + '</tr>');
+  var graf = inf.series.filter(function (s) { return s.tipo !== 'pareto'; }).map(function (s) { return '<div class="graf">' + svgSerie(s) + '</div>'; }).join('');
+  var pareto = inf.series.filter(function (s) { return s.tipo === 'pareto'; })[0];
+  var cr = inf.reclamos.cruce;
+  var tipoTxt = { semanal: 'Informe semanal', auditor: 'Informe por auditor', anual: 'Informe histórico anual' }[inf.tipo];
+  var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>' + svgEsc(inf.titulo) + '</title><style>' +
+    '@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;font-size:11px;color:#1a1a1a;margin:0}h1{font-size:24px;color:#16324f;margin:0 0 10px}' +
+    'h2{font-size:13px;background:#16324f;color:#fff;padding:5px 8px;margin:16px 0 8px;page-break-after:avoid}h3{font-size:12px;color:#16324f;margin:10px 0 4px}' +
+    'table{border-collapse:collapse;width:100%;margin:4px 0 8px}th,td{border:1px solid #cfd6df;padding:4px 5px;text-align:left;vertical-align:top}th{background:#eef2f7}' +
+    '.portada{height:250mm;page-break-after:always;display:block;padding-top:40mm}.portada .tipo{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#257de0;font-weight:bold}' +
+    '.portada table{width:70%;margin-top:30px;font-size:13px}.portada td{border:0;border-bottom:1px solid #cfd6df;padding:8px 4px}.portada .barra{height:6px;background:#16324f;width:120px;margin:18px 0}' +
+    '.kpi{width:33%;padding:8px}.kn{font-size:10.5px;color:#555}.kv{font-size:20px;font-weight:bold;color:#16324f;margin:2px 0}.ks,.kd{font-size:10px;color:#444}' +
+    '.punto{display:inline-block;width:9px;height:9px;border-radius:5px;vertical-align:middle}.graf{margin:8px 0;page-break-inside:avoid}.nota{color:#666}' +
+    '.resumen p{font-size:12px;line-height:1.5;margin:0 0 6px}.pie{margin-top:18px;color:#777;font-size:9.5px;border-top:1px solid #cfd6df;padding-top:6px}tr{page-break-inside:avoid}</style></head><body>' +
+    '<div class="portada"><div class="tipo">' + tipoTxt + '</div><div class="barra"></div><h1>' + svgEsc(inf.titulo) + '</h1>' +
+    '<table><tr><td><b>CEDI</b></td><td>' + svgEsc(inf.cedi) + '</td></tr><tr><td><b>Periodo</b></td><td>' + svgEsc(inf.periodo.etiqueta) + '</td></tr>' +
+    (inf.auditor ? '<tr><td><b>Auditor</b></td><td>' + svgEsc(inf.auditor.nombre) + ' · SAP ' + svgEsc(inf.auditor.sap) + (inf.auditor.nave ? ' · ' + svgEsc(inf.auditor.nave) : '') + '</td></tr>' : '') +
+    '<tr><td><b>Fecha del informe</b></td><td>' + svgEsc(inf.generado) + '</td></tr><tr><td><b>Elaborado por</b></td><td>' + svgEsc(inf.elaborado_por) + '</td></tr>' +
+    '<tr><td><b>Periodo de comparación</b></td><td>' + svgEsc(inf.anterior.desde + ' a ' + inf.anterior.hasta) + '</td></tr></table></div>' +
+    h2('Resumen ejecutivo') + '<div class="resumen">' + parrafosHtml(inf.resumen_ejecutivo) + '</div><p class="nota">Redacción: ' + svgEsc(inf.resumen_modelo === 'Gemini' || inf.resumen_modelo === 'Groq' ? 'Arrego con IA (' + inf.resumen_modelo + ')' : inf.resumen_modelo === 'editado' ? 'revisado por el administrador' : 'Arrego por reglas') + '.</p>' +
+    h2('Indicadores contra meta') + '<table>' + filasK.join('') + '</table>' +
+    h2('Comparación con el periodo anterior') + tablaHtml(tabla('comparacion')) +
+    (graf ? h2('Gráficos') + graf : '') +
+    (tabla('mensual') ? h2('Resultados por mes') + tablaHtml(tabla('mensual')) + (inf.tendencias && inf.tendencias.length ? '<h3>Tendencias</h3><ul>' + inf.tendencias.map(function (x) { return '<li>' + svgEsc(x) + '</li>'; }).join('') + '</ul>' : '') : '') +
+    (tabla('auditores') ? h2('Desempeño por auditor') + tablaHtml(tabla('auditores')) : '') +
+    (tabla('registros') ? h2('Formatos del auditor') + tablaHtml(tabla('registros')) : '') +
+    h2('Pareto de hallazgos') + (pareto ? '<div class="graf">' + svgPareto(pareto) + '</div>' : '<p class="nota">Sin hallazgos en el periodo.</p>') +
+    h2('Hallazgos críticos') + tablaHtml(tabla('criticos')) +
+    h2('Reclamos de tienda') + '<p>Formato 5: <b>' + inf.reclamos.formato5 + '</b> reclamos · críticos <b>' + inf.reclamos.criticos + '</b> · abiertos <b>' + inf.reclamos.abiertos + '</b>' +
+      (Object.keys(inf.reclamos.tipos || {}).length ? ' · tipos: ' + Object.keys(inf.reclamos.tipos).map(function (k) { return svgEsc(k) + ' ' + inf.reclamos.tipos[k]; }).join(', ') : '') + '.</p>' + tablaHtml(tabla('reclamos')) +
+      (cr ? '<h3>Cruce de reclamaciones de tiendas con las auditorías</h3><p>' + cr.total + ' reclamaciones · auditadas ' + cr.auditados + ' (' + valorTxt(cr.tasa_auditados, '%') + ') · con hallazgo relacionado ' + cr.detectados + ' · auditadas y conformes (no detectadas) ' + cr.no_detectados + ' · no auditadas ' + cr.no_auditados + ' · efectividad de detección ' + valorTxt(cr.efectividad, '%') + '.</p>' + (tabla('cruce') ? tablaHtml(tabla('cruce')) : '') : '') +
+    h2('Tareas') + '<p>' + inf.tareas.total + ' tareas · completas ' + inf.tareas.completas + ' · vencidas ' + inf.tareas.vencidas + ' · cumplimiento ' + valorTxt(inf.tareas.cumplimiento, '%') + '.</p>' + tablaHtml(tabla('tareas')) +
+    h2('Plan de acción') + tablaHtml(tabla('acciones')) +
+    h2('Conclusiones') + '<ol>' + inf.conclusiones.map(function (x) { return '<li>' + svgEsc(x) + '</li>'; }).join('') + '</ol>' +
+    '<div class="pie">' + svgEsc(tipoTxt) + ' · CEDI: ' + svgEsc(inf.cedi) + ' · generado el ' + svgEsc(inf.generado) + ' con la app Auditorías de despacho (Arrego).</div></body></html>';
+  return html;
+}
+
+// Hojas para Excel (la app) y para Google Sheets
+function informeHojas(inf) {
+  var h = {};
+  h.Portada = [['Informe', inf.titulo], ['CEDI', inf.cedi], ['Periodo', inf.periodo.etiqueta], ['Periodo de comparación', inf.anterior.desde + ' a ' + inf.anterior.hasta], ['Fecha', inf.generado], ['Elaborado por', inf.elaborado_por]]
+    .concat(inf.auditor ? [['Auditor', inf.auditor.nombre + ' · SAP ' + inf.auditor.sap]] : []).concat([[], ['Resumen ejecutivo'], [inf.resumen_ejecutivo]]);
+  h.Indicadores = [['Indicador', 'Valor', 'Unidad', 'Meta', 'Semáforo', 'Anterior', 'Cambio', 'Lectura']].concat(inf.indicadores.map(function (x) { return [x.nombre, x.valor === null ? '' : x.valor, x.unidad.trim(), x.meta === null ? '' : x.meta, TEXTO_SEMAFORO[x.semaforo], x.anterior === null ? '' : x.anterior, x.delta === null ? '' : x.delta, x.estado]; }));
+  var nombresHoja = { comparacion: 'Comparación', auditores: 'Auditores', registros: 'Formatos', mensual: 'Por mes', criticos: 'Hallazgos críticos', reclamos: 'Reclamos', cruce: 'Cruce reclamaciones', tareas: 'Tareas', acciones: 'Plan de acción' };
+  inf.tablas.forEach(function (t) { h[nombresHoja[t.id] || t.titulo.slice(0, 28)] = [t.columnas].concat(t.filas); });
+  h.Pareto = [['Hallazgo', 'Veces', '% acumulado']].concat(inf.pareto.map(function (p) { return [p.item, p.n, p.acumulado]; }));
+  h['Datos de gráficos'] = [];
+  inf.series.forEach(function (s) { h['Datos de gráficos'].push([s.titulo]); h['Datos de gráficos'].push([''].concat(s.series.map(function (x) { return x.nombre; }))); s.etiquetas.forEach(function (e, i) { h['Datos de gráficos'].push([e].concat(s.series.map(function (x) { var v = x.valores[i]; return v === null || v === undefined ? '' : v; }))); }); h['Datos de gráficos'].push([]); });
+  h.Conclusiones = [['Conclusiones']].concat(inf.conclusiones.map(function (x) { return [x]; }));
+  return h;
+}
+
+// ---------------------------------------------------------------- historial (tabla «informes»)
+function informeRegistrar(q, inf, b) {
+  var id = /^I[\w-]{6,}$/.test(String(b.informe_id || '')) ? b.informe_id : '';
+  var t = tabla('informes'), ahora = new Date().toISOString();
+  if (id) { var x = t.filas().filter(function (y) { return y.id === id; })[0]; if (x) return x; }
+  var fila = { id: 'I' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-' + aleatorio(5), tipo: inf.tipo, titulo: texto(inf.titulo, 200), desde: inf.periodo.desde, hasta: inf.periodo.hasta, auditor_id: inf.auditor ? inf.auditor.id : '',
+    parametros: JSON.stringify({ tipo: inf.tipo, semana: inf.periodo.semana, anio: inf.periodo.anio, auditor_id: inf.auditor ? inf.auditor.id : '', desde: inf.periodo.desde, hasta: inf.periodo.hasta }),
+    resumen: texto(inf.resumen_ejecutivo, 2000), modelo: texto(inf.resumen_modelo, 60), creado: ahora, por: q.admin ? 'admin' : '', actualizado: ahora };
+  t.agregar(fila);
+  return fila;
+}
+function informeMarcar(id, campos) {
+  if (!id) return;
+  var t = tabla('informes'), x = t.filas().filter(function (y) { return y.id === id; })[0];
+  if (!x) return;
+  for (var k in campos) x[k] = campos[k];
+  x.actualizado = new Date().toISOString(); t.actualizar(x);
+}
+
+// ---------------------------------------------------------------- acciones
+function informeGenerar(q, b) {
+  var inf = informeConstruir(q, b), fila = informeRegistrar(q, inf, b);
+  inf.id = fila.id;
+  return { informe: inf, html: htmlInforme(inf), hojas: informeHojas(inf) };
+}
+// El PDF cambia los gráficos SVG por las imágenes PNG que manda la app (el conversor de Google no siempre dibuja SVG)
+function htmlConImagenes(html, imagenes) {
+  var l = (Array.isArray(imagenes) ? imagenes : []).slice(0, 16), i = 0;
+  if (!l.length) return html;
+  return html.replace(/<svg[\s\S]*?<\/svg>/g, function (m) {
+    var img = l[i++];
+    if (typeof img !== 'string' || !/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(img) || img.length > 2000000) return m;
+    var w = (m.match(/width="(\d+)"/) || [])[1] || 680;
+    return '<img src="' + img + '" width="' + w + '" alt="Gráfico">';
+  });
+}
+function informePdf(q, b) {
+  var inf = informeConstruir(q, b), fila = informeRegistrar(q, inf, b);
+  var html = htmlConImagenes(htmlInforme(inf), b.imagenes);
+  var nombre = inf.titulo.replace(/[\\\/:*?"<>|]+/g, ' ').slice(0, 150) + ' - ' + inf.generado + '.pdf';
+  var f = subcarpeta(carpetaRaiz(), 'Informes').createFile(HtmlService.createHtmlOutput(html).getBlob().getAs('application/pdf').setName(nombre));
+  var url = 'https://drive.google.com/file/d/' + f.getId() + '/view';
+  informeMarcar(fila.id, { pdf_url: url });
+  return { pdf_url: url, pdf_id: f.getId(), nombre: nombre, informe_id: fila.id };
+}
+
+function informeDocs(q, b) {
+  var inf = informeConstruir(q, b), fila = informeRegistrar(q, inf, b);
+  var doc = DocumentApp.create(inf.titulo.slice(0, 150)), body = doc.getBody();
+  body.appendParagraph({ semanal: 'INFORME SEMANAL', auditor: 'INFORME POR AUDITOR', anual: 'INFORME HISTÓRICO ANUAL' }[inf.tipo]).setBold(true).setForegroundColor('#257de0');
+  body.appendParagraph(inf.titulo).setHeading(DocumentApp.ParagraphHeading.TITLE);
+  var portada = [['CEDI', inf.cedi], ['Periodo', inf.periodo.etiqueta]].concat(inf.auditor ? [['Auditor', inf.auditor.nombre + ' · SAP ' + inf.auditor.sap]] : [])
+    .concat([['Fecha del informe', inf.generado], ['Elaborado por', inf.elaborado_por], ['Periodo de comparación', inf.anterior.desde + ' a ' + inf.anterior.hasta]]);
+  docTabla(body, null, portada);
+  body.appendPageBreak();
+  var n = 0, h = function (t) { n++; body.appendParagraph(n + '. ' + t).setHeading(DocumentApp.ParagraphHeading.HEADING1); };
+  h('Resumen ejecutivo');
+  String(inf.resumen_ejecutivo || '').split(/\n+/).forEach(function (p) { if (p.trim()) body.appendParagraph(p.replace(/\*\*/g, '')); });
+  h('Indicadores contra meta');
+  var ti = docTabla(body, ['Indicador', 'Valor', 'Meta', 'Semáforo', 'Anterior', 'Cambio'], inf.indicadores.map(function (x) { return [x.nombre, valorTxt(x.valor, x.unidad), x.meta === null ? '—' : valorTxt(x.meta, x.unidad), TEXTO_SEMAFORO[x.semaforo], valorTxt(x.anterior, x.unidad), x.delta === null ? '—' : (x.delta > 0 ? '+' : '') + numTxt(x.delta) + ' (' + x.estado + ')']; }));
+  inf.indicadores.forEach(function (x, i) { try { ti.getRow(i + 1).getCell(3).setBackgroundColor({ verde: '#d7f0e0', amarillo: '#fdefc4', rojo: '#f8d3d3', gris: '#eeeeee' }[x.semaforo]); } catch (e) { /* sin color */ } });
+  var orden = [['comparacion', 'Comparación con el periodo anterior'], ['mensual', 'Resultados por mes'], ['auditores', 'Desempeño por auditor'], ['registros', 'Formatos del auditor'], ['criticos', 'Hallazgos críticos'], ['reclamos', 'Reclamos de tienda'], ['cruce', 'Reclamaciones de tiendas frente a las auditorías'], ['tareas', 'Tareas'], ['acciones', 'Plan de acción']];
+  orden.forEach(function (o) {
+    var t = inf.tablas.filter(function (x) { return x.id === o[0]; })[0];
+    if (!t) return;
+    h(o[1]);
+    if (o[0] === 'mensual') (inf.tendencias || []).forEach(function (x) { body.appendListItem(x).setGlyphType(DocumentApp.GlyphType.BULLET); });
+    if (t.filas.length) docTabla(body, t.columnas, t.filas.slice(0, 80).map(function (f) { return f.map(function (v) { var s = String(v === null || v === undefined ? '' : v); return /^https:\/\//.test(s) ? 'PDF: ' + s : s; }); }));
+    else body.appendParagraph('Sin datos en el periodo.').setItalic(true);
+    if (o[0] === 'mensual' || o[0] === 'auditores') { h('Pareto de hallazgos'); if (inf.pareto.length) docTabla(body, ['Hallazgo', 'Veces', '% acumulado'], inf.pareto.map(function (p) { return [p.item, String(p.n), numTxt(p.acumulado) + '%']; })); else body.appendParagraph('Sin hallazgos en el periodo.').setItalic(true); }
+  });
+  if (inf.tipo === 'auditor') { h('Pareto de hallazgos'); if (inf.pareto.length) docTabla(body, ['Hallazgo', 'Veces', '% acumulado'], inf.pareto.map(function (p) { return [p.item, String(p.n), numTxt(p.acumulado) + '%']; })); else body.appendParagraph('Sin hallazgos en el periodo.').setItalic(true); }
+  h('Conclusiones');
+  inf.conclusiones.forEach(function (x) { body.appendListItem(x).setGlyphType(DocumentApp.GlyphType.NUMBER); });
+  body.appendParagraph('Los gráficos están en el PDF del informe y en Google Sheets (botón «Google Sheets» de la app).').setItalic(true);
+  var p0 = body.getParagraphs()[0]; if (p0 && !p0.getText()) { try { p0.removeFromParent(); } catch (e) { /* el primero no siempre se puede quitar */ } }
+  doc.saveAndClose();
+  DriveApp.getFileById(doc.getId()).moveTo(subcarpeta(carpetaRaiz(), 'Informes'));
+  informeMarcar(fila.id, { doc_url: doc.getUrl() });
+  return { url: doc.getUrl(), informe_id: fila.id };
+}
+// Tabla real de Google Docs con encabezado en color
+function docTabla(body, columnas, filas) {
+  var datos = (columnas ? [columnas] : []).concat(filas).map(function (f) { return f.map(function (v) { return String(v === null || v === undefined ? '' : v).slice(0, 900); }); });
+  var t = body.appendTable(datos);
+  try {
+    if (columnas) { var r = t.getRow(0); for (var i = 0; i < r.getNumCells(); i++) { r.getCell(i).setBackgroundColor('#16324f'); r.getCell(i).editAsText().setBold(true).setForegroundColor('#ffffff'); } }
+    t.setBorderColor('#cfd6df'); t.setFontSize(9);
+  } catch (e) { /* estilo opcional */ }
+  return t;
+}
+
+function informeHoja(q, b) {
+  var inf = informeConstruir(q, b), fila = informeRegistrar(q, inf, b), hojas = informeHojas(inf);
+  var l = SpreadsheetApp.create(inf.titulo.slice(0, 150));
+  try { DriveApp.getFileById(l.getId()).moveTo(subcarpeta(carpetaRaiz(), 'Informes')); } catch (x) { /* queda en Mi unidad */ }
+  var primera = (l.getSheets ? l.getSheets() : [])[0], usada = false;
+  var hojaDe = function (n) { if (primera && !usada) { usada = true; primera.setName(n); return primera; } return l.insertSheet(n); };
+  Object.keys(hojas).forEach(function (n) {
+    var filas = hojas[n]; if (!filas.length) return;
+    var h = hojaDe(n.slice(0, 90)), ancho = Math.max.apply(null, filas.map(function (f) { return f.length; })) || 1;
+    var datos = filas.map(function (f) { var x = f.map(function (v) { return typeof v === 'string' ? v.slice(0, 45000) : v; }); while (x.length < ancho) x.push(''); return x; });
+    h.getRange(1, 1, datos.length, ancho).setValues(datos);
+    if (n !== 'Portada' && n !== 'Datos de gráficos') { h.getRange(1, 1, 1, ancho).setFontWeight('bold').setBackground('#16324f').setFontColor('#ffffff'); h.setFrozenRows(1); }
+    try { h.autoResizeColumns(1, ancho); } catch (x) { /* no es grave */ }
+    if (n === 'Indicadores') {
+      var rango = h.getRange(2, 5, datos.length - 1, 1);
+      h.setConditionalFormatRules([['En meta', '#b7e1cd'], ['Cerca de la meta', '#fce8b2'], ['Fuera de meta', '#f4c7c3']].map(function (c) { return SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(c[0]).setBackground(c[1]).setRanges([rango]).build(); }));
+    }
+  });
+  // Gráficos nativos: una tabla de datos por gráfico en la hoja «Gráficos»
+  var g = hojaDe('Gráficos'), fila0 = 1, graficos = 0;
+  inf.series.forEach(function (s, k) {
+    var filas = [[s.titulo].concat(s.series.map(function (x) { return x.nombre; }))].concat(s.etiquetas.map(function (e, i) { return [String(e).slice(0, 60)].concat(s.series.map(function (x) { var v = x.valores[i]; return v === null || v === undefined ? '' : v; })); }));
+    var ancho = filas[0].length;
+    g.getRange(fila0, 1, filas.length, ancho).setValues(filas);
+    g.getRange(fila0, 1, 1, ancho).setFontWeight('bold');
+    var b0 = g.newChart();
+    b0 = s.tipo === 'linea' ? b0.asLineChart() : s.tipo === 'pareto' ? b0.asBarChart() : b0.asColumnChart();
+    b0 = b0.addRange(g.getRange(fila0, 1, filas.length, ancho)).setPosition(fila0, ancho + 2, 0, 0).setOption('title', s.titulo).setOption('legend', { position: s.series.length > 1 ? 'top' : 'none' })
+      .setOption('colors', COLOR_SERIE.slice(0, s.series.length)).setOption('width', 620).setOption('height', 300);
+    if (s.meta !== undefined && s.meta !== null) b0 = b0.setOption('vAxis', { minValue: 0, maxValue: s.unidad === '%' ? 100 : undefined });
+    g.insertChart(b0.build()); graficos++;
+    fila0 += Math.max(filas.length + 2, 17);
+  });
+  informeMarcar(fila.id, { hoja_url: l.getUrl() });
+  return { url: l.getUrl(), graficos: graficos, informe_id: fila.id };
+}
+
+var RE_CORREOS = /^[^@\s,;]+@[^@\s,;]+\.[a-z]{2,}(\s*[,;]\s*[^@\s,;]+@[^@\s,;]+\.[a-z]{2,})*$/i;
+function informeCorreo(q, b) {
+  var para = String(b.para || correoAdmin()).trim();
+  if (!RE_CORREOS.test(para)) throw err('Escribe un correo válido', 400);
+  var r = informePdf(q, b), inf = informeConstruir(q, b);
+  var kpis = '<table style="border-collapse:collapse;font-family:Arial;font-size:12px">' + inf.indicadores.filter(function (x) { return x.valor !== null; }).map(function (x) {
+    return '<tr><td style="border:1px solid #cfd6df;padding:4px 8px">' + svgEsc(x.nombre) + '</td><td style="border:1px solid #cfd6df;padding:4px 8px"><b>' + valorTxt(x.valor, x.unidad) + '</b></td><td style="border:1px solid #cfd6df;padding:4px 8px"><span style="display:inline-block;width:9px;height:9px;border-radius:5px;background:' + COLOR_SEMAFORO[x.semaforo] + '"></span> ' + TEXTO_SEMAFORO[x.semaforo] + (x.meta !== null ? ' (meta ' + valorTxt(x.meta, x.unidad) + ')' : '') + '</td></tr>'; }).join('') + '</table>';
+  MailApp.sendEmail({ to: para.replace(/;/g, ','), subject: inf.titulo, name: 'Auditorías de despacho',
+    htmlBody: '<div style="font-family:Arial;font-size:13px"><p>Buen día,</p><p>Comparto el <b>' + svgEsc(inf.titulo) + '</b> (' + svgEsc(inf.periodo.etiqueta) + ').</p><p><b>Resumen ejecutivo</b></p>' + parrafosHtml(inf.resumen_ejecutivo) + '<p><b>Indicadores</b></p>' + kpis +
+      '<p>Va adjunto el informe completo en PDF. <a href="' + r.pdf_url + '">Abrir en Drive</a></p><p>Cordialmente,<br>' + svgEsc(inf.elaborado_por) + '</p></div>',
+    attachments: [DriveApp.getFileById(r.pdf_id).getBlob()] });
+  informeMarcar(r.informe_id, { enviado_a: para.slice(0, 300) });
+  return { ok: true, para: para, pdf_url: r.pdf_url, informe_id: r.informe_id };
+}
+
+function informesHistorial(b) {
+  var nombres = {}; auditoresLista(false).forEach(function (a) { nombres[a.id] = a.nombre; });
+  return tabla('informes').filas().map(function (x) { return { id: x.id, tipo: x.tipo, titulo: x.titulo, desde: String(x.desde).slice(0, 10), hasta: String(x.hasta).slice(0, 10), auditor: nombres[x.auditor_id] || '', parametros: json(x.parametros, {}), modelo: x.modelo, pdf_url: x.pdf_url, doc_url: x.doc_url, hoja_url: x.hoja_url, enviado_a: x.enviado_a, creado: x.creado }; })
+    .sort(function (a, c) { return String(c.creado).localeCompare(String(a.creado)); }).slice(0, Math.min(200, Number(b.max) || 60));
+}
+
+// Una línea en el despachador de Codigo.gs (solo administrador)
+function informesAccion(q, a, b) {
+  if (a === 'informe_generar') return conCandado(function () { return informeGenerar(q, b); });
+  if (a === 'informe_pdf') return conCandado(function () { return informePdf(q, b); });
+  if (a === 'informe_docs') return conCandado(function () { return informeDocs(q, b); });
+  if (a === 'informe_hoja') return conCandado(function () { return informeHoja(q, b); });
+  if (a === 'informe_correo') return conCandado(function () { return informeCorreo(q, b); });
+  if (a === 'informes_historial') return { informes: informesHistorial(b) };
   throw err('Acción desconocida: ' + a, 400);
 }
 
@@ -2781,7 +4436,9 @@ function fotoSubir(q, b) {
   if (!/^[A-Za-z0-9+\/=]+$/.test(datos) || datos.length < 100) throw err('La foto no llegó bien', 400);
   var bytes = Utilities.base64Decode(datos);
   if (bytes.length > MAX_FOTO) throw err('La foto pesa más de 1,5 MB: la app debe comprimirla', 413);
-  var c = subcarpeta(subcarpeta(carpetaAuditor(a), mesDe(hoyCol())), 'fotos');
+  // Evidencia del formato (Evidencia.gs): va a auditor › mes del formato › Evidencias; las demás fotos a › fotos
+  var esEvidencia = b.carpeta === 'Evidencias', mesF = /^\d{4}-\d{2}/.test(String(b.fecha || '')) ? mesDe(b.fecha) : mesDe(hoyCol());
+  var c = subcarpeta(subcarpeta(carpetaAuditor(a), esEvidencia ? mesF : mesDe(hoyCol())), esEvidencia ? 'Evidencias' : 'fotos');
   var nombre = texto(b.nombre, 60).replace(/[^\w.\- ]+/g, '') || ('foto-' + Date.now() + '.jpg');
   var f = c.createFile(Utilities.newBlob(bytes, 'image/jpeg', nombre));
   return { id: f.getId(), bytes: bytes.length };
@@ -2796,6 +4453,7 @@ function registroGuardar(q, b) {
   if (typeof d !== 'object') throw err('Datos inválidos', 400);
   // Lo que se llena solo no se puede cambiar desde fuera
   d.auditor = a.nombre; d.sap = a.sap;
+  d.evidencias = limpiarEvidencias(d.evidencias); // fotos y videos de la sección «Evidencia» (formatos.js)
   var faltan = validar(fid, d);
   if (faltan.length) throw err('Falta: ' + faltan.slice(0, 4).join('; '), 400);
   // Reintento de la app (sin señal): el mismo cliente_id no se guarda dos veces
@@ -2915,3 +4573,232 @@ function apkSubir(b) {
   return { ok: true, id: f.getId() };
 }
 function apkUltima() { return json(PropertiesService.getScriptProperties().getProperty('APK_ULTIMA'), {}); }
+
+// ---- google/nube/Reuniones.gs ----
+// =====================================================================================
+//  REUNIONES DE SEGUIMIENTO (pestaña «Reuniones» del administrador)
+//  Programar: fecha/hora, duración, participantes (auditores con correo y otros correos), objetivos, metas
+//  (con indicador y valor), mejoras propuestas en pro de la operación y agenda. Arrego puede proponer
+//  objetivos, metas y mejoras con los datos reales («Proponer con Arrego»).
+//  Crea el evento en Google Calendar (calendario «Auditorías de despacho», con invitados si se marca) y el
+//  acta en Google Docs (plantilla con compromisos: qué, responsable, fecha).
+//  Después: asistencia, acuerdos y compromisos (que la app puede volver tareas con tarea_crear, con confirmación).
+//  Nada se borra: una reunión cancelada queda «cancelada» y su evento con ✖.
+// =====================================================================================
+
+TABLAS.reuniones = ['id', 'titulo', 'fecha', 'hora', 'duracion', 'lugar', 'participantes', 'objetivos', 'metas', 'mejoras', 'agenda', 'invitar', 'evento_id', 'acta_id', 'acta_url', 'estado', 'asistencia', 'acuerdos', 'compromisos', 'notas', 'creado', 'actualizado', 'por'];
+
+var RE_UN_CORREO = /^[^@\s,;]+@[^@\s,;]+\.[a-z]{2,}$/i;
+function listaTextos(v, max, largo) { return (Array.isArray(v) ? v : String(v || '').split('\n')).map(function (x) { return texto(typeof x === 'object' && x ? x.texto || x.titulo || '' : x, largo || 300).replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim(); }).filter(String).slice(0, max || 20); }
+function limpiarMetas(v) { return (Array.isArray(v) ? v : []).map(function (m) { return { meta: texto(m && m.meta, 200).trim(), indicador: texto(m && m.indicador, 120).trim(), valor: texto(m && m.valor, 40).trim(), actual: texto(m && m.actual, 40).trim() }; }).filter(function (m) { return m.meta || m.indicador; }).slice(0, 15); }
+function limpiarCompromisos(v, auds) {
+  return (Array.isArray(v) ? v : []).map(function (c) {
+    c = c || {}; var a = c.auditor_id ? auds.filter(function (x) { return x.id === c.auditor_id; })[0] : null;
+    return { que: texto(c.que, 300).trim(), responsable: texto(c.responsable || (a ? a.nombre : ''), 100).trim(), auditor_id: a ? a.id : '', fecha: /^\d{4}-\d{2}-\d{2}$/.test(String(c.fecha || '')) ? c.fecha : '', tarea_id: texto(c.tarea_id, 20), estado: texto(c.estado, 20) || 'abierto' };
+  }).filter(function (c) { return c.que; }).slice(0, 30);
+}
+function reunionPublica(x) {
+  var r = { id: x.id, titulo: x.titulo, fecha: fechaTxt(x.fecha), hora: String(x.hora || '').slice(0, 5), duracion: Number(x.duracion) || 60, lugar: x.lugar, participantes: json(x.participantes, []), objetivos: json(x.objetivos, []), metas: json(x.metas, []),
+    mejoras: json(x.mejoras, []), agenda: json(x.agenda, []), invitar: x.invitar === true || x.invitar === 'true', evento_id: x.evento_id, acta_url: x.acta_url, estado: x.estado || 'programada', asistencia: json(x.asistencia, []), acuerdos: json(x.acuerdos, []),
+    compromisos: json(x.compromisos, []), notas: x.notas || '', creado: x.creado, actualizado: x.actualizado };
+  if (/^\d{1,2}:\d{2}$/.test(String(x.hora)) === false && x.hora instanceof Date) r.hora = Utilities.formatDate(x.hora, TZ, 'HH:mm');
+  r.correo = reunionCorreo(r);
+  return r;
+}
+function horaValida(h) { var m = String(h || '').match(/^(\d{1,2}):(\d{2})/); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? dosDig(Number(m[1])) + ':' + m[2] : ''; }
+function inicioReunion(r) { return new Date(r.fecha + 'T' + (r.hora || '08:00') + ':00-05:00'); }
+
+// Texto de la convocatoria (antes) o del acta (después) → correo para todas las plataformas
+function reunionCorreo(r) {
+  var l = [], hecha = r.estado === 'realizada';
+  var para = r.participantes.map(function (p) { return p.correo; }).filter(function (c) { return RE_UN_CORREO.test(c || ''); });
+  if (!hecha) {
+    l.push('Asunto: Reunión de seguimiento de auditorías de despacho – ' + r.titulo + ' (' + r.fecha + ' ' + r.hora + ')', '', 'Buen día,', '', 'Los convoco a la reunión de seguimiento de auditorías de despacho:', '',
+      '- Fecha: ' + r.fecha + ' a las ' + r.hora + ' (' + r.duracion + ' minutos)', '- Lugar: ' + (r.lugar || 'por confirmar'));
+    if (r.objetivos.length) { l.push('', '**Objetivos**'); r.objetivos.forEach(function (o, i) { l.push((i + 1) + '. ' + o); }); }
+    if (r.metas.length) { l.push('', '**Metas**'); r.metas.forEach(function (m) { l.push('- ' + (m.meta || m.indicador) + (m.indicador ? ' · indicador: ' + m.indicador : '') + (m.valor ? ' · valor: ' + m.valor : '')); }); }
+    if (r.agenda.length) { l.push('', '**Agenda**'); r.agenda.forEach(function (o, i) { l.push((i + 1) + '. ' + o); }); }
+    l.push('', 'Por favor traer los formatos de la semana y los hallazgos abiertos.' + (r.acta_url ? ' Acta (Google Docs): ' + r.acta_url : ''));
+  } else {
+    l.push('Asunto: Acta – ' + r.titulo + ' (' + r.fecha + ')', '', 'Buen día,', '', 'Comparto el resumen de la reunión de seguimiento del ' + r.fecha + '.', '');
+    var asis = r.asistencia.filter(function (a) { return a.asistio; }).map(function (a) { return a.nombre; });
+    l.push('- Asistentes: ' + (asis.join(', ') || 'sin registro'));
+    if (r.acuerdos.length) { l.push('', '**Acuerdos**'); r.acuerdos.forEach(function (o, i) { l.push((i + 1) + '. ' + o); }); }
+    if (r.compromisos.length) { l.push('', '**Compromisos**', 'Qué | Responsable | Fecha'); r.compromisos.forEach(function (c) { l.push(c.que + ' | ' + (c.responsable || '—') + ' | ' + (c.fecha || '—')); }); }
+    if (r.acta_url) l.push('', 'Acta completa: ' + r.acta_url);
+  }
+  return correoArmar(l.join('\n'), { para: para });
+}
+
+// ---------------------------------------------------------------- Calendar
+function eventoReunion(r, previo) {
+  if (PropertiesService.getScriptProperties().getProperty('USAR_CALENDARIO') === 'no') return '';
+  var ini = inicioReunion(r), fin = new Date(ini.getTime() + r.duracion * 60000);
+  var desc = 'Reunión de seguimiento de auditorías de despacho' + (r.objetivos.length ? '\n\nObjetivos:\n- ' + r.objetivos.join('\n- ') : '') + (r.agenda.length ? '\n\nAgenda:\n- ' + r.agenda.join('\n- ') : '') + (r.acta_url ? '\n\nActa: ' + r.acta_url : '') + '\nReunión ' + r.id;
+  var invitados = r.invitar ? r.participantes.map(function (p) { return p.correo; }).filter(function (c) { return RE_UN_CORREO.test(c || ''); }) : [];
+  var cal = calendario(), ev = previo ? cal.getEventById(previo) : null;
+  if (ev) {
+    ev.setTime(ini, fin); ev.setTitle('Reunión: ' + r.titulo); ev.setDescription(desc); if (r.lugar) ev.setLocation(r.lugar);
+    invitados.forEach(function (c) { try { ev.addGuest(c); } catch (x) { /* ya estaba */ } });
+    return ev.getId();
+  }
+  var op = { description: desc, location: r.lugar || '' };
+  if (invitados.length) { op.guests = invitados.join(','); op.sendInvites = true; }
+  ev = cal.createEvent('Reunión: ' + r.titulo, ini, fin, op);
+  try { ev.addPopupReminder(30); } catch (x) { /* sin recordatorio */ }
+  return ev.getId();
+}
+
+// ---------------------------------------------------------------- acta en Google Docs (plantilla)
+function actaReunion(r) {
+  var doc = DocumentApp.create('Acta – ' + r.titulo + ' – ' + r.fecha), body = doc.getBody();
+  body.appendParagraph('ACTA DE REUNIÓN DE SEGUIMIENTO').setHeading(DocumentApp.ParagraphHeading.TITLE);
+  body.appendParagraph('Auditorías de despacho · CEDI: ______________________').setItalic(true);
+  docTabla(body, null, [['Reunión', r.titulo], ['Fecha y hora', r.fecha + ' · ' + r.hora + ' (' + r.duracion + ' min)'], ['Lugar / enlace', r.lugar || ''], ['Convoca', 'Administrador de auditorías de despacho'], ['Código', r.id]]);
+  var h = function (t) { body.appendParagraph(t).setHeading(DocumentApp.ParagraphHeading.HEADING1); };
+  h('1. Participantes');
+  docTabla(body, ['Nombre', 'Correo', 'Asistió (Sí / No)', 'Firma'], (r.participantes.length ? r.participantes : [{ nombre: '', correo: '' }]).map(function (p) { return [p.nombre || '', p.correo || '', '', '']; }));
+  h('2. Objetivos');
+  (r.objetivos.length ? r.objetivos : ['']).forEach(function (o) { body.appendListItem(o).setGlyphType(DocumentApp.GlyphType.NUMBER); });
+  h('3. Metas');
+  docTabla(body, ['Meta', 'Indicador', 'Valor objetivo', 'Valor actual'], (r.metas.length ? r.metas : [{}]).map(function (m) { return [m.meta || '', m.indicador || '', m.valor || '', m.actual || '']; }));
+  h('4. Mejoras propuestas para la operación');
+  (r.mejoras.length ? r.mejoras : ['']).forEach(function (o) { body.appendListItem(o).setGlyphType(DocumentApp.GlyphType.BULLET); });
+  h('5. Agenda');
+  (r.agenda.length ? r.agenda : ['']).forEach(function (o) { body.appendListItem(o).setGlyphType(DocumentApp.GlyphType.NUMBER); });
+  h('6. Desarrollo de la reunión');
+  body.appendParagraph(' ');
+  h('7. Acuerdos');
+  body.appendListItem(' ').setGlyphType(DocumentApp.GlyphType.NUMBER);
+  h('8. Compromisos');
+  docTabla(body, ['Qué', 'Responsable', 'Fecha', 'Estado'], [['', '', '', ''], ['', '', '', ''], ['', '', '', '']]);
+  h('9. Firmas');
+  docTabla(body, null, [['Quien convoca', 'Secretario(a) del acta'], ['\n\n__________________________', '\n\n__________________________']]);
+  var p0 = body.getParagraphs()[0]; if (p0 && !p0.getText()) { try { p0.removeFromParent(); } catch (x) { /* nada */ } }
+  doc.saveAndClose();
+  DriveApp.getFileById(doc.getId()).moveTo(subcarpeta(subcarpeta(carpetaRaiz(), 'Reuniones'), 'Actas'));
+  return { id: doc.getId(), url: doc.getUrl() };
+}
+// Después de la reunión: se agrega el resultado al acta (no se borra lo que haya escrito la gente)
+function actaResultado(r, actaId) {
+  if (!actaId) return;
+  var doc = DocumentApp.openById(actaId), body = doc.getBody();
+  body.appendPageBreak();
+  body.appendParagraph('RESULTADO DE LA REUNIÓN (registrado el ' + hoyCol() + ')').setHeading(DocumentApp.ParagraphHeading.HEADING1);
+  body.appendParagraph('Asistencia').setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  docTabla(body, ['Nombre', 'Correo', 'Asistió'], r.asistencia.map(function (a) { return [a.nombre || '', a.correo || '', a.asistio ? 'Sí' : 'No']; }));
+  body.appendParagraph('Acuerdos').setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  (r.acuerdos.length ? r.acuerdos : ['Sin acuerdos registrados']).forEach(function (o) { body.appendListItem(o).setGlyphType(DocumentApp.GlyphType.NUMBER); });
+  body.appendParagraph('Compromisos').setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  if (r.compromisos.length) docTabla(body, ['Qué', 'Responsable', 'Fecha', 'Tarea en la app'], r.compromisos.map(function (c) { return [c.que, c.responsable || '', c.fecha || '', c.tarea_id || '']; }));
+  else body.appendParagraph('Sin compromisos registrados.').setItalic(true);
+  if (r.notas) { body.appendParagraph('Notas').setHeading(DocumentApp.ParagraphHeading.HEADING2); body.appendParagraph(r.notas); }
+  doc.saveAndClose();
+}
+
+// ---------------------------------------------------------------- acciones
+function reunionGuardar(q, b) {
+  var d = b.reunion || {}, auds = auditoresLista(false), t = tabla('reuniones'), ahora = new Date().toISOString();
+  var titulo = texto(d.titulo, 120).trim();
+  if (titulo.length < 3) throw err('Escribe el título de la reunión', 400);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.fecha || ''))) throw err('Elige la fecha de la reunión', 400);
+  var hora = horaValida(d.hora); if (!hora) throw err('Elige la hora de la reunión', 400);
+  var parts = [], vistos = {};
+  (Array.isArray(d.auditores) ? d.auditores : []).forEach(function (id) { var a = auds.filter(function (x) { return x.id === id; })[0]; if (a && !vistos[a.id]) { vistos[a.id] = 1; parts.push({ nombre: a.nombre, correo: a.correo || '', auditor_id: a.id }); } });
+  (Array.isArray(d.participantes) ? d.participantes : []).forEach(function (p) { if (p && p.auditor_id && !vistos[p.auditor_id]) { var a = auds.filter(function (x) { return x.id === p.auditor_id; })[0]; if (a) { vistos[a.id] = 1; parts.push({ nombre: a.nombre, correo: a.correo || '', auditor_id: a.id }); } } else if (p && !p.auditor_id && (p.correo || p.nombre)) { var c = String(p.correo || '').trim().toLowerCase(); if (c && !RE_UN_CORREO.test(c)) return; if (c && vistos[c]) return; vistos[c || p.nombre] = 1; parts.push({ nombre: texto(p.nombre || c, 80), correo: c, auditor_id: '' }); } });
+  String(d.otros || '').split(/[\s,;]+/).map(function (c) { return c.trim().toLowerCase(); }).filter(Boolean).forEach(function (c) {
+    if (!RE_UN_CORREO.test(c)) throw err('Este correo no se ve bien: ' + c, 400);
+    if (!vistos[c]) { vistos[c] = 1; parts.push({ nombre: c, correo: c, auditor_id: '' }); }
+  });
+  var r = { titulo: titulo, fecha: d.fecha, hora: hora, duracion: Math.max(15, Math.min(480, Number(d.duracion) || 60)), lugar: texto(d.lugar, 200), participantes: parts.slice(0, 60),
+    objetivos: listaTextos(d.objetivos, 15), metas: limpiarMetas(d.metas), mejoras: listaTextos(d.mejoras, 20), agenda: listaTextos(d.agenda, 20), invitar: !!d.invitar };
+  var fila = d.id ? t.filas().filter(function (x) { return x.id === String(d.id); })[0] : null;
+  if (d.id && !fila) throw err('No encontré esa reunión', 404);
+  var avisos = [];
+  if (fila) { for (var k in r) fila[k] = r[k]; r.id = fila.id; r.acta_url = fila.acta_url; }
+  else { r.id = 'M' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-' + aleatorio(5); r.estado = 'programada'; }
+  if (!fila || !fila.acta_id) { try { var acta = actaReunion(r); r.acta_id = acta.id; r.acta_url = acta.url; } catch (x) { avisos.push('Acta en Docs: ' + x.message); } }
+  try { r.evento_id = eventoReunion(r, fila ? fila.evento_id : ''); } catch (x) { avisos.push('Calendar: ' + x.message); }
+  var guardar = function (o) { var x = {}; for (var k2 in o) x[k2] = o[k2]; ['participantes', 'objetivos', 'metas', 'mejoras', 'agenda'].forEach(function (c) { x[c] = JSON.stringify(o[c] || []); }); return x; };
+  if (fila) { var g = guardar(r); for (var k3 in g) fila[k3] = g[k3]; fila.actualizado = ahora; t.actualizar(fila); }
+  else { var nueva = guardar(r); nueva.estado = 'programada'; nueva.asistencia = '[]'; nueva.acuerdos = '[]'; nueva.compromisos = '[]'; nueva.creado = ahora; nueva.actualizado = ahora; nueva.por = 'admin'; t.agregar(nueva); }
+  var x = t.filas().filter(function (y) { return y.id === r.id; })[0];
+  return { reunion: reunionPublica(x), avisos: avisos };
+}
+
+function reunionResultado(q, b) {
+  var t = tabla('reuniones'), x = t.filas().filter(function (y) { return y.id === String(b.id || ''); })[0];
+  if (!x) throw err('No encontré esa reunión', 404);
+  var r = reunionPublica(x), auds = auditoresLista(false);
+  var asis = (Array.isArray(b.asistencia) ? b.asistencia : r.participantes.map(function (p) { return { nombre: p.nombre, correo: p.correo, asistio: false }; }))
+    .map(function (a) { return { nombre: texto(a && a.nombre, 80), correo: texto(a && a.correo, 80), auditor_id: texto(a && a.auditor_id, 20), asistio: !!(a && a.asistio) }; }).slice(0, 80);
+  x.asistencia = JSON.stringify(asis);
+  x.acuerdos = JSON.stringify(listaTextos(b.acuerdos, 30, 400));
+  x.compromisos = JSON.stringify(limpiarCompromisos(b.compromisos, auds));
+  if (b.notas !== undefined) x.notas = texto(b.notas, 3000);
+  x.estado = 'realizada'; x.actualizado = new Date().toISOString();
+  t.actualizar(x);
+  var r2 = reunionPublica(x), avisos = [];
+  if (b.acta !== false) { try { actaResultado(r2, x.acta_id); } catch (e) { avisos.push('Acta: ' + e.message); } }
+  if (x.evento_id) { try { var ev = calendario().getEventById(x.evento_id); if (ev && !/^✔ /.test(ev.getTitle())) ev.setTitle('✔ ' + ev.getTitle()); } catch (e) { /* sin evento */ } }
+  return { reunion: r2, avisos: avisos };
+}
+
+function reunionCancelar(b) {
+  var t = tabla('reuniones'), x = t.filas().filter(function (y) { return y.id === String(b.id || ''); })[0];
+  if (!x) throw err('No encontré esa reunión', 404);
+  x.estado = 'cancelada'; x.actualizado = new Date().toISOString(); t.actualizar(x);
+  if (x.evento_id) { try { var ev = calendario().getEventById(x.evento_id); if (ev && !/^✖ /.test(ev.getTitle())) ev.setTitle('✖ ' + ev.getTitle().replace(/^✔ /, '')); } catch (e) { /* sin evento */ } }
+  return { reunion: reunionPublica(x) };
+}
+
+// «Proponer con Arrego»: objetivos, metas, mejoras y agenda con los datos del último mes
+function reunionPropuestaReglas(t, c) {
+  var r = t.resumen, obj = ['Revisar los resultados de las auditorías de despacho del ' + (t.periodo.desde || 'inicio') + ' a hoy (' + r.registros + ' formatos).'];
+  t.diagnostico.filter(function (x) { return x.nivel === 'alto'; }).slice(0, 3).forEach(function (x) { obj.push('Definir acciones para: ' + x.texto.replace(/\.$/, '') + '.'); });
+  obj.push('Acordar compromisos con responsable y fecha para la próxima semana.');
+  var metas = [];
+  [['conformidad', 'Conformidad en muelle', METAS.conformidad, '%'], ['exactitud', 'Exactitud por conteo ciego', METAS.exactitud, '%'], ['vehiculosAptos', 'Vehículos aptos', METAS.aptos, '%'], ['notaPromedio', 'Nota mensual promedio', METAS.nota, ''], ['tareasCumplimiento', 'Cumplimiento de tareas', METAS.tareas, '%']].forEach(function (m) {
+    var v = r[m[0]];
+    metas.push({ meta: (v !== null && v < m[2] ? 'Llevar ' : 'Mantener ') + m[1].toLowerCase() + ' en ≥ ' + m[2] + m[3], indicador: m[1], valor: '≥ ' + m[2] + m[3], actual: v === null ? '' : String(v) + m[3] });
+  });
+  metas.sort(function (a, b) { return (/^Llevar/.test(b.meta) ? 1 : 0) - (/^Llevar/.test(a.meta) ? 1 : 0); });
+  metas.push({ meta: 'Cero reclamos críticos de tienda', indicador: 'Reclamos críticos', valor: '0', actual: String(r.criticos) });
+  if (c && c.resumen.total) metas.push({ meta: 'Subir la efectividad de detección de la auditoría', indicador: 'Reclamos detectados / auditados', valor: '≥ ' + METAS_CRUCE.efectividad + '%', actual: c.resumen.efectividad === null ? '' : c.resumen.efectividad + '%' });
+  var mej = [];
+  t.pareto.slice(0, 3).forEach(function (p) { mej.push('Reforzar en la charla de inicio de turno «' + p.item + '» (' + p.n + ' hallazgos) y revisarlo primero en el chequeo en muelle.'); });
+  t.diagnostico.filter(function (x) { return x.nivel !== 'bien'; }).slice(0, 3).forEach(function (x) { if (mej.indexOf(x.accion) < 0) mej.push(x.accion); });
+  if (c && c.resumen.no_detectados) mej.push('Calibrar a los auditores con reclamos que pasaron la auditoría como conformes (' + c.resumen.no_detectados + ').');
+  if (c && c.resumen.no_auditados) mej.push('Aumentar el muestreo en las rutas con reclamos sin auditoría (' + c.resumen.no_auditados + ').');
+  if (!mej.length) mej.push('Mantener el muestreo aleatorio de 3 a 5 pallets por auditor y la evaluación mensual.');
+  var agenda = ['Bienvenida y objetivo de la reunión (5 min)', 'Indicadores de la semana contra la meta (10 min)', 'Pareto de hallazgos y reincidencias (10 min)', 'Reclamos de tiendas y cruce con las auditorías (10 min)', 'Mejoras propuestas para la operación (10 min)', 'Compromisos: qué, responsable y fecha (10 min)', 'Cierre (5 min)'];
+  return { objetivos: obj.slice(0, 6), metas: metas.slice(0, 7), mejoras: mej.slice(0, 7), agenda: agenda };
+}
+function reunionProponer(q, b) {
+  var d = datosTablero(), desde = sumarDias(hoyCol(), -30), t = armarTablero(d, { desde: desde });
+  var recl = reclamacionesLista({ desde: desde }), c = recl.length ? cruzar(d, recl, { ventana: 3 }) : null;
+  var base = reunionPropuestaReglas(t, c), modelo = 'reglas';
+  var ia = iaRedactar(q, 'Propón para una REUNIÓN DE SEGUIMIENTO de auditorías de despacho ' + (b.tema ? 'sobre «' + texto(b.tema, 200) + '» ' : '') + 'los objetivos (3 a 5), metas medibles (con indicador y valor objetivo), mejoras en pro de la operación (4 a 6, concretas) y la agenda con minutos. Responde SOLO con JSON: {"objetivos":["…"],"metas":[{"meta":"…","indicador":"…","valor":"…"}],"mejoras":["…"],"agenda":["… (10 min)"]}. Usa solo los datos dados.',
+    hechosDe(t, d, '') + (c ? '\nCruce de reclamaciones: ' + JSON.stringify(c.resumen) : '') + '\nPropuesta por reglas (puedes mejorarla): ' + JSON.stringify(base), 1200);
+  if (ia) {
+    var j = jsonDeTexto(ia.texto), o = listaTextos(j.objetivos, 8), m = limpiarMetas(j.metas), me = listaTextos(j.mejoras, 10), ag = listaTextos(j.agenda, 12);
+    if (o.length && (m.length || me.length)) { base = { objetivos: o, metas: m.length ? m : base.metas, mejoras: me.length ? me : base.mejoras, agenda: ag.length ? ag : base.agenda }; modelo = ia.modelo; }
+    else modelo = 'reglas (la IA no devolvió el JSON)';
+  }
+  base.modelo = modelo;
+  return base;
+}
+
+function reunionesLista(b) {
+  return tabla('reuniones').filas().map(reunionPublica).sort(function (a, c) { return String(c.fecha + c.hora).localeCompare(String(a.fecha + a.hora)); }).slice(0, Math.min(300, Number((b || {}).max) || 120));
+}
+
+// Una línea en el despachador de Codigo.gs (solo administrador)
+function reunionesAccion(q, a, b) {
+  if (a === 'reunion_guardar') return conCandado(function () { return reunionGuardar(q, b); });
+  if (a === 'reunion_resultado') return conCandado(function () { return reunionResultado(q, b); });
+  if (a === 'reunion_cancelar') return conCandado(function () { return reunionCancelar(b); });
+  if (a === 'reunion_proponer') return reunionProponer(q, b);
+  if (a === 'reuniones_lista') return { reuniones: reunionesLista(b), hoy: hoyCol() };
+  throw err('Acción desconocida: ' + a, 400);
+}

@@ -16,6 +16,7 @@ const partes = [
   '// Archivo armado automáticamente por google/publicar/armar.js — no lo edites a mano.\n// Pega TODO este contenido en el archivo Código.gs del proyecto de Apps Script.\n',
   modulo('movil/js/formatos.js', '__formatos'),
   modulo('movil/js/tablero.js', '__tablero'),
+  modulo('movil/js/correo.js', '__correo'),
   ...fs.readdirSync(path.join(RAIZ, 'google/nube')).filter((f) => f.endsWith('.gs')).sort((a, b) => (a === 'Codigo.gs' ? -1 : b === 'Codigo.gs' ? 1 : a.localeCompare(b)))
     .map((f) => `// ---- google/nube/${f} ----\n` + fs.readFileSync(path.join(RAIZ, 'google/nube', f), 'utf8')),
 ];

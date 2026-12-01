@@ -3,6 +3,20 @@
 import { formato, KPIS, ESCALA, calcular, palletVacio, lineaVacia, filaVacia } from './formatos.js';
 import { esc } from './base.js';
 
+// ---- Listas desplegables que aprenden (artículos SAP, productos, operadores, tiendas, rutas).
+// La app las guarda en el celular (caché) y las pone aquí con ponerListas(); cada campo usa un <datalist>.
+import { listaDeCampo, claveCatalogo } from './formatos.js';
+let LISTAS = {};
+export function ponerListas(x) { LISTAS = x && typeof x === 'object' ? x : {}; }
+const atrLista = (tipo, usadas) => { if (!tipo) return ''; usadas.add(tipo); return ` list="dl-${tipo}" data-lista="${tipo}" autocomplete="off"`; };
+function datalists(usadas) {
+  return [...usadas].map((t) => {
+    let l = (LISTAS[t] || []).slice(0, 400);
+    if (t === 'producto') { const ya = new Set(l.map((x) => claveCatalogo(x.valor))); for (const a of LISTAS.articulo || []) if (a.descripcion && !ya.has(claveCatalogo(a.descripcion))) { ya.add(claveCatalogo(a.descripcion)); l.push({ valor: a.descripcion }); } }
+    return `<datalist id="dl-${t}">${l.map((x) => `<option value="${esc(x.valor)}">${x.descripcion ? esc(x.descripcion) : ''}</option>`).join('')}</datalist>`;
+  }).join('');
+}
+
 const valorDe = (o, ruta) => ruta.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
 function ponerEn(o, ruta, v) { const p = ruta.split('.'); const u = p.pop(); const dest = p.reduce((x, k) => x[k], o); dest[u] = v; }
 
@@ -24,8 +38,9 @@ export function montarFormulario(cont, { fid, datos, fotos = new Map(), alFoto, 
     if (c.tipo === 'foto') return fotoHtml(c.etiqueta, ruta, v);
     const tipo = { numero: 'number', fecha: 'date', hora: 'time', mes: 'month' }[c.tipo] || 'text';
     const extra = c.tipo === 'numero' ? ` inputmode="decimal" step="${c.decimales ? '0.1' : '1'}"${c.min !== undefined ? ` min="${c.min}"` : ''}${c.max !== undefined ? ` max="${c.max}"` : ''}` : '';
-    return `<label>${esc(c.etiqueta)}${req}<input type="${tipo}" data-ruta="${ruta}" value="${esc(v)}"${extra}${c.mayusculas ? ' data-mayus="1" autocapitalize="characters"' : ''}></label>`;
+    return `<label>${esc(c.etiqueta)}${req}<input type="${tipo}" data-ruta="${ruta}" value="${esc(v)}"${extra}${c.mayusculas ? ' data-mayus="1" autocapitalize="characters"' : ''}${tipo === 'text' ? atrLista(listaDeCampo(c), usadas) : ''}></label>`;
   };
+  const usadas = new Set(); // listas desplegables que usa este formulario
   const fotoHtml = (etiqueta, ruta, v) => {
     const src = v ? fotos.get(v) || '' : '';
     return `<div class="campo-foto"><label>${esc(etiqueta)}</label>
@@ -60,7 +75,10 @@ export function montarFormulario(cont, { fid, datos, fotos = new Map(), alFoto, 
       if (s.tipo === 'pallets') {
         p.push(`<h3>Pallets revisados (${datos.pallets.length} de ${s.min} a ${s.max})</h3>`);
         datos.pallets.forEach((pal, i) => {
-          p.push(`<div class="tarjeta"><label>Identificación del pallet ${i + 1}<input data-ruta="pallets.${i}.id" value="${esc(pal.id)}"></label>`);
+          p.push(`<div class="tarjeta"><label>Identificación del pallet ${i + 1}<input data-ruta="pallets.${i}.id" value="${esc(pal.id)}"></label>
+            <div class="fila"><label>Código SAP del artículo con hallazgo<input data-ruta="pallets.${i}.sap" value="${esc(pal.sap)}" inputmode="numeric"${atrLista('articulo', usadas)}></label>
+            <label>Artículo / producto<input data-ruta="pallets.${i}.articulo" value="${esc(pal.articulo)}"${atrLista('producto', usadas)}></label>
+            <label>Operador que armó el pallet<input data-ruta="pallets.${i}.operador" value="${esc(pal.operador)}"${atrLista('operador', usadas)}></label></div>`);
           pal.items.forEach((it, j) => {
             const def = s.items.find((x) => x.n === it.n);
             p.push(`<div class="item ${it.valor === 'no' ? 'mal' : ''}"><div class="tit">${it.n}. ${esc(def.titulo)}${def.critico ? ' <span class="chip rojo">crítico</span>' : ''}</div><div class="txt">${esc(def.texto)}</div>
@@ -94,7 +112,7 @@ export function montarFormulario(cont, { fid, datos, fotos = new Map(), alFoto, 
             if (c.tipo === 'sino') return `<label>${esc(c.etiqueta)}<select data-ruta="${ruta}"><option value="">—</option>${[['si', 'Sí'], ['no', 'No'], ['na', 'N/A']].map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
             if (c.tipo === 'opciones') return `<label>${esc(c.etiqueta)}<select data-ruta="${ruta}"><option value="">—</option>${c.opciones.map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
             const tipo = { numero: 'number', fecha: 'date', hora: 'time' }[c.tipo] || 'text';
-            return `<label>${esc(c.etiqueta)}<input type="${tipo}" data-ruta="${ruta}" value="${esc(v)}"${c.tipo === 'numero' ? ' inputmode="decimal" step="any"' : ''}></label>`;
+            return `<label>${esc(c.etiqueta)}<input type="${tipo}" data-ruta="${ruta}" value="${esc(v)}"${c.tipo === 'numero' ? ' inputmode="decimal" step="any"' : ''}${tipo === 'text' ? atrLista(listaDeCampo(c), usadas) : ''}></label>`;
           }).join('')}</div>`);
         });
         p.push(`<div class="rapidas">${(datos[s.id] || []).length < (s.max || 30) ? `<button type="button" class="boton sec" data-accion="mas-fila" data-sec="${s.id}">+ Otra fila</button>` : ''}${(datos[s.id] || []).length > Math.max(1, s.min || 0) ? `<button type="button" class="boton sec" data-accion="menos-fila" data-sec="${s.id}">Quitar la última</button>` : ''}</div>`);
@@ -103,8 +121,9 @@ export function montarFormulario(cont, { fid, datos, fotos = new Map(), alFoto, 
         datos.lineas.forEach((l, i) => {
           const c = l.contado === '' ? null : Number(l.contado), sis = l.sistema === '' ? null : Number(l.sistema);
           const dif = c !== null && sis !== null ? c - sis : null;
-          p.push(`<div class="linea-f"><label>Código (SKU)<input data-ruta="lineas.${i}.sku" value="${esc(l.sku)}" inputmode="numeric"></label>
-            <label>Descripción<input data-ruta="lineas.${i}.descripcion" value="${esc(l.descripcion)}"></label>
+          p.push(`<div class="linea-f"><label>Código SAP (SKU)<input data-ruta="lineas.${i}.sku" value="${esc(l.sku)}" inputmode="numeric"${atrLista('articulo', usadas)}></label>
+            <label>Artículo / producto<input data-ruta="lineas.${i}.descripcion" value="${esc(l.descripcion)}"${atrLista('producto', usadas)}></label>
+            <label>Operador (quien armó)<input data-ruta="lineas.${i}.operador" value="${esc(l.operador)}"${atrLista('operador', usadas)}></label>
             <label>Contado (primero)<input type="number" inputmode="numeric" data-ruta="lineas.${i}.contado" value="${esc(l.contado)}"></label>
             <label>Sistema / manifiesto${l.contado === '' ? ' <small>(después de contar)</small>' : ''}<input type="number" inputmode="numeric" data-ruta="lineas.${i}.sistema" value="${esc(l.sistema)}" ${l.contado === '' ? 'disabled' : ''}></label>
             <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" data-check="lineas.${i}.trocado" ${l.trocado ? 'checked' : ''} style="width:auto;min-height:0"> Trocado</label>
@@ -127,6 +146,7 @@ export function montarFormulario(cont, { fid, datos, fotos = new Map(), alFoto, 
       p.push('</div>');
     }
     p.push('<div class="resultado-f" id="resF" role="status"></div>');
+    p.push(datalists(usadas));
     return p.join('');
   }
 
@@ -142,6 +162,7 @@ export function montarFormulario(cont, { fid, datos, fotos = new Map(), alFoto, 
         let v = el.value;
         if (el.dataset.mayus) { v = v.toUpperCase(); if (el.value !== v) el.value = v; }
         ponerEn(datos, el.dataset.ruta, v);
+        if (el.dataset.lista === 'articulo') completarProducto(el, v);
         const r = el.dataset.ruta;
         if (/^kpis\.\d+\.resultado$/.test(r)) { const i = Number(r.split('.')[1]); datos.kpis[i].puntaje = ''; actualizarKpi(i); }
         if (/^lineas\.\d+\.(contado|sistema)$/.test(r)) { const i = Number(r.split('.')[1]); const s = cont.querySelector(`[data-ruta="lineas.${i}.sistema"]`); if (s) s.disabled = datos.lineas[i].contado === ''; actualizarDif(i); }
@@ -175,6 +196,15 @@ export function montarFormulario(cont, { fid, datos, fotos = new Map(), alFoto, 
     }));
     cont.querySelectorAll('[data-quitar-foto]').forEach((b) => b.addEventListener('click', () => { ponerEn(datos, b.dataset.quitarFoto, ''); cambio(true); }));
     cont.querySelectorAll('.firma-bloque').forEach(conectarFirma);
+  }
+
+  // Al elegir un código SAP conocido, el producto de al lado se llena solo (si está vacío)
+  function completarProducto(el, v) {
+    const a = (LISTAS.articulo || []).find((x) => claveCatalogo(x.valor) === claveCatalogo(v));
+    if (!a || !a.descripcion) return;
+    const caja = el.closest('.linea-f, .tarjeta, .fila');
+    const prod = caja && [...caja.querySelectorAll('[data-lista="producto"]')].find((x) => !x.value);
+    if (prod) { prod.value = a.descripcion; ponerEn(datos, prod.dataset.ruta, a.descripcion); }
   }
 
   function actualizarKpi(i) {

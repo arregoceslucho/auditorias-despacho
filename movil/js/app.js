@@ -4,7 +4,10 @@
 import { FORMATOS, formato, datosIniciales, calcular, validar, htmlImpresion, aplicarEscaneo, datosEnBlanco, registrarFormatos, formatosDisponibles, completarDatos, limpiarPlantilla, PERSONALIZADOS } from './formatos.js';
 import { NOMBRES_FORMATO } from './tablero.js';
 import { montarFormulario } from './formulario.js';
+import { montarEvidencia, subirEvidencias } from './evidencia.js';
 import { responderSinInternet, cargarBiblioteca } from './agente-local.js';
+import { vistaPlantillas, sincronizarCatalogos, aprenderLocal, fuenteHtml, conectarFuentes } from './plantillas.js';
+import { SECCION_ARTICULO, tieneCamposArticulo, listaDeCampo, TIPOS_LISTA, NOMBRES_LISTA } from './formatos.js';
 import { $, $$, esc, fmt, hoy, enLinea, leer, guardar, sesion, llamar, bdPoner, bdSacar, bdQuitar, bdTodos, comprimirFoto, virtualizarDocumento, guardarArchivo, abrirFuera, enlaceWhatsApp, copiar, notificar, VERSION_APP, NUBE_POR_DEFECTO, PAGINA_POR_DEFECTO } from './base.js';
 
 const estado = { vista: '', cache: leer('cacheAdmin', { auditores: [], tareas: [], registros: [], tablero: null }), chat: leer('chat', []), filtros: leer('filtros', { desde: '', hasta: '', nave: '', auditor: '' }) };
@@ -14,6 +17,7 @@ const esAdmin = () => sesion.rol === 'admin';
 // Formatos personalizados: se guardan en el celular (para llenar sin señal) y se descargan al iniciar sesión
 registrarFormatos(leer('plantillas', []));
 async function sincronizarPlantillas() {
+  sincronizarCatalogos().catch(() => {}); // listas desplegables que aprenden (quedan en el celular para usarlas sin señal)
   const r = await llamar('plantillas_lista');
   const lista = (r.plantillas || []).map((p) => ({ id: p.id, version: p.version, activo: p.activo, definicion: p.definicion }));
   guardar('plantillas', lista);
@@ -98,7 +102,7 @@ async function refrescarYo(obligado = false) {
 }
 
 // ---------------------------------------------------------------- navegación
-const PESTANAS_ADMIN = [['tablero', 'Tablero'], ['auditores', 'Auditores'], ['tareas', 'Tareas'], ['llenar', 'Llenar formato'], ['registros', 'Registros'], ['arrego', 'Arrego'], ['ajustes', 'Ajustes']];
+const PESTANAS_ADMIN = [['tablero', 'Tablero'], ['auditores', 'Auditores'], ['tareas', 'Tareas'], ['plantillas', 'Plantillas'], ['llenar', 'Llenar formato'], ['registros', 'Registros'], ['arrego', 'Arrego'], ['ajustes', 'Ajustes']];
 const PESTANAS_AUD = [['tareas', 'Mis tareas'], ['llenar', 'Llenar formato'], ['registros', 'Mis formatos'], ['arrego', 'Arrego'], ['ajustes', 'Ajustes']];
 function ir(vista, extra) {
   estado.vista = vista;
@@ -106,9 +110,12 @@ function ir(vista, extra) {
   $('#pestanas').innerHTML = tabs.map(([k, t]) => `<button data-tab="${k}" class="${k === vista ? 'activa' : ''}">${t}</button>`).join('');
   $$('#pestanas button').forEach((b) => b.addEventListener('click', () => ir(b.dataset.tab)));
   window.scrollTo(0, 0);
-  const v = { tablero: vistaTablero, auditores: vistaAuditores, tareas: esAdmin() ? vistaTareasAdmin : vistaMisTareas, llenar: vistaLlenar, registros: vistaRegistros, arrego: vistaArrego, ajustes: vistaAjustes }[vista];
+  const v = { tablero: vistaTablero, auditores: vistaAuditores, tareas: esAdmin() ? vistaTareasAdmin : vistaMisTareas, plantillas: esAdmin() ? (x) => vistaPlantillas(ctxPlantillas, x) : null, llenar: vistaLlenar, registros: vistaRegistros, arrego: vistaArrego, ajustes: vistaAjustes }[vista];
   (v || vistaMisTareas)(extra);
 }
+// Lo que la pestaña «Plantillas» (plantillas.js) usa de este archivo
+const ctxPlantillas = { contenido: () => contenido(), editarPlantilla: (...a) => editarPlantilla(...a), imprimirHtml: (h) => imprimirHtml(h), sincronizarPlantillas: () => sincronizarPlantillas(),
+  botonCopiarFoto: (id) => botonCopiarFoto(id), conectarCopiarFoto: (...a) => conectarCopiarFoto(...a) };
 const cargando = (t = 'Cargando…') => { contenido().innerHTML = `<section class="tarjeta"><p class="nota">${esc(t)}</p></section>`; };
 function guardarCache() { guardar('cacheAdmin', estado.cache); }
 
@@ -195,7 +202,7 @@ async function abrirFormato(fid, auditor, tareaId, escaneado = null) {
   for (const k of claveFotos(datos)) { if (String(k).startsWith('local:')) { const d = await bdSacar('fotos', k).catch(() => null); if (d) fotos.set(k, d); } }
   contenido().innerHTML = `<section class="tarjeta"><div class="rapidas no-imprimir"><button class="boton sec mini" id="volver">← Volver</button>${previo ? '<span class="chip amarillo">Borrador recuperado</span>' : ''}
       <label class="boton sec mini" style="display:inline-flex">📷 Escanear el papel (IA)<input type="file" accept="image/*" capture="environment" id="archivoPapel" hidden></label></div>
-    <div id="escaneoInfo"></div><div id="formulario"></div>
+    <div id="escaneoInfo"></div><div id="formulario"></div><div id="evidencia"></div>
     <div class="rapidas no-imprimir"><button class="boton verde" id="enviar">Enviar y guardar PDF</button><button class="boton sec" id="vista">Vista previa / imprimir</button><button class="boton peligro" id="descartar">Descartar borrador</button></div><div id="vistaPrevia"></div></section>`;
   const guardarBorrador = () => bdPoner('borradores', clave, { fid, auditor, auditor_id: auditor.id, tarea_id: tareaId || '', datos, guardado: new Date().toISOString() }).catch(() => {});
   const form = montarFormulario($('#formulario'), {
@@ -209,6 +216,7 @@ async function abrirFormato(fid, auditor, tareaId, escaneado = null) {
     },
     alCambiar: guardarBorrador,
   });
+  montarEvidencia($('#evidencia'), { datos, alCambiar: guardarBorrador }); // sección «Evidencia» (fotos y videos) en todos los formatos
   $('#volver').addEventListener('click', () => ir(esAdmin() ? 'llenar' : 'tareas'));
   const aplicarLeido = async (r, v) => {
     let clave = r?.foto_id || '';
@@ -247,6 +255,7 @@ async function abrirFormato(fid, auditor, tareaId, escaneado = null) {
     if (faltan.length) { notificar('Falta: ' + faltan.slice(0, 3).join(' · '), 'error'); return; }
     const envio = { id: 'c-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), fid, auditor, tarea_id: tareaId || '', datos, creado: new Date().toISOString() };
     await bdPoner('cola', envio.id, envio);
+    aprenderLocal(fid, datos); // artículos, operadores, tiendas y rutas quedan en las listas del celular (sin señal también)
     await bdQuitar('borradores', clave);
     $('#enviar').disabled = true;
     const r = await enviarUno(envio).catch((x) => ({ error: x }));
@@ -283,6 +292,7 @@ async function enviarUno(envio) {
   };
   for (const k of Object.keys(d)) if (/^foto/.test(k) && d[k]) d[k] = await subir(d[k]);
   for (const p of d.pallets || []) for (const it of p.items || []) if (it.foto) it.foto = await subir(it.foto);
+  await subirEvidencias(envio, { extra, guardar: () => bdPoner('cola', envio.id, envio) }); // fotos y videos de «Evidencia» (evidencia.js)
   await bdPoner('cola', envio.id, envio); // ya con los ids de Drive (si se corta aquí, no se suben dos veces)
   const r = await llamar('registro_guardar', { ...extra, formato: envio.fid, datos: d, tarea_id: envio.tarea_id, cliente_id: envio.id }, { tiempo: 120000 });
   await bdQuitar('cola', envio.id);
@@ -361,9 +371,21 @@ async function vistaAuditores(editar) {
   contenido().innerHTML = `<section class="tarjeta"><h2>Auditores (${lista.filter((x) => x.activo).length} activos)</h2>
     <button class="boton" id="nuevo">+ Nuevo auditor</button>
     <div id="formAud">${a ? formAuditor(a) : ''}</div>
-    <ul class="lista">${lista.map((x) => `<li><span class="semaforo ${sem.get(x.id) || 'gris'}"></span> <b>${esc(x.nombre)}</b> · SAP ${esc(x.sap)} ${x.activo ? '' : '<span class="chip gris">inactivo</span>'}<br><span class="nota">${esc([x.nave, x.turno, x.telefono].filter(Boolean).join(' · '))}</span>
+    ${lista.some((x) => x.quitado) || estado.verQuitados ? `<div class="rapidas"><button class="boton sec mini" id="verQuitados">${estado.verQuitados ? '← Ver auditores vigentes' : `Ver quitados (${lista.filter((x) => x.quitado).length})`}</button></div>` : ''}
+    ${estado.verQuitados ? '<p class="nota">Auditores quitados: su enlace no funciona y no salen en listas ni en tareas nuevas, pero su historial, PDF y carpeta se conservan. «Restaurar» los devuelve como activos.</p>' : ''}
+    <ul class="lista">${lista.filter((x) => (estado.verQuitados ? !!x.quitado : !x.quitado)).map((x) => x.quitado ? `<li><b>${esc(x.nombre)}</b> · SAP ${esc(x.sap)} <span class="chip gris">quitado ${esc(String(x.quitado).slice(0, 10))}</span><br><span class="nota">${esc([x.nave, x.turno, x.telefono].filter(Boolean).join(' · '))}</span>
+      <div class="rapidas"><button class="boton mini" data-restaurar="${x.id}">Restaurar</button><button class="boton sec mini" data-editar="${x.id}">Editar datos</button>${x.carpeta_id ? `<button class="boton sec mini" data-carpeta="${x.carpeta_id}">Carpeta (historial y PDF)</button>` : ''}</div></li>` : `<li><span class="semaforo ${sem.get(x.id) || 'gris'}"></span> <b>${esc(x.nombre)}</b> · SAP ${esc(x.sap)} ${x.activo ? '' : '<span class="chip gris">inactivo</span>'}<br><span class="nota">${esc([x.nave, x.turno, x.telefono].filter(Boolean).join(' · '))}</span>
       <div class="rapidas"><button class="boton wa mini" data-wa="${x.id}">WhatsApp: enviar enlace</button><button class="boton sec mini" data-copiar="${x.id}">Copiar enlace</button><button class="boton sec mini" data-editar="${x.id}">Editar</button>
-      ${x.carpeta_id ? `<button class="boton sec mini" data-carpeta="${x.carpeta_id}">Carpeta</button>` : ''}<button class="boton sec mini" data-nuevo-enlace="${x.id}">Nuevo enlace</button></div></li>`).join('') || '<li class="nota">Aún no hay auditores. Crea el primero.</li>'}</ul></section>`;
+      ${x.carpeta_id ? `<button class="boton sec mini" data-carpeta="${x.carpeta_id}">Carpeta</button>` : ''}<button class="boton sec mini" data-nuevo-enlace="${x.id}">Nuevo enlace</button><button class="boton peligro mini" data-quitar-aud="${x.id}">Quitar</button></div></li>`).join('') || `<li class="nota">${estado.verQuitados ? 'No hay auditores quitados.' : 'Aún no hay auditores. Crea el primero.'}</li>`}</ul></section>`;
+  $('#verQuitados')?.addEventListener('click', () => { estado.verQuitados = !estado.verQuitados; vistaAuditores(); });
+  $$('[data-quitar-aud]').forEach((b) => b.addEventListener('click', async () => {
+    const x = lista.find((y) => y.id === b.dataset.quitarAud);
+    if (!confirm(`¿Quitar a ${x.nombre} (SAP ${x.sap})?\n\nSu enlace dejará de funcionar y no saldrá en listas ni tareas nuevas. NO se borra nada: su historial, PDF y carpeta se conservan y puedes restaurarlo en «Ver quitados».`)) return;
+    try { await llamar('auditor_quitar', { id: x.id }); notificar(`${x.nombre} quedó quitado (no se borró nada)`, 'bien'); vistaAuditores(); } catch (e) { notificar(e.message, 'error'); }
+  }));
+  $$('[data-restaurar]').forEach((b) => b.addEventListener('click', async () => {
+    try { const r = await llamar('auditor_quitar', { id: b.dataset.restaurar, restaurar: true }); notificar(`${r.auditor.nombre} restaurado: envíale su enlace por WhatsApp`, 'bien'); estado.verQuitados = false; vistaAuditores(); } catch (e) { notificar(e.message, 'error'); }
+  }));
   $('#nuevo').addEventListener('click', () => { $('#formAud').innerHTML = formAuditor({}); conectarFormAud(); });
   if (a) conectarFormAud();
   const porId = (id) => lista.find((x) => x.id === id);
@@ -602,8 +624,8 @@ async function vistaAjustes() {
     <label>Nube (Apps Script)<input id="aNube" value="${esc(sesion.nube)}"></label><button class="boton sec" id="aGuardarNube">Guardar dirección</button>
     ${admin ? `<label>Página pública para los enlaces de WhatsApp<input id="aPagina" value="${esc(paginaPublica())}"></label><button class="boton sec" id="aGuardarPagina">Guardar página</button>
       <h3>Biblioteca de Arrego</h3><p class="nota" id="bibEstado">Revisando…</p><button class="boton" id="bibSubir">Subir biblioteca a Drive</button>
-      <h3>Formatos personalizados</h3><p class="nota">Formatos copiados desde la foto de un papel. Desactivar no borra nada: solo deja de aparecer para asignar y llenar.</p>
-      <div class="rapidas">${botonCopiarFoto('copiarAjustes')}</div><div id="copiaAjustes"></div><div id="pAjustes"></div>
+      <h3>Formatos y plantillas</h3><p class="nota">Todo se gestiona en la pestaña «Plantillas»: los 5 fijos, tus formatos (copiar desde foto, editar, activar o desactivar), el catálogo de fuentes confiables y las listas que aprenden.</p>
+      <div class="rapidas"><button class="boton" id="aIrPlantillas">📋 Abrir Plantillas</button></div><p class="nota">Accesos rápidos a tus formatos personalizados:</p><div id="pAjustes"></div>
       <h3>Herramientas de Google</h3><div id="gAjustes"><p class="nota">Revisando…</p></div>
       <h3>Inteligencia artificial</h3><p class="nota" id="iaEstado">—</p><p class="nota">Las llaves de Gemini (GEMINI_KEY) y Groq (GROQ_KEY) se pegan en la nube: Apps Script › Configuración del proyecto › Propiedades del script.</p>` : ''}
     <h3>App</h3><p class="nota">Versión ${VERSION_APP}${window.AuditoriasAndroid ? ' · Android' : ''}</p><button class="boton sec" id="aAct">Buscar actualización</button>
@@ -616,7 +638,7 @@ async function vistaAjustes() {
   $('#bibSubir').addEventListener('click', subirBiblioteca);
   revisarBiblioteca();
   pintarGoogle();
-  conectarCopiarFoto('copiarAjustes', 'copiaAjustes', 'ajustes');
+  $('#aIrPlantillas').addEventListener('click', () => ir('plantillas'));
   pintarPersonalizados();
 }
 
@@ -631,7 +653,7 @@ function pintarPersonalizados(lista) {
   }
   el.innerHTML = lista.length ? `<ul class="lista">${lista.map((f) => `<li><b>${esc(f.codigo)} · ${esc(f.corto)}</b> <span class="chip ${f.activo !== false ? 'verde' : 'gris'}">${f.activo !== false ? 'activo' : 'inactivo'}</span> <span class="nota">v${esc(f.version)}</span>
     <div class="rapidas"><button class="boton sec mini" data-p-editar="${esc(f.id)}">Editar</button><button class="boton sec mini" data-p-estado="${esc(f.id)}" data-activo="${f.activo !== false ? '0' : '1'}">${f.activo !== false ? 'Desactivar' : 'Activar'}</button><button class="boton sec mini" data-p-blanco="${esc(f.id)}">🖨 Imprimir en blanco</button></div></li>`).join('')}</ul>`
-    : '<p class="nota">Aún no hay formatos personalizados. Toca «📷 Copiar un formato nuevo desde foto».</p>';
+    : '<p class="nota">Aún no hay formatos personalizados. Créalos en la pestaña «Plantillas» (desde foto, copiando un fijo o del catálogo).</p>';
   $$('[data-p-editar]').forEach((b) => b.addEventListener('click', () => { const f = formato(b.dataset.pEditar); if (f) editarPlantilla(JSON.parse(JSON.stringify(f)), {}, 'ajustes'); }));
   $$('[data-p-blanco]').forEach((b) => b.addEventListener('click', () => imprimirHtml(htmlImpresion(b.dataset.pBlanco, datosEnBlanco(b.dataset.pBlanco), { registro: { id: 'EN BLANCO' }, enBlanco: true }))));
   $$('[data-p-estado]').forEach((b) => b.addEventListener('click', async () => {
@@ -660,18 +682,28 @@ function conectarCopiarFoto(idInput, idInfo, volver) {
 }
 
 // Pantalla de revisión / edición sencilla de un formato personalizado (nuevo o guardado)
-const TIPOS_EDITOR = [['texto', 'Texto'], ['numero', 'Número'], ['fecha', 'Fecha'], ['hora', 'Hora'], ['opciones', 'Opciones'], ['area', 'Texto largo']];
+const TIPOS_EDITOR = [['texto', 'Texto'], ['numero', 'Número'], ['fecha', 'Fecha'], ['hora', 'Hora'], ['opciones', 'Opciones'], ['area', 'Texto largo'], ['foto', 'Foto']];
 const TIPOS_COL_EDITOR = [['texto', 'Texto'], ['numero', 'Número'], ['fecha', 'Fecha'], ['hora', 'Hora'], ['sino', 'Sí / No']];
 function editarPlantilla(def, info = {}, volver = 'llenar') {
   const p = JSON.parse(JSON.stringify(def || {}));
   p.encabezado = Array.isArray(p.encabezado) ? p.encabezado : []; p.secciones = Array.isArray(p.secciones) ? p.secciones : []; p.firmas = Array.isArray(p.firmas) ? p.firmas : [];
+  // Campos de «Código SAP del artículo», «Artículo / producto» y «Operador(es)»: van en los formatos nuevos (se pueden quitar)
+  const agregarArticulo = () => {
+    const tiene = (t) => [...p.encabezado, ...p.secciones.flatMap((x) => x.campos || x.columnas || [])].some((c) => listaDeCampo(c) === t);
+    const s = SECCION_ARTICULO(); s.campos = s.campos.filter((c) => !tiene(c.lista)); if (!s.campos.length) return;
+    let i = p.secciones.length; while (i > 0 && p.secciones[i - 1].tipo === 'area') i--;
+    p.secciones.splice(i, 0, s);
+  };
+  if (!p.id && !tieneCamposArticulo(p)) agregarArticulo();
+  const OPS_LISTA = [['', 'Según el nombre'], ['ninguna', 'Sin lista'], ...TIPOS_LISTA.map((t) => [t, NOMBRES_LISTA[t]])];
+  const selLista = (ruta, c) => (!c.tipo || c.tipo === 'texto' ? sel(`${ruta}.lista`, OPS_LISTA, 'Lista desplegable que aprende') : '');
   const valor = (ruta) => ruta.split('.').reduce((o, k) => (o == null ? o : o[k]), p);
   const poner = (ruta, v) => { const r = ruta.split('.'), u = r.pop(); r.reduce((o, k) => o[k], p)[u] = v; };
   const inp = (ruta, etq, extra = '') => `<label>${esc(etq)}<input data-p="${ruta}" value="${esc(valor(ruta))}" ${extra}></label>`;
   const sel = (ruta, ops, etq) => `<label>${esc(etq)}<select data-p="${ruta}">${ops.map(([k, t]) => `<option value="${k}" ${valor(ruta) === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
   const chk = (ruta, etq) => `<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" data-pc="${ruta}" ${valor(ruta) ? 'checked' : ''} style="width:auto;min-height:0"> ${esc(etq)}</label>`;
   const mover = (lista, i) => `<span class="rapidas" style="margin:0"><button type="button" class="boton sec mini" data-mover="${lista}|${i}|-1" aria-label="Subir">↑</button><button type="button" class="boton sec mini" data-mover="${lista}|${i}|1" aria-label="Bajar">↓</button><button type="button" class="boton sec mini" data-quitar="${lista}|${i}" aria-label="Quitar">✕</button></span>`;
-  const campos = (lista) => `${valor(lista).map((c, i) => c.tipo === 'auto' || c.de ? '' : `<div class="item"><div class="fila">${inp(`${lista}.${i}.etiqueta`, 'Campo')}${sel(`${lista}.${i}.tipo`, TIPOS_EDITOR, 'Tipo')}</div>
+  const campos = (lista) => `${valor(lista).map((c, i) => c.tipo === 'auto' || c.de ? '' : `<div class="item"><div class="fila">${inp(`${lista}.${i}.etiqueta`, 'Campo')}${sel(`${lista}.${i}.tipo`, TIPOS_EDITOR, 'Tipo')}${selLista(`${lista}.${i}`, c)}</div>
       ${c.tipo === 'opciones' ? `<label>Opciones (separadas por coma)<input data-p-ops="${lista}.${i}.opciones" value="${esc((c.opciones || []).join(', '))}"></label>` : ''}${chk(`${lista}.${i}.requerido`, 'Obligatorio')}${mover(lista, i)}</div>`).join('')}
     <button type="button" class="boton sec mini" data-agregar="${lista}|campo">+ Campo</button>`;
   const pintar = () => {
@@ -681,7 +713,8 @@ function editarPlantilla(def, info = {}, volver = 'llenar') {
       ${info.modelo ? `<div class="aviso ${info.modelo === 'Gemini' || info.modelo === 'Groq' ? 'bien' : ''}"><div style="display:flex;gap:10px;align-items:flex-start">${info.imagen ? `<img src="${info.imagen}" alt="Hoja" style="width:84px;border:1px solid #ccc;border-radius:6px">` : ''}
         <div>${info.modelo === 'Gemini' || info.modelo === 'Groq' ? `<b>La IA (${esc(info.modelo)}) copió la estructura del papel</b>${info.confianza ? ` · confianza ${Math.round(info.confianza * 100)} %` : ''}.` : '<b>La IA no pudo copiar el formato:</b> ármalo aquí.'}
         ${[...(info.dudas || []), ...(info.avisos || [])].length ? `<ul>${[...(info.dudas || []), ...(info.avisos || [])].map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}<span class="nota">Revisa títulos, ítems y cuáles son críticos antes de guardar.</span></div></div></div>` : ''}
-      <div class="fila">${inp('titulo', 'Título del formato *')}${inp('codigo', 'Código')}${inp('corto', 'Nombre corto')}</div>${inp('descripcion', 'Para qué sirve')}
+      ${info.nota ? `<div class="aviso">${esc(info.nota)}${info.catalogo ? fuenteHtml(info.catalogo.fuente) : ''}</div>` : ''}${!info.nota && p.fuente ? fuenteHtml(p.fuente) : ''}
+      <div class="fila">${inp('titulo', 'Título del formato *')}${inp('codigo', 'Código')}${inp('corto', 'Nombre corto')}${inp('categoria', 'Categoría')}</div>${inp('descripcion', 'Para qué sirve')}
       <h3>Encabezado</h3><p class="nota">Automáticos (los pone la app): ${esc(autos.join(', ') || 'nombre y SAP del auditor')}.</p>${campos('encabezado')}
       ${p.secciones.map((s, k) => `<div class="seccion-f"><div class="rapidas" style="justify-content:space-between"><b>Sección ${k + 1} · ${{ checklist: 'Lista de chequeo', campos: 'Datos', lineas: 'Tabla', area: 'Texto libre' }[s.tipo] || s.tipo}</b>${mover('secciones', k)}</div>
         ${s.tipo === 'area' ? inp(`secciones.${k}.etiqueta`, 'Título del espacio') : inp(`secciones.${k}.titulo`, 'Título de la sección')}
@@ -689,15 +722,17 @@ function editarPlantilla(def, info = {}, volver = 'llenar') {
           ${(s.items || []).map((it, i) => `<div class="item"><div class="tit">${i + 1}.</div>${inp(`secciones.${k}.items.${i}.titulo`, 'Ítem')}${inp(`secciones.${k}.items.${i}.texto`, 'Detalle (opcional)')}${chk(`secciones.${k}.items.${i}.critico`, 'Crítico')}${mover(`secciones.${k}.items`, i)}</div>`).join('')}
           <button type="button" class="boton sec mini" data-agregar="secciones.${k}.items|item">+ Ítem</button>` : ''}
         ${s.tipo === 'campos' ? campos(`secciones.${k}.campos`) : ''}
-        ${s.tipo === 'lineas' ? `${(s.columnas || []).map((c, i) => `<div class="item"><div class="fila">${inp(`secciones.${k}.columnas.${i}.etiqueta`, 'Columna')}${sel(`secciones.${k}.columnas.${i}.tipo`, TIPOS_COL_EDITOR, 'Tipo')}</div>${c.tipo === 'sino' ? chk(`secciones.${k}.columnas.${i}.critico`, '«No» es crítico') : ''}${mover(`secciones.${k}.columnas`, i)}</div>`).join('')}
+        ${s.tipo === 'lineas' ? `${(s.columnas || []).map((c, i) => `<div class="item"><div class="fila">${inp(`secciones.${k}.columnas.${i}.etiqueta`, 'Columna')}${sel(`secciones.${k}.columnas.${i}.tipo`, TIPOS_COL_EDITOR, 'Tipo')}${selLista(`secciones.${k}.columnas.${i}`, c)}</div>${c.tipo === 'sino' ? chk(`secciones.${k}.columnas.${i}.critico`, '«No» es crítico') : ''}${mover(`secciones.${k}.columnas`, i)}</div>`).join('')}
           <button type="button" class="boton sec mini" data-agregar="secciones.${k}.columnas|columna">+ Columna</button>` : ''}</div>`).join('')}
-      <div class="rapidas"><select id="pTipoSec" aria-label="Tipo de sección"><option value="checklist">Lista de chequeo</option><option value="lineas">Tabla</option><option value="campos">Datos</option><option value="area">Texto libre</option></select><button type="button" class="boton sec" id="pSec">+ Sección</button></div>
+      <div class="rapidas"><select id="pTipoSec" aria-label="Tipo de sección"><option value="checklist">Lista de chequeo</option><option value="lineas">Tabla</option><option value="campos">Datos</option><option value="area">Texto libre</option></select><button type="button" class="boton sec" id="pSec">+ Sección</button>${tieneCamposArticulo(p) ? '' : '<button type="button" class="boton sec" id="pArticulo">+ Campos de artículo SAP y operador</button>'}</div>
       <h3>Firmas</h3>${p.firmas.map((fi, i) => `<div class="item">${inp(`firmas.${i}.etiqueta`, 'Firma')}${mover('firmas', i)}</div>`).join('')}<button type="button" class="boton sec mini" data-agregar="firmas|firma">+ Firma</button>
       <div class="rapidas"><button class="boton verde" id="pGuardar">Guardar formato</button><button class="boton sec" id="pVista">Vista previa en blanco</button></div><div id="pPrevia"></div></section>`;
     conectar();
   };
   const conectar = () => {
     $('#pVolver').addEventListener('click', () => ir(volver));
+    conectarFuentes(contenido());
+    $('#pArticulo')?.addEventListener('click', () => { agregarArticulo(); pintar(); });
     $$('[data-p]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { poner(el.dataset.p, el.value); if (el.tagName === 'SELECT') pintar(); }));
     $$('[data-pc]').forEach((el) => el.addEventListener('change', () => { poner(el.dataset.pc, el.checked); }));
     $$('[data-p-ops]').forEach((el) => el.addEventListener('input', () => { poner(el.dataset.pOps, el.value.split(',').map((x) => x.trim()).filter(Boolean)); }));

@@ -20,7 +20,7 @@ var TZ = 'America/Bogota';
 var PAGINA_POR_DEFECTO = 'https://arregoceslucho.github.io/auditorias-despacho/';
 
 var TABLAS = {
-  auditores: ['id', 'nombre', 'sap', 'cedula', 'nave', 'turno', 'telefono', 'token', 'activo', 'carpeta_id', 'creado', 'actualizado', 'correo'],
+  auditores: ['id', 'nombre', 'sap', 'cedula', 'nave', 'turno', 'telefono', 'token', 'activo', 'carpeta_id', 'creado', 'actualizado', 'correo', 'quitado'],
   tareas: ['id', 'auditor_id', 'formatos', 'titulo', 'nota', 'vence', 'estado', 'hechos', 'creado', 'por', 'actualizado', 'evento_id'],
   registros: ['id', 'tarea_id', 'auditor_id', 'formato', 'fecha', 'resumen', 'metricas', 'datos_id', 'pdf_id', 'pdf_url', 'fotos', 'creado', 'por', 'cliente_id', 'escaneo_id'],
   lecciones: ['fecha', 'quien', 'pregunta', 'respuesta', 'util'],
@@ -65,7 +65,9 @@ function atender(b) {
   if (a === 'plantillas_lista') return plantillasLista(q);
   if (a === 'yo') return yo(q);
   if (a === 'foto_subir') return fotoSubir(q, b);
-  if (a === 'registro_guardar') return conCandado(function () { return registroGuardar(q, b); });
+  if (/^evidencia_/.test(a)) return evidenciaAccion(q, a, b); // videos de la sección «Evidencia» por partes (Evidencia.gs)
+  if (a === 'registro_guardar') return conCandado(function () { var rg = registroGuardar(q, b); if (rg && rg.registro && !rg.repetido) aprenderCatalogos(String(b.formato || ''), b.datos, q.admin ? 'admin' : 'auditor'); return rg; }); // las listas desplegables aprenden (Catalogos.gs)
+  if (/^catalogo/.test(a)) return catalogosAccion(q, a, b); // listas desplegables: «catalogos» (todos) y «catalogo_guardar» (admin)
   if (a === 'mis_registros') return { registros: registrosDe(q.auditor ? q.auditor.id : String(b.auditor_id || ''), 60) };
   if (a === 'registro') return registroVer(q, b);
   if (a === 'agente') return agente(q, b);
@@ -78,6 +80,7 @@ function atender(b) {
   if (a === 'auditores') return { auditores: auditoresLista(true) };
   if (a === 'auditor_guardar') return conCandado(function () { return auditorGuardar(b); });
   if (a === 'auditor_enlace') return conCandado(function () { return auditorEnlace(b); });
+  if (a === 'auditor_quitar') return conCandado(function () { return auditorQuitar(b); });
   if (a === 'tareas') return { tareas: tareasLista(b) };
   if (a === 'tarea_crear') return conCandado(function () { return tareaCrear(b); });
   if (a === 'tarea_estado') return conCandado(function () { return tareaEstado(b); });
@@ -87,6 +90,10 @@ function atender(b) {
   if (a === 'tablero_correo') return tableroCorreo(b);
   if (a === 'tablero_hoja') return tableroHoja(b);
   if (a === 'informe_doc') return informeDoc(b);
+  if (/^informes?_(generar|pdf|docs|hoja|correo|historial)$/.test(a)) return informesAccion(q, a, b); // pestaña Informes (Informes.gs)
+  if (/^reunion(es)?_/.test(a)) return reunionesAccion(q, a, b); // pestaña Reuniones (Reuniones.gs)
+  if (/^(reclamacion|cruce)/.test(a)) return cruceAccion(q, a, b); // pestaña Cruce (Cruce.gs)
+  if (a === 'correo_enviar') return conCandado(function () { return correoEnviar(q, b); }); // «Enviar ahora por Gmail» (Correos.gs)
   if (a === 'plantillas') return plantillas();
   if (a === 'plantilla_desde_foto') return plantillaDesdeFoto(q, b);
   if (a === 'plantilla_guardar') return conCandado(function () { return plantillaGuardar(b); });
@@ -121,6 +128,7 @@ function quienEs(b) {
   if (t.length >= 20) {
     var a = auditorPorToken(t);
     if (!a) throw err('Este enlace ya no es válido. Pide uno nuevo al administrador.', 401);
+    if (a.quitado) throw err('Este enlace ya no es válido: el administrador quitó este perfil.', 401);
     if (a.activo === false) throw err('Tu perfil está desactivado. Habla con el administrador.', 403);
     return { admin: false, auditor: a, nombre: a.nombre };
   }
@@ -136,9 +144,10 @@ function yo(q) {
 
 // ---------------------------------------------------------------- auditores
 function auditoresLista(conToken) {
-  return tabla('auditores').filas().map(function (a) { a.activo = a.activo !== false && a.activo !== 'false'; return conToken ? a : publico(a); });
+  // Un auditor «quitado» (fecha en la columna quitado) cuenta como inactivo: no entra, no recibe tareas ni sale en las listas
+  return tabla('auditores').filas().map(function (a) { a.quitado = a.quitado ? String(a.quitado) : ''; a.activo = a.activo !== false && a.activo !== 'false' && !a.quitado; return conToken ? a : publico(a); });
 }
-function publico(a) { return { id: a.id, nombre: a.nombre, sap: a.sap, cedula: a.cedula, nave: a.nave, turno: a.turno, telefono: a.telefono, correo: a.correo || '', activo: a.activo !== false && a.activo !== 'false' }; }
+function publico(a) { return { id: a.id, nombre: a.nombre, sap: a.sap, cedula: a.cedula, nave: a.nave, turno: a.turno, telefono: a.telefono, correo: a.correo || '', activo: a.activo !== false && a.activo !== 'false' && !a.quitado, quitado: a.quitado ? String(a.quitado) : '' }; }
 function auditorPorId(id) { return auditoresLista(true).filter(function (a) { return a.id === id; })[0] || null; }
 function auditorPorToken(t) {
   var c = CacheService.getScriptCache(), id = c.get('tok_' + t);
@@ -156,7 +165,7 @@ function auditorGuardar(b) {
   if (sap.length < 3) throw err('Escribe el código SAP (solo números)', 400);
   var lista = t.filas();
   var repetido = lista.filter(function (x) { return x.sap === sap && x.id !== d.id; })[0];
-  if (repetido) throw err('Ya existe un auditor con el SAP ' + sap + ' (' + repetido.nombre + ')', 409);
+  if (repetido) throw err('Ya existe un auditor con el SAP ' + sap + ' (' + repetido.nombre + (repetido.quitado ? ', quitado: restáuralo en «Ver quitados»' : '') + ')', 409);
   var ahora = new Date().toISOString();
   var campos = { nombre: nombre, sap: sap, cedula: texto(d.cedula, 20), nave: texto(d.nave, 20), turno: texto(d.turno, 20),
     telefono: texto(d.telefono, 20).replace(/[^\d+]/g, ''), correo: /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(String(d.correo || '').trim()) ? String(d.correo).trim().slice(0, 80) : '', activo: d.activo === false ? false : true, actualizado: ahora };
@@ -178,8 +187,23 @@ function auditorGuardar(b) {
 function auditorEnlace(b) {
   var t = tabla('auditores'), a = t.filas().filter(function (x) { return x.id === String(b.id || ''); })[0];
   if (!a) throw err('No encontré ese auditor', 404);
+  if (a.quitado) throw err('Este auditor está quitado: restáuralo primero para enviarle un enlace', 409);
   if (b.nuevo) { CacheService.getScriptCache().remove('tok_' + a.token); a.token = tokenNuevo(); a.actualizado = new Date().toISOString(); t.actualizar(a); }
   return { auditor: a, enlace: enlaceDe(a) };
+}
+
+// Quitar (o restaurar) un auditor: NUNCA se borra la fila ni su carpeta. Queda la fecha en «quitado»;
+// su enlace deja de servir y no sale en las listas ni en tareas nuevas, pero su historial, PDF y carpeta se conservan.
+function auditorQuitar(b) {
+  var t = tabla('auditores'), a = t.filas().filter(function (x) { return x.id === String(b.id || ''); })[0];
+  if (!a) throw err('No encontré ese auditor', 404);
+  var ahora = new Date().toISOString();
+  if (b.restaurar) { a.quitado = ''; a.activo = true; }
+  else { if (a.quitado) return { auditor: publico(a), ya: true }; a.quitado = ahora; }
+  a.actualizado = ahora;
+  try { CacheService.getScriptCache().remove('tok_' + a.token); } catch (x) { /* sin caché */ }
+  t.actualizar(a);
+  return { auditor: publico(a) };
 }
 function enlaceDe(a) {
   var p = PropertiesService.getScriptProperties().getProperty('PAGINA_URL') || PAGINA_POR_DEFECTO;

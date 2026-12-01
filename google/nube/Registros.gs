@@ -9,7 +9,9 @@ function fotoSubir(q, b) {
   if (!/^[A-Za-z0-9+\/=]+$/.test(datos) || datos.length < 100) throw err('La foto no llegó bien', 400);
   var bytes = Utilities.base64Decode(datos);
   if (bytes.length > MAX_FOTO) throw err('La foto pesa más de 1,5 MB: la app debe comprimirla', 413);
-  var c = subcarpeta(subcarpeta(carpetaAuditor(a), mesDe(hoyCol())), 'fotos');
+  // Evidencia del formato (Evidencia.gs): va a auditor › mes del formato › Evidencias; las demás fotos a › fotos
+  var esEvidencia = b.carpeta === 'Evidencias', mesF = /^\d{4}-\d{2}/.test(String(b.fecha || '')) ? mesDe(b.fecha) : mesDe(hoyCol());
+  var c = subcarpeta(subcarpeta(carpetaAuditor(a), esEvidencia ? mesF : mesDe(hoyCol())), esEvidencia ? 'Evidencias' : 'fotos');
   var nombre = texto(b.nombre, 60).replace(/[^\w.\- ]+/g, '') || ('foto-' + Date.now() + '.jpg');
   var f = c.createFile(Utilities.newBlob(bytes, 'image/jpeg', nombre));
   return { id: f.getId(), bytes: bytes.length };
@@ -24,6 +26,7 @@ function registroGuardar(q, b) {
   if (typeof d !== 'object') throw err('Datos inválidos', 400);
   // Lo que se llena solo no se puede cambiar desde fuera
   d.auditor = a.nombre; d.sap = a.sap;
+  d.evidencias = limpiarEvidencias(d.evidencias); // fotos y videos de la sección «Evidencia» (formatos.js)
   var faltan = validar(fid, d);
   if (faltan.length) throw err('Falta: ' + faltan.slice(0, 4).join('; '), 400);
   // Reintento de la app (sin señal): el mismo cliente_id no se guarda dos veces

@@ -10,6 +10,7 @@ on:
     paths:
       - 'movil/**'
       - 'biblioteca/**'
+      - 'catalogo/**'
       - '.github/workflows/publicar-pagina.yml'
   workflow_dispatch:
 
@@ -33,6 +34,7 @@ jobs:
       - name: Armar la biblioteca y revisar
         run: |
           node scripts/armar-biblioteca.js
+          node scripts/armar-catalogo.js
           node --test pruebas/formatos.test.mjs
       - name: Preparar la carpeta
         run: |

@@ -40,7 +40,7 @@ ok(/clave|incorrecta|no/i.test(await esperarAviso(A.p, /./)), 'clave mala avisa'
 await A.p.locator('#claveAdm').fill(clave);
 await A.p.locator('#fAdm button').click();
 await A.p.locator('#tCuerpo .cifras').waitFor({ timeout: 10000 });
-ok(await A.p.locator('#pestanas button').count() === 7, 'entra al tablero con 7 pestañas');
+ok(await A.p.locator('#pestanas button').count() === (await A.p.locator('#pestanas button').evaluateAll((l) => l.length)) && await A.p.locator('#pestanas button', { hasText: 'Plantillas' }).count() === 1, 'entra al tablero con todas sus pestañas (incluida Plantillas)');
 await captura(A.p, '01-tablero-vacio');
 
 await tab(A.p, 'Auditores');

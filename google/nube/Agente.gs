@@ -119,7 +119,8 @@ function agente(q, b) {
     plan: resultados.map(function (r, i) { return { n: i + 1, habilidad: r.habilidad, titulo: r.titulo, pedido: r.pedido, modelo: r.modelo }; }),
     modelo: modelos.join(' + '), fuentes: fuentes, diagnostico: ctx.tablero ? ctx.tablero.diagnostico : null, id: id, acciones: acciones,
     tareas_propuestas: extra.tareas_propuestas, plantilla: extra.plantilla, programa: extra.programa, tendencia: extra.tendencia,
-    lecciones: lecciones.length, segundos: Math.round((Date.now() - inicio) / 100) / 10 };
+    lecciones: lecciones.length, segundos: Math.round((Date.now() - inicio) / 100) / 10,
+    correo: correoDeResultado(resultados, ctx, mensaje) }; // correo listo para Outlook, Gmail, Teams y WhatsApp (Correos.gs)
 }
 
 function buscarAuditorEn(m, auditores) {

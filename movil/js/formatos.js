@@ -72,7 +72,7 @@ export const RESPONSABLES = ['Picking', 'Auditoría de despacho', 'Cargue', 'Tra
 // «auto» se llena solo con el perfil del auditor (nombre, sap, nave, turno).
 export const FORMATOS = [
   {
-    id: 'f1', codigo: 'FORMATO 1', titulo: 'EVALUACIÓN DE DESEMPEÑO – AUDITORES DE DESPACHO', subtitulo: 'EVALUACIÓN MENSUAL DE DESEMPEÑO Y KPIs', corto: 'Evaluación mensual (KPIs)',
+    id: 'f1', codigo: 'FORMATO 1', titulo: 'EVALUACIÓN DE DESEMPEÑO – AUDITORES DE DESPACHO', subtitulo: 'EVALUACIÓN MENSUAL DE DESEMPEÑO Y KPIs', corto: 'Evaluación mensual (KPIs)', categoria: 'Desempeño del auditor',
     descripcion: 'El supervisor califica 5 indicadores con su peso; la app sugiere el puntaje y calcula la nota final.',
     encabezado: [
       { id: 'auditor', etiqueta: 'Nombre del Auditor', tipo: 'auto', de: 'nombre' },
@@ -86,7 +86,7 @@ export const FORMATOS = [
     firmas: [{ id: 'firma_supervisor', etiqueta: 'Firma del Supervisor Evaluador', pie: 'Nombre y Cargo' }, { id: 'firma_auditor', etiqueta: 'Firma del Auditor Evaluado', pie: 'Nombre y Cédula' }],
   },
   {
-    id: 'f2', codigo: 'FORMATO 2', titulo: 'AUDITORÍA AL AUDITOR – VERIFICACIÓN EN MUELLE', subtitulo: 'LISTA DE CHEQUEO DE OBSERVACIÓN EN PISO', corto: 'Chequeo en muelle (3 a 5 pallets)',
+    id: 'f2', codigo: 'FORMATO 2', titulo: 'AUDITORÍA AL AUDITOR – VERIFICACIÓN EN MUELLE', subtitulo: 'LISTA DE CHEQUEO DE OBSERVACIÓN EN PISO', corto: 'Chequeo en muelle (3 a 5 pallets)', categoria: 'Despacho y muelle',
     descripcion: 'Inspección aleatoria de 3 a 5 pallets ya liberados por el auditor antes de su cargue al vehículo.',
     instrucciones: 'Realizar una inspección aleatoria de 3 a 5 pallets ya liberados por el auditor antes de su cargue al vehículo.',
     encabezado: [
@@ -94,7 +94,7 @@ export const FORMATOS = [
       { id: 'hora_turno', etiqueta: 'Hora / Turno', tipo: 'texto', de: 'turno' },
       { id: 'auditor', etiqueta: 'Auditor Evaluado', tipo: 'auto', de: 'nombre' },
       { id: 'sap', etiqueta: 'SAP del Auditor', tipo: 'auto', de: 'sap' },
-      { id: 'ruta', etiqueta: 'Ruta / Tienda Destino Auditada', tipo: 'texto', requerido: true },
+      { id: 'ruta', etiqueta: 'Ruta / Tienda Destino Auditada', tipo: 'texto', requerido: true, lista: 'ruta' },
       { id: 'muelle', etiqueta: 'Muelle / Zona de Precargue', tipo: 'texto' },
       { id: 'supervisor', etiqueta: 'Supervisor que Inspecciona', tipo: 'texto', requerido: true },
     ],
@@ -102,7 +102,7 @@ export const FORMATOS = [
     firmas: [{ id: 'firma_supervisor', etiqueta: 'Firma del Supervisor', pie: 'Nombre y Cargo' }, { id: 'firma_auditor', etiqueta: 'Firma del Auditor', pie: 'Nombre y Cédula' }],
   },
   {
-    id: 'f3', codigo: 'FORMATO 3', titulo: 'AUDITORÍA DE CARGUE Y VEHÍCULO', subtitulo: 'INSPECCIÓN DEL VEHÍCULO, CARGUE, TEMPERATURA Y PRECINTO', corto: 'Cargue de vehículo y precinto',
+    id: 'f3', codigo: 'FORMATO 3', titulo: 'AUDITORÍA DE CARGUE Y VEHÍCULO', subtitulo: 'INSPECCIÓN DEL VEHÍCULO, CARGUE, TEMPERATURA Y PRECINTO', corto: 'Cargue de vehículo y precinto', categoria: 'Cargue y transporte',
     descripcion: 'Vehículo apto, estibas completas y en orden de entrega, temperatura (fríos) y número de precinto con foto.',
     encabezado: [
       { id: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', requerido: true, hoy: true },
@@ -112,8 +112,9 @@ export const FORMATOS = [
       { id: 'placa', etiqueta: 'Placa del vehículo', tipo: 'texto', requerido: true, mayusculas: true },
       { id: 'conductor', etiqueta: 'Conductor', tipo: 'texto' },
       { id: 'transportadora', etiqueta: 'Transportadora', tipo: 'texto' },
-      { id: 'ruta', etiqueta: 'Ruta / Tiendas', tipo: 'texto', requerido: true },
+      { id: 'ruta', etiqueta: 'Ruta / Tiendas', tipo: 'texto', requerido: true, lista: 'ruta' },
       { id: 'muelle', etiqueta: 'Muelle', tipo: 'texto' },
+      { id: 'operadores', etiqueta: 'Operador(es) de cargue', tipo: 'texto', lista: 'operador' },
       { id: 'hora_inicio', etiqueta: 'Hora inicio de cargue', tipo: 'hora' },
       { id: 'hora_fin', etiqueta: 'Hora fin de cargue', tipo: 'hora' },
     ],
@@ -133,7 +134,7 @@ export const FORMATOS = [
     firmas: [{ id: 'firma_auditor', etiqueta: 'Firma del Auditor', pie: 'Nombre y SAP' }, { id: 'firma_conductor', etiqueta: 'Firma del Conductor', pie: 'Nombre y Cédula' }],
   },
   {
-    id: 'f4', codigo: 'FORMATO 4', titulo: 'CONTEO CIEGO DE PALLET – VERIFICACIÓN DE PICKING', subtitulo: 'EXACTITUD POR LÍNEA ANTES DE LIBERAR', corto: 'Conteo ciego de pallet',
+    id: 'f4', codigo: 'FORMATO 4', titulo: 'CONTEO CIEGO DE PALLET – VERIFICACIÓN DE PICKING', subtitulo: 'EXACTITUD POR LÍNEA ANTES DE LIBERAR', corto: 'Conteo ciego de pallet', categoria: 'Picking e inventario',
     descripcion: 'Se cuenta primero (sin ver el sistema) y después se compara: faltantes, sobrantes y trocados por línea.',
     instrucciones: 'Cuente primero lo que hay físicamente (columna «Contado»). Solo después escriba la cantidad del sistema o manifiesto.',
     encabezado: [
@@ -141,20 +142,20 @@ export const FORMATOS = [
       { id: 'auditor', etiqueta: 'Auditor', tipo: 'auto', de: 'nombre' },
       { id: 'sap', etiqueta: 'SAP del Auditor', tipo: 'auto', de: 'sap' },
       { id: 'pallet', etiqueta: 'Pallet / Etiqueta (LPN)', tipo: 'texto', requerido: true, mayusculas: true },
-      { id: 'tienda', etiqueta: 'Tienda destino', tipo: 'texto', requerido: true },
+      { id: 'tienda', etiqueta: 'Tienda destino', tipo: 'texto', requerido: true, lista: 'tienda' },
       { id: 'tarea', etiqueta: 'Pedido / Tarea', tipo: 'texto' },
-      { id: 'picker', etiqueta: 'Operador de picking', tipo: 'texto' },
+      { id: 'picker', etiqueta: 'Operador de picking', tipo: 'texto', lista: 'operador' },
     ],
     secciones: [{ tipo: 'lineas', min: 1, max: 60 }, { tipo: 'liberacion' }, { tipo: 'area', id: 'observaciones', etiqueta: 'Observaciones / Corrección hecha' }],
     firmas: [{ id: 'firma_auditor', etiqueta: 'Firma del Auditor', pie: 'Nombre y SAP' }],
   },
   {
-    id: 'f5', codigo: 'FORMATO 5', titulo: 'NOVEDAD / RECLAMO DE TIENDA', subtitulo: 'REGISTRO, CAUSA RAÍZ Y PLAN DE ACCIÓN', corto: 'Reclamo de tienda y causa raíz',
+    id: 'f5', codigo: 'FORMATO 5', titulo: 'NOVEDAD / RECLAMO DE TIENDA', subtitulo: 'REGISTRO, CAUSA RAÍZ Y PLAN DE ACCIÓN', corto: 'Reclamo de tienda y causa raíz', categoria: 'Reclamos de tienda',
     descripcion: 'Registra cada reclamo (faltante, sobrante, trocado, avería, vencido), su causa raíz y la acción. Alimenta los KPIs 1 y 3.',
     encabezado: [
       { id: 'fecha', etiqueta: 'Fecha del reclamo', tipo: 'fecha', requerido: true, hoy: true },
-      { id: 'tienda', etiqueta: 'Tienda', tipo: 'texto', requerido: true },
-      { id: 'ruta', etiqueta: 'Ruta', tipo: 'texto' },
+      { id: 'tienda', etiqueta: 'Tienda', tipo: 'texto', requerido: true, lista: 'tienda' },
+      { id: 'ruta', etiqueta: 'Ruta', tipo: 'texto', lista: 'ruta' },
       { id: 'fecha_despacho', etiqueta: 'Fecha de despacho', tipo: 'fecha' },
       { id: 'auditor', etiqueta: 'Auditor que liberó', tipo: 'auto', de: 'nombre' },
       { id: 'sap', etiqueta: 'SAP del Auditor', tipo: 'auto', de: 'sap' },
@@ -163,8 +164,9 @@ export const FORMATOS = [
       { tipo: 'campos', titulo: 'Novedad', campos: [
         { id: 'tipo', etiqueta: 'Tipo de novedad', tipo: 'opciones', opciones: TIPOS_NOVEDAD, requerido: true },
         { id: 'critico', etiqueta: '¿Es reclamo crítico? (vencido, aplastado o mal paletizado)', tipo: 'opciones', opciones: ['No', 'Sí'] },
-        { id: 'sku', etiqueta: 'Código (SKU)', tipo: 'texto' },
-        { id: 'descripcion', etiqueta: 'Descripción del producto', tipo: 'texto' },
+        { id: 'sku', etiqueta: 'Código SAP del artículo (SKU)', tipo: 'texto', lista: 'articulo' },
+        { id: 'descripcion', etiqueta: 'Artículo / producto', tipo: 'texto', lista: 'producto' },
+        { id: 'operadores', etiqueta: 'Operador(es) que armó / cargó', tipo: 'texto', lista: 'operador' },
         { id: 'cantidad', etiqueta: 'Cantidad (unidades o cajas)', tipo: 'numero', min: 0, max: 99999 },
         { id: 'pallets_ruta', etiqueta: 'Pallets despachados en esa ruta', tipo: 'numero', min: 0, max: 999 },
         { id: 'foto_evidencia', etiqueta: 'Foto de evidencia', tipo: 'foto' },
@@ -218,7 +220,7 @@ function automaticoDe(c, etiqueta) {
   if (AUTOMATICOS[c.de]) return c.de;
   if (c.tipo && !['texto', 'auto', 'opciones'].includes(c.tipo)) return '';
   const e = etiqueta.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  if (/supervisor|firma|evaluador|jefe|conductor|operador/.test(e)) return '';
+  if (/supervisor|firma|evaluador|jefe|conductor|operador|articulo|producto|sku|material|referencia/.test(e)) return ''; // «Código SAP del artículo» no es el SAP del auditor
   if (/\bsap\b|id empleado|codigo del auditor/.test(e)) return 'sap';
   if (/\bauditor\b/.test(e) && !/cedula/.test(e)) return 'nombre';
   if (/^(cedi \/ )?nave\b/.test(e)) return 'nave';
@@ -231,7 +233,7 @@ function automaticoDe(c, etiqueta) {
 export function limpiarPlantilla(x, { id = '' } = {}) {
   const avisos = [];
   const src = x && typeof x === 'object' ? (x.formato && typeof x.formato === 'object' ? x.formato : x) : {};
-  const usados = new Set(['auditor', 'sap', 'nave', 'turno', 'fecha', 'kpis', 'pallets', 'lineas', 'reproceso', 'liberado', 'foto_escaneo']);
+  const usados = new Set(['auditor', 'sap', 'nave', 'turno', 'fecha', 'kpis', 'pallets', 'lineas', 'reproceso', 'liberado', 'foto_escaneo', 'evidencias']);
   const unico = (base, pref) => { let b = slug(base) || pref; if (/^\d/.test(b)) b = pref + '_' + b; let k = b, i = 2; while (usados.has(k)) k = `${b}_${i++}`; usados.add(k); return k; };
   const vistos = new Set();
   const numeroP = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v)) ? undefined : Number(v));
@@ -260,6 +262,7 @@ export function limpiarPlantilla(x, { id = '' } = {}) {
     if (verdad(c.requerido)) o.requerido = true;
     if (o.tipo === 'numero') { const mi = numeroP(c.min), ma = numeroP(c.max); if (mi !== undefined) o.min = mi; if (ma !== undefined) o.max = ma; if (verdad(c.decimales) || Number(c.decimales) > 0) o.decimales = 1; }
     if (o.tipo === 'texto' && verdad(c.mayusculas)) o.mayusculas = true;
+    if (o.tipo === 'texto' && LISTAS_VALIDAS.includes(c.lista)) o.lista = c.lista; // lista desplegable que aprende
     return o;
   };
 
@@ -292,6 +295,7 @@ export function limpiarPlantilla(x, { id = '' } = {}) {
         const o = { id: k, etiqueta, tipo: TIPOS_COLUMNA.includes(c.tipo) ? c.tipo : 'texto' };
         if (o.tipo === 'opciones') { const ops = [...new Set((Array.isArray(c.opciones) ? c.opciones : String(c.opciones || '').split(/[,;|]/)).map((z) => txtP(z, 40)).filter(Boolean))].slice(0, 20); if (ops.length < 2) o.tipo = 'texto'; else o.opciones = ops; }
         if (o.tipo === 'sino' && verdad(c.critico)) o.critico = true;
+        if (o.tipo === 'texto' && LISTAS_VALIDAS.includes(c.lista)) o.lista = c.lista;
         return o;
       }).filter(Boolean).slice(0, 8);
       if (!columnas.length) { avisos.push(`Se quitó la tabla «${txtP(s.titulo, 60) || 'sin título'}» porque no tenía columnas.`); continue; }
@@ -323,7 +327,96 @@ export function limpiarPlantilla(x, { id = '' } = {}) {
   };
   if (!f.instrucciones) delete f.instrucciones;
   if (!f.subtitulo) delete f.subtitulo;
+  // Categoría (filtro de la pestaña Plantillas), de dónde salió (f2, c-…) y la fuente confiable del catálogo
+  const categoria = txtP(src.categoria, 40); if (categoria) f.categoria = categoria;
+  const origen = txtP(src.origen, 40); if (/^(f[1-5]|c-[\w-]{1,36})$/.test(origen)) f.origen = origen;
+  const fuente = (Array.isArray(src.fuente) ? src.fuente : []).slice(0, 6).filter((x) => x && typeof x === 'object')
+    .map((x) => ({ titulo: txtP(x.titulo, 120), url: /^https:\/\/[^\s"'<>]{4,300}$/.test(String(x.url || '')) ? String(x.url) : '' })).filter((x) => x.titulo || x.url);
+  if (fuente.length) f.fuente = fuente;
   return { formato: f, avisos };
+}
+
+// ---------------------------------------------------------------------------------------------
+// LISTAS DESPLEGABLES QUE APRENDEN: tipos de valores que la nube cuenta en la hoja «catalogos» y que la app
+// ofrece con <datalist> (también sin señal). Un campo de texto usa una lista si su definición trae «lista»
+// o si su etiqueta lo dice (p. ej. «Código SAP del artículo», «Operador», «Tienda», «Ruta»).
+export const TIPOS_LISTA = ['articulo', 'producto', 'operador', 'tienda', 'ruta'];
+export const NOMBRES_LISTA = { articulo: 'Artículos (código SAP)', producto: 'Productos', operador: 'Operadores', tienda: 'Tiendas', ruta: 'Rutas' };
+const LISTAS_VALIDAS = TIPOS_LISTA.concat(['ninguna']);
+const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+export function listaDeCampo(c) {
+  if (!c || typeof c !== 'object' || c.de || c.tipo === 'auto') return '';
+  if (TIPOS_LISTA.includes(c.lista)) return c.lista;
+  if (c.lista === 'ninguna' || (c.tipo && c.tipo !== 'texto')) return '';
+  const e = sinTildes(c.etiqueta).toLowerCase().trim();
+  if (/\bsku\b|codigo sap|sap del articulo|codigo del (articulo|producto)|^referencia\b/.test(e)) return 'articulo';
+  if (/operador|picker|alistador|montacarguista|quien (armo|cargo)/.test(e)) return 'operador';
+  if (/^ruta\b/.test(e)) return 'ruta';
+  if (/\btienda\b/.test(e)) return 'tienda';
+  if (/^(articulo|producto)\b|^descripcion( del (articulo|producto))?$/.test(e)) return 'producto';
+  return '';
+}
+// Clave para no repetir valores («ara 12» = «ARA  12» = «Ará 12»)
+export const claveCatalogo = (v) => sinTildes(v).replace(/\s+/g, ' ').trim().toUpperCase();
+// Valores de las listas que trae un formato lleno: [{ tipo, valor, descripcion }] (descripcion: la del artículo)
+export function valoresCatalogo(fid, d) {
+  const f = formato(fid); if (!f || !d || typeof d !== 'object') return [];
+  const out = [], vistos = new Set();
+  const limpio = (v, max = 80) => (v === null || v === undefined || typeof v === 'object' ? '' : String(v).replace(/\s+/g, ' ').trim().slice(0, max));
+  const nada = (v) => !v || /^(n\/?a|-+|—|\.+|ninguno|ninguna|no aplica|sin dato|x)$/i.test(v);
+  const poner = (tipo, v, desc) => {
+    const partes = tipo === 'operador' ? limpio(v, 200).split(/\s*[,;/+]\s*|\s+y\s+/i) : [v];
+    for (const p of partes) {
+      const valor = limpio(p); if (nada(valor) || (tipo !== 'articulo' && valor.length < 2)) continue;
+      const k = tipo + '|' + claveCatalogo(valor); if (vistos.has(k)) continue; vistos.add(k);
+      out.push({ tipo, valor, descripcion: tipo === 'articulo' ? limpio(desc, 120) : '' });
+    }
+  };
+  const grupo = (campos, obj) => {
+    const prod = campos.find((c) => listaDeCampo(c) === 'producto');
+    for (const c of campos) { const t = listaDeCampo(c); if (t) poner(t, obj[c.id], t === 'articulo' && prod ? obj[prod.id] : ''); }
+  };
+  grupo(f.encabezado, d);
+  for (const s of f.secciones) {
+    if (s.tipo === 'campos') grupo(s.campos, d);
+    if (s.tipo === 'pallets') for (const p of d.pallets || []) { if (p) { poner('articulo', p.sap, p.articulo); poner('producto', p.articulo); poner('operador', p.operador); } }
+    if (s.tipo === 'lineas' && s.columnas) { for (const fila of d[s.id] || []) if (fila && typeof fila === 'object') grupo(s.columnas, fila); }
+    else if (s.tipo === 'lineas') { for (const l of d.lineas || []) if (l) { poner('articulo', l.sku, l.descripcion); poner('producto', l.descripcion); poner('operador', l.operador); } }
+  }
+  return out.slice(0, 200);
+}
+
+// «Copiar y editar» un formato fijo: lo pasa al esquema de los personalizados (los fijos no se modifican).
+// Lo que solo existe en los fijos se convierte: KPIs → lista con puntaje, pallets → lista + tabla de pallets,
+// conteo ciego → tabla de líneas, liberación y reproceso → campos con opciones.
+export function plantillaDesdeFijo(fid) {
+  const f = FORMATOS.find((x) => x.id === fid); if (!f) throw new Error('Formato desconocido: ' + fid);
+  const copia = (x) => JSON.parse(JSON.stringify(x));
+  const secciones = [];
+  for (const s of f.secciones) {
+    if (s.tipo === 'kpis') secciones.push({ tipo: 'checklist', titulo: 'Indicadores (KPIs)', escala: 'puntaje', items: KPIS.map((k) => ({ titulo: k.nombre, texto: `${k.mide} Meta: ${k.meta}. Peso ${Math.round(k.peso * 100)} %.`, critico: k.peso >= 0.2 })) });
+    if (s.tipo === 'pallets') {
+      secciones.push({ tipo: 'checklist', titulo: 'Aspectos a verificar en el pallet liberado', escala: 'sino', items: s.items.map((it) => ({ titulo: it.titulo, texto: it.texto, critico: it.critico })) });
+      secciones.push({ tipo: 'lineas', titulo: 'Pallets revisados', min: s.min, max: s.max, filas: s.max, columnas: [{ etiqueta: 'Pallet / etiqueta', tipo: 'texto' }, { etiqueta: 'Código SAP del artículo', tipo: 'texto', lista: 'articulo' }, { etiqueta: 'Artículo / producto', tipo: 'texto', lista: 'producto' }, { etiqueta: 'Operador que armó', tipo: 'texto', lista: 'operador' }, { etiqueta: 'Hallazgo', tipo: 'texto' }, { etiqueta: '¿Aprobado?', tipo: 'sino', critico: true }] });
+    }
+    if (s.tipo === 'reproceso') secciones.push({ tipo: 'campos', titulo: 'Reproceso', campos: [{ etiqueta: '¿Requiere reproceso inmediato?', tipo: 'opciones', opciones: ['No', 'Sí'] }] });
+    if (s.tipo === 'checklist') secciones.push({ tipo: 'checklist', titulo: s.titulo, escala: 'sino', items: s.items.map((it) => ({ titulo: it.titulo, texto: it.texto + (it.soloFrios ? ' (solo fríos)' : ''), critico: it.critico })) });
+    if (s.tipo === 'campos') secciones.push({ tipo: 'campos', titulo: s.titulo, campos: copia(s.campos) });
+    if (s.tipo === 'lineas') secciones.push({ tipo: 'lineas', titulo: 'Líneas contadas', min: 1, max: s.max || 30, filas: 15, columnas: [{ etiqueta: 'Código SAP del artículo', tipo: 'texto', lista: 'articulo' }, { etiqueta: 'Artículo / producto', tipo: 'texto', lista: 'producto' }, { etiqueta: 'Contado', tipo: 'numero' }, { etiqueta: 'Sistema', tipo: 'numero' }, { etiqueta: '¿Cuadra?', tipo: 'sino', critico: true }, { etiqueta: 'Operador', tipo: 'texto', lista: 'operador' }, { etiqueta: 'Obs.', tipo: 'texto' }] });
+    if (s.tipo === 'liberacion') secciones.push({ tipo: 'campos', titulo: 'Liberación', campos: [{ etiqueta: '¿Se liberó el pallet?', tipo: 'opciones', opciones: ['Sí', 'No, reproceso'], requerido: true }] });
+    if (s.tipo === 'area') secciones.push({ tipo: 'area', id: s.id, etiqueta: s.etiqueta });
+  }
+  return { codigo: `${f.codigo}-P`, titulo: f.titulo, subtitulo: f.subtitulo, corto: `${f.corto} (personalizado)`.slice(0, 60), descripcion: f.descripcion, instrucciones: f.instrucciones,
+    categoria: f.categoria, origen: f.id, encabezado: copia(f.encabezado), secciones, firmas: copia(f.firmas || []) };
+}
+// Campos de artículo y operador que se agregan a los formatos personalizados nuevos (se pueden quitar en el editor)
+export const SECCION_ARTICULO = () => ({ tipo: 'campos', titulo: 'Artículo y operador', campos: [
+  { id: 'sap_articulo', etiqueta: 'Código SAP del artículo', tipo: 'texto', lista: 'articulo' },
+  { id: 'articulo', etiqueta: 'Artículo / producto', tipo: 'texto', lista: 'producto' },
+  { id: 'operadores', etiqueta: 'Operador(es) (quien armó / cargó)', tipo: 'texto', lista: 'operador' }] });
+export function tieneCamposArticulo(def) {
+  const todos = [...(def?.encabezado || []), ...(def?.secciones || []).flatMap((s) => s.campos || s.columnas || [])];
+  return ['articulo', 'producto', 'operador'].every((t) => todos.some((c) => listaDeCampo(c) === t));
 }
 
 // Pone en los datos lo que le falte según la definición (p. ej. un borrador de una versión anterior del formato)
@@ -334,6 +427,9 @@ export function completarDatos(fid, d) {
   for (const s of f.secciones) {
     if (s.tipo === 'checklist') d[s.id] = s.items.map((it) => (Array.isArray(d[s.id]) ? d[s.id].find((x) => x && x.n === it.n) : null) || { n: it.n, valor: '', obs: '' });
     if (s.tipo === 'lineas' && s.columnas && !Array.isArray(d[s.id])) d[s.id] = [filaVacia(s)];
+    // Registros y borradores de antes de los campos de artículo y operador
+    if (s.tipo === 'pallets' && Array.isArray(d.pallets)) for (const p of d.pallets) { if (p && typeof p === 'object') for (const k of ['sap', 'articulo', 'operador']) if (p[k] === undefined) p[k] = ''; }
+    if (s.tipo === 'lineas' && !s.columnas && Array.isArray(d.lineas)) for (const l of d.lineas) { if (l && typeof l === 'object' && l.operador === undefined) l.operador = ''; }
   }
   return d;
 }
@@ -362,6 +458,7 @@ export function datosIniciales(fid, auditor = {}, hoy = new Date()) {
     if (s.tipo === 'liberacion') d.liberado = '';
     if (s.tipo === 'area') d[s.id] = '';
   }
+  d.evidencias = []; // sección «Evidencia» (fotos y videos cortos): va en TODOS los formatos, fijos y personalizados
   for (const fi of f.firmas || []) d[fi.id] = '';
   return d;
 }
@@ -376,8 +473,9 @@ export function datosEnBlanco(fid) {
   }
   return d;
 }
-export const palletVacio = (n) => ({ id: 'Pallet ' + n, items: ITEMS_PALLET.map((it) => ({ n: it.n, valor: '', obs: '', foto: '' })) });
-export const lineaVacia = () => ({ sku: '', descripcion: '', contado: '', sistema: '', trocado: false, obs: '' });
+// Pallet del Formato 2: sap = código SAP del artículo con hallazgo, articulo = producto, operador = quien armó el pallet
+export const palletVacio = (n) => ({ id: 'Pallet ' + n, sap: '', articulo: '', operador: '', items: ITEMS_PALLET.map((it) => ({ n: it.n, valor: '', obs: '', foto: '' })) });
+export const lineaVacia = () => ({ sku: '', descripcion: '', contado: '', sistema: '', trocado: false, operador: '', obs: '' });
 
 const numero = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v)) ? null : Number(v));
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -424,7 +522,8 @@ export function calcular(fid, d) {
           ok = false;
           const def = ITEMS_PALLET.find((x) => x.n === it.n);
           if (def?.critico) criticos++;
-          m.hallazgos.push({ item: `${p.id} · ${it.n}. ${def?.titulo || ''}`, texto: it.obs || def?.texto || '', critico: !!def?.critico, foto: it.foto || '' });
+          const extra = [p.sap || p.articulo ? `Artículo ${[p.sap, p.articulo].filter(Boolean).join(' ')}` : '', p.operador ? `Operador ${p.operador}` : ''].filter(Boolean).join(' · ');
+          m.hallazgos.push({ item: `${p.id} · ${it.n}. ${def?.titulo || ''}`, texto: [it.obs || def?.texto || '', extra].filter(Boolean).join(' · '), critico: !!def?.critico, foto: it.foto || '', sap: p.sap || '', operador: p.operador || '' });
         }
       }
       if (ok) aprobados++;
@@ -474,7 +573,7 @@ export function calcular(fid, d) {
       if (l.trocado) trocados++;
       if (dif !== 0 || l.trocado) {
         malas++;
-        m.hallazgos.push({ item: `${l.sku || 'Sin código'} ${l.descripcion || ''}`.trim(), texto: [dif < 0 ? `Faltan ${-dif}` : '', dif > 0 ? `Sobran ${dif}` : '', l.trocado ? 'Trocado' : '', l.obs || ''].filter(Boolean).join(' · '), critico: true });
+        m.hallazgos.push({ item: `${l.sku || 'Sin código'} ${l.descripcion || ''}`.trim(), texto: [dif < 0 ? `Faltan ${-dif}` : '', dif > 0 ? `Sobran ${dif}` : '', l.trocado ? 'Trocado' : '', l.obs || '', l.operador ? `Operador ${l.operador}` : ''].filter(Boolean).join(' · '), critico: true, sap: l.sku || '', operador: l.operador || '' });
       }
     }
     m.lineas = lineas; m.lineasError = malas; m.faltantes = faltan; m.sobrantes = sobran; m.trocados = trocados;
@@ -486,7 +585,7 @@ export function calcular(fid, d) {
     const critico = d.critico === 'Sí' || /Vencido|Avería|Mal paletizado/.test(String(d.tipo || ''));
     m.tipo = d.tipo || ''; m.critico = critico; m.cantidad = numero(d.cantidad) || 0;
     m.abierta = String(d.estado || 'Abierta') !== 'Cerrada';
-    m.hallazgos.push({ item: `${d.tipo || 'Novedad'} · ${d.tienda || ''}`, texto: `${d.sku || ''} ${d.descripcion || ''} · ${m.cantidad} · ${d.responsable_area || 'origen por definir'}`.trim(), critico });
+    m.hallazgos.push({ item: `${d.tipo || 'Novedad'} · ${d.tienda || ''}`, texto: `${d.sku || ''} ${d.descripcion || ''} · ${m.cantidad} · ${d.responsable_area || 'origen por definir'}${d.operadores ? ' · operador ' + d.operadores : ''}`.trim(), critico, sap: d.sku || '', operador: d.operadores || '' });
     m.resumen = `${d.tipo || 'Novedad'} en ${d.tienda || 'tienda'}${critico ? ' (crítico)' : ''} · ${m.abierta ? 'abierta' : 'cerrada'}`;
     return m;
   }
@@ -593,7 +692,9 @@ export function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {},
     if (s.tipo === 'pallets') {
       partes.push(f.instrucciones ? `<p><i>Instrucciones: ${esc(f.instrucciones)}</i></p>` : '');
       for (const p of d.pallets || []) {
-        partes.push(`<table class="t"><tr><th colspan="4">${esc(p.id)}</th></tr><tr><th>N°</th><th>Aspecto a Verificar en el Pallet Liberado</th><th>Cumple</th><th>Observaciones / Hallazgo</th></tr>
+        const datosPallet = enBlanco ? 'Código SAP del artículo: __________ · Artículo / producto: ____________________ · Operador que armó: ______________'
+          : [p.sap ? `Código SAP del artículo: ${esc(p.sap)}` : '', p.articulo ? `Artículo / producto: ${esc(p.articulo)}` : '', p.operador ? `Operador que armó: ${esc(p.operador)}` : ''].filter(Boolean).join(' · ');
+        partes.push(`<table class="t"><tr><th colspan="4">${esc(p.id)}</th></tr>${datosPallet ? `<tr><td colspan="4">${datosPallet}</td></tr>` : ''}<tr><th>N°</th><th>Aspecto a Verificar en el Pallet Liberado</th><th>Cumple</th><th>Observaciones / Hallazgo</th></tr>
           ${p.items.map((it) => { const def = ITEMS_PALLET.find((x) => x.n === it.n); return `<tr><td class="c">${it.n}</td><td><b>${esc(def.titulo)}:</b> ${esc(def.texto)}</td><td class="c ${it.valor === 'no' ? 'mal' : ''}">${enBlanco ? '☐ Sí ☐ No' : marca(it.valor)}</td><td>${esc(it.obs)}${img(foto(it.foto), 120)}</td></tr>`; }).join('')}</table>`);
       }
       partes.push(enBlanco ? `<table class="t"><tr><td><b>Total Pallets Revisados:</b> ____</td><td><b>Pallets Aprobados sin Hallazgos:</b> ____</td></tr>
@@ -618,9 +719,9 @@ export function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {},
         ${filas.map((x, i) => `<tr><td class="c">${i + 1}</td>${s.columnas.map((c) => `<td class="${c.tipo === 'sino' || c.tipo === 'numero' ? 'c' : ''} ${c.tipo === 'sino' && x[c.id] === 'no' ? 'mal' : ''}">${celda(c, x[c.id])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${s.columnas.length + 1}">Sin filas</td></tr>`}</table>`);
     } else if (s.tipo === 'lineas') {
       partes.push(f.instrucciones ? `<p><i>${esc(f.instrucciones)}</i></p>` : '');
-      partes.push(`<table class="t"><tr><th>Código</th><th>Descripción</th><th>Contado</th><th>Sistema</th><th>Diferencia</th><th>Trocado</th><th>Obs.</th></tr>
-        ${(enBlanco ? Array.from({ length: 15 }, lineaVacia) : (d.lineas || []).filter((l) => l.sku || l.contado !== '')).map((l) => { const dif = numero(l.contado) !== null && numero(l.sistema) !== null ? numero(l.contado) - numero(l.sistema) : ''; return `<tr><td>${esc(l.sku)}</td><td>${esc(l.descripcion)}</td><td class="c">${esc(l.contado)}</td><td class="c">${esc(l.sistema)}</td><td class="c ${dif ? 'mal' : ''}">${dif === '' ? '' : dif > 0 ? '+' + dif : dif}</td><td class="c">${l.trocado ? '✘' : ''}</td><td>${esc(l.obs)}</td></tr>`; }).join('')}
-        <tr><td colspan="7"><b>Exactitud por línea:</b> ${m.exactitud ?? '—'}% · Faltantes ${m.faltantes} · Sobrantes ${m.sobrantes} · Trocados ${m.trocados}</td></tr></table>`);
+      partes.push(`<table class="t"><tr><th>Código SAP</th><th>Artículo / producto</th><th>Contado</th><th>Sistema</th><th>Diferencia</th><th>Trocado</th><th>Operador</th><th>Obs.</th></tr>
+        ${(enBlanco ? Array.from({ length: 15 }, lineaVacia) : (d.lineas || []).filter((l) => l.sku || l.contado !== '')).map((l) => { const dif = numero(l.contado) !== null && numero(l.sistema) !== null ? numero(l.contado) - numero(l.sistema) : ''; return `<tr><td>${esc(l.sku)}</td><td>${esc(l.descripcion)}</td><td class="c">${esc(l.contado)}</td><td class="c">${esc(l.sistema)}</td><td class="c ${dif ? 'mal' : ''}">${dif === '' ? '' : dif > 0 ? '+' + dif : dif}</td><td class="c">${l.trocado ? '✘' : ''}</td><td>${esc(l.operador)}</td><td>${esc(l.obs)}</td></tr>`; }).join('')}
+        <tr><td colspan="8"><b>Exactitud por línea:</b> ${m.exactitud ?? '—'}% · Faltantes ${m.faltantes} · Sobrantes ${m.sobrantes} · Trocados ${m.trocados}</td></tr></table>`);
     }
     if (s.tipo === 'liberacion') partes.push(`<p><b>¿Pallet liberado?</b> ${enBlanco ? '[ ] Sí [ ] No, reproceso' : esc(d.liberado)}</p>`);
     if (s.tipo === 'reproceso') { /* va en la tabla de totales */ }
@@ -628,6 +729,7 @@ export function htmlImpresion(fid, d, { auditor = {}, registro = {}, fotos = {},
   }
   if ((fid === 'f3' || f.personalizado) && !enBlanco) partes.push(`<p><b>Resultado:</b> ${esc(m.resumen)}</p>`);
   if (f.personalizado && f.instrucciones) partes.unshift(`<p><i>Instrucciones: ${esc(f.instrucciones)}</i></p>`);
+  partes.push(htmlEvidencias(d, { enBlanco, foto })); // sección «Evidencia» al final de cualquier formato
   if (d.foto_escaneo && foto(d.foto_escaneo)) partes.push(`<div class="caja"><b>Anexo: formato en papel escaneado</b> (leído con IA y revisado por quien lo envió)<br>${img(foto(d.foto_escaneo), 520)}</div>`);
   const firmas = (f.firmas || []).map((fi) => `<td class="firma">${img(d[fi.id], 70) || '<div style="height:60px"></div>'}<div class="linea">${esc(fi.etiqueta)}</div><small>${esc(fi.pie)}</small></td>`).join('');
   const fecha = registro.creado ? new Date(new Date(registro.creado).getTime() - 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : '';
@@ -648,6 +750,51 @@ ${partes.join('\n')}
 <table><tr>${firmas}</tr></table>
 <div class="pie">${esc(auditor.nombre || d.auditor || '')} · SAP ${esc(auditor.sap || d.sap || '')} · Registro ${esc(registro.id || 'borrador')}${fecha ? ' · ' + esc(fecha) : ''}${enBlanco ? ' · Para llenar a mano y escanear con la app' : ' · ' + esc(m.resumen)}</div>
 </body></html>`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// EVIDENCIA: fotos y videos cortos al final de TODOS los formatos (fijos y personalizados), aunque la
+// definición no la traiga. datos.evidencias = [{ tipo: 'foto'|'video', clave ('local:…' en el celular; id de
+// Drive ya enviado), nota, bytes, duracion (s, solo videos), fecha, miniatura (JPEG pequeño en data:),
+// qr (PNG en data: con el enlace del video), nombre }]. La pantalla está en evidencia.js; la nube en Evidencia.gs.
+export const LIMITES_EVIDENCIA = { fotos: 12, videos: 3, segundos: 30, bytesVideo: 20 * 1024 * 1024 };
+const ID_DRIVE = /^[\w-]{20,80}$/;
+const DATO_IMAGEN = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+// Valida la lista (la usan la app y la nube antes de guardar): tipos, claves, topes y miniaturas seguras.
+export function limpiarEvidencias(lista) {
+  const out = [], cuenta = { foto: 0, video: 0 };
+  for (const e of Array.isArray(lista) ? lista.slice(0, 40) : []) {
+    if (!e || typeof e !== 'object' || (e.tipo !== 'foto' && e.tipo !== 'video')) continue;
+    const clave = String(e.clave || '');
+    if (!ID_DRIVE.test(clave) && !/^local:[\w-]{4,60}$/.test(clave)) continue;
+    if (cuenta[e.tipo] >= (e.tipo === 'foto' ? LIMITES_EVIDENCIA.fotos : LIMITES_EVIDENCIA.videos)) continue;
+    cuenta[e.tipo]++;
+    const x = { tipo: e.tipo, clave, nota: txtP(e.nota, 200), bytes: Math.max(0, Math.round(Number(e.bytes) || 0)), fecha: txtP(e.fecha, 30) };
+    if (e.tipo === 'video') x.duracion = Math.max(0, Math.round((Number(e.duracion) || 0) * 10) / 10);
+    if (typeof e.miniatura === 'string' && e.miniatura.length <= 120000 && DATO_IMAGEN.test(e.miniatura)) x.miniatura = e.miniatura;
+    if (typeof e.qr === 'string' && e.qr.length <= 30000 && DATO_IMAGEN.test(e.qr)) x.qr = e.qr;
+    if (e.nombre) x.nombre = txtP(e.nombre, 90);
+    out.push(x);
+  }
+  return out;
+}
+// Sección «Evidencia» del PDF: miniaturas de fotos y videos (3 por fila) con su enlace de Drive y el QR del video.
+export function htmlEvidencias(d, { enBlanco = false, foto = () => '' } = {}) {
+  if (enBlanco) return `<div class="caja"><b>Evidencia:</b> las fotos (máx. ${LIMITES_EVIDENCIA.fotos}) y los videos cortos (máx. ${LIMITES_EVIDENCIA.videos}, de ${LIMITES_EVIDENCIA.segundos} s) se adjuntan en la app al pasar este formato.</div>`;
+  const l = limpiarEvidencias(d && d.evidencias);
+  if (!l.length) return '<table class="t"><tr><th>Evidencia</th></tr><tr><td>Sin fotos ni videos adjuntos.</td></tr></table>';
+  const nf = l.filter((e) => e.tipo === 'foto').length, n = { foto: 0, video: 0 };
+  const celdas = l.map((e) => {
+    const k = ++n[e.tipo], src = e.miniatura || (e.tipo === 'foto' ? foto(e.clave) : '');
+    const url = ID_DRIVE.test(e.clave) ? `https://drive.google.com/file/d/${e.clave}/view` : '';
+    const titulo = e.tipo === 'foto' ? `Foto ${k}` : `&#9654; Video ${k}${e.duracion ? ` · ${Math.round(e.duracion)} s` : ''}`;
+    return `<td style="width:33%;text-align:center">${img(src, 130) || '<div style="height:50px"></div>'}<br><b>${titulo}</b>${e.nota ? ` · ${esc(e.nota)}` : ''}`
+      + (url ? `<br><a href="${url}">${e.tipo === 'video' ? 'Ver el video en Drive' : 'Ver la foto completa'}</a>${e.tipo === 'video' ? `<br><small style="word-break:break-all">${url}</small>` : ''}` : e.tipo === 'video' ? '<br><small>(el video se sube al enviar)</small>' : '')
+      + (e.qr ? `<br><img src="${e.qr}" alt="QR del video" style="width:86px;height:86px">` : '') + '</td>';
+  });
+  const filas = [];
+  for (let i = 0; i < celdas.length; i += 3) filas.push(`<tr>${celdas.slice(i, i + 3).join('')}${'<td style="border:none"></td>'.repeat(Math.max(0, 3 - celdas.slice(i, i + 3).length))}</tr>`);
+  return `<table class="t"><tr><th colspan="3">Evidencia (${nf} foto(s) · ${l.length - nf} video(s))</th></tr>${filas.join('')}</table>`;
 }
 
 // Nombre del archivo PDF (con nombre y SAP del auditor)
@@ -671,12 +818,12 @@ export function esquemaEscaneo(fid) {
     camposLegibles(f.encabezado).forEach((c) => l.push('  ' + desc(c)));
     for (const s of f.secciones) {
       if (s.tipo === 'kpis') l.push('"kpis": lista de 5 objetos {"id", "resultado": número leído, "puntaje": 1 a 5 si está marcado} con id ' + KPIS.map((k) => `"${k.id}" = ${k.nombre}`).join('; '));
-      if (s.tipo === 'pallets') l.push(`"pallets": lista de ${s.min} a ${s.max} objetos {"id": identificación del pallet, "items": [{"n": 1 a 8, "valor": "si" | "no", "obs": texto del hallazgo}]}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
+      if (s.tipo === 'pallets') l.push(`"pallets": lista de ${s.min} a ${s.max} objetos {"id": identificación del pallet, "sap": código SAP del artículo con hallazgo, "articulo": artículo / producto, "operador": operador que armó el pallet, "items": [{"n": 1 a 8, "valor": "si" | "no", "obs": texto del hallazgo}]}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
       if (s.tipo === 'reproceso') l.push('"reproceso": "Sí" | "No"');
       if (s.tipo === 'checklist') l.push(`"${s.id}": lista de {"n", "valor": ${s.escala === 'puntaje' ? 'número de 1 a 5 (el puntaje marcado)' : '"si" | "no" | "na"'}, "obs"}. Ítems: ` + s.items.map((it) => `${it.n} = ${it.titulo}`).join('; '));
       if (s.tipo === 'campos') camposLegibles(s.campos).forEach((c) => l.push('  ' + desc(c)));
       if (s.tipo === 'lineas' && s.columnas) l.push(`"${s.id}": lista de filas (${s.titulo}), cada una {${s.columnas.map((c) => `"${c.id}": ${c.tipo === 'numero' ? 'número' : c.tipo === 'sino' ? '"si" | "no" | "na"' : c.tipo === 'fecha' ? '"AAAA-MM-DD"' : c.tipo === 'hora' ? '"HH:MM"' : c.tipo === 'opciones' ? c.opciones.map((o) => JSON.stringify(o)).join(' | ') : 'texto'} (${c.etiqueta})`).join(', ')}}`);
-      else if (s.tipo === 'lineas') l.push('"lineas": lista de {"sku", "descripcion", "contado": número, "sistema": número, "trocado": true | false, "obs"}');
+      else if (s.tipo === 'lineas') l.push('"lineas": lista de {"sku", "descripcion", "contado": número, "sistema": número, "trocado": true | false, "operador", "obs"}');
       if (s.tipo === 'liberacion') l.push('"liberado": "Sí" | "No, reproceso"');
       if (s.tipo === 'area') l.push(`"${s.id}": texto (${s.etiqueta})`);
     }
@@ -722,6 +869,7 @@ export function aplicarEscaneo(fid, datos, leido) {
       leidos.forEach((p, i) => {
         const dest = d.pallets[i];
         if (p?.id) dest.id = textoLeido(p.id, 60);
+        for (const k of ['sap', 'articulo', 'operador']) { const v = textoLeido(p?.[k], k === 'sap' ? 30 : 120); if (v) dest[k] = v; }
         (Array.isArray(p?.items) ? p.items : []).forEach((it, k) => {
           const n = Number(it?.n) || k + 1, t = dest.items.find((y) => y.n === n); if (!t) return;
           const v = sinoDe(it?.valor); if (v) t.valor = v;
@@ -750,7 +898,7 @@ export function aplicarEscaneo(fid, datos, leido) {
       }))).filter((fila) => s.columnas.some((c) => fila[c.id] !== ''));
       if (ls.length) { d[s.id] = ls; llenos.push(`${s.titulo} (${ls.length} fila(s))`); }
     } else if (s.tipo === 'lineas' && Array.isArray(x.lineas)) {
-      const ls = x.lineas.slice(0, s.max || 40).map((l) => ({ sku: textoLeido(l?.sku, 30), descripcion: textoLeido(l?.descripcion, 120), contado: String(numeroLeido(l?.contado)), sistema: String(numeroLeido(l?.sistema)), trocado: l?.trocado === true || sinoDe(l?.trocado) === 'si', obs: textoLeido(l?.obs, 200) }))
+      const ls = x.lineas.slice(0, s.max || 40).map((l) => ({ sku: textoLeido(l?.sku, 30), descripcion: textoLeido(l?.descripcion, 120), contado: String(numeroLeido(l?.contado)), sistema: String(numeroLeido(l?.sistema)), trocado: l?.trocado === true || sinoDe(l?.trocado) === 'si', operador: textoLeido(l?.operador, 80), obs: textoLeido(l?.obs, 200) }))
         .filter((l) => l.sku || l.contado !== '');
       if (ls.length) { d.lineas = ls; llenos.push(`${ls.length} línea(s)`); }
     }

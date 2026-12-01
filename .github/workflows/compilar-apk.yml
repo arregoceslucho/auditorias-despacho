@@ -15,6 +15,7 @@ on:
     paths:
       - 'movil/**'
       - 'biblioteca/**'
+      - 'catalogo/**'
       - 'android/**'
       - '.github/workflows/compilar-apk.yml'
   workflow_dispatch:
@@ -44,6 +45,7 @@ jobs:
       - name: Armar la biblioteca de Arrego y revisar los formatos
         run: |
           node scripts/armar-biblioteca.js
+          node scripts/armar-catalogo.js
           node --test pruebas/formatos.test.mjs
           node google/publicar/armar.js
           node google/pruebas/simular.js

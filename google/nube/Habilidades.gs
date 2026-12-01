@@ -46,10 +46,10 @@ var HABILIDADES = {
     descripcion: 'Guion de retroalimentación en piso para un auditor: reconocer, corregir con evidencia, compromisos y verificación.',
     cuando: '«Retroalimentación para Beto», «feedback».',
     pedido: 'Prepara la RETROALIMENTACIÓN EN PISO para el auditor indicado: qué reconocer, qué corregir (con evidencia), compromisos concretos y cuándo se vuelve a verificar. Tono respetuoso y directo.' },
-  correo: { titulo: 'Correo', admin: false, max: 900, guardar: 'doc',
-    descripcion: 'Correo profesional con asunto, mensaje, cifras del periodo y petición con fecha.',
-    cuando: '«Redacta un correo», «mensaje para el jefe».',
-    pedido: 'Redacta un CORREO profesional (asunto, saludo, primera línea con el mensaje, datos, petición clara con fecha, cierre) sobre lo que pide el usuario, con las cifras del periodo.' },
+  correo: { titulo: 'Correo', admin: false, max: 1000, guardar: 'doc',
+    descripcion: 'Correo profesional listo para Outlook/Office, Gmail, Teams y WhatsApp: asunto, para/CC sugeridos, cuerpo con formato, firma y tono según la plataforma.',
+    cuando: '«Redacta un correo», «mensaje para el jefe», «correo para Outlook / Teams / WhatsApp».',
+    pedido: 'Redacta un CORREO profesional sobre lo que pide el usuario, con las cifras del periodo. Formato EXACTO: primera línea «Asunto: …» (concreto, máx. 90 caracteres); segunda «Para: …» (rol o correo sugerido); tercera «CC: …» (o «CC: ninguno»); luego línea en blanco y el cuerpo: saludo, primera línea con el mensaje principal, datos en viñetas (-), petición clara con fecha y cierre. Sin firma (la app la pone). Tono formal para Outlook/Office; si el usuario pide Teams o WhatsApp, más corto y directo.' },
   pregunta: { titulo: 'Pregunta', admin: false, max: 900,
     descripcion: 'Responde dudas de auditoría, inventarios, redacción y procesos con la biblioteca.',
     cuando: 'Cualquier otra pregunta.',
@@ -414,6 +414,11 @@ function reglasHabilidad(h, ctx, ex, trozos, pedido) {
   var t = ctx.tablero, l = [], hoy = hoyCol();
   var pie = function () { if (trozos.length) l.push('', 'Fuente: ' + trozos[0].titulo + ' › ' + trozos[0].seccion); };
   if (h === 'plantilla') { return plantillaTexto(ex.plantilla || ex.base); }
+  if (h === 'correo' && !t) { // auditor o sin datos: correo con el pedido (la app lo deja listo para cada plataforma)
+    var tema = String(pedido || '').replace(/^\s*(redacta(me)?|escribe|haz|prepara)\s+(un\s+)?(correo|mensaje|email)\s*(para|a|sobre|de)?\s*:?\s*/i, '').trim() || 'auditorías de despacho';
+    return ['Asunto: ' + tema.charAt(0).toUpperCase() + tema.slice(1, 85), 'Para: supervisor de auditoría', 'CC: ninguno', '', 'Buen día,', '', 'Le escribo sobre: ' + tema + '.', '',
+      '- Situación: (describa lo que pasó, con fecha, ruta o tienda y pallet)', '- Evidencia: (formato, foto o PDF)', '- Lo que solicito: (acción concreta)', '', 'Agradezco su respuesta a más tardar el ' + sumarDias(hoy, 2) + '.', '', 'Quedo atento.'].join('\n');
+  }
   if (!t || h === 'pregunta') return sinIA(h, t, trozos, pedido);
 
   if (h === 'diagnostico') {
@@ -506,7 +511,7 @@ function reglasHabilidad(h, ctx, ex, trozos, pedido) {
     l.push.apply(l, a.alertas.length || top.length ? a.alertas.map(function (x) { return '- ' + x; }).concat(top.map(function (k) { return '- Hallazgo repetido: ' + k + ' (' + hall[k] + ' veces)'; })) : ['- Sin alertas en el periodo.']);
     l.push('', '## Compromisos', '- Revisar en piso los ítems con hallazgo antes de liberar cada pallet.', '- Registrar cada novedad el mismo turno.', '', '## Verificación', '- Nuevo chequeo en muelle el ' + sumarDias(hoy, 7) + ' y revisión con el supervisor el ' + sumarDias(hoy, 14) + '.');
   } else if (h === 'correo') {
-    l.push('Asunto: Seguimiento de auditorías de despacho – ' + hoy, '', 'Buen día,', '', 'Comparto el estado de las auditorías de despacho del periodo:');
+    l.push('Asunto: Seguimiento de auditorías de despacho – ' + hoy, 'Para: jefe de despacho', 'CC: supervisor de auditoría', '', 'Buen día,', '', 'Comparto el estado de las auditorías de despacho del periodo:');
     resumenCifras(t.resumen).forEach(function (x) { l.push('- ' + x); });
     var al = t.diagnostico.filter(function (x) { return x.nivel === 'alto'; })[0];
     l.push('', al ? 'Punto principal: ' + al.texto + ' Propuesta: ' + al.accion : 'No hay alertas altas en el periodo.', '', 'Solicito su apoyo para revisar estos puntos a más tardar el ' + sumarDias(hoy, 3) + '.', '', 'Quedo atento.', 'Saludos,');

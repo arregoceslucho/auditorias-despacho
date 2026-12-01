@@ -2,6 +2,7 @@ package com.luis.auditorias;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -30,7 +31,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -53,6 +56,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> archivoCallback;
     private Uri fotoCamara;
+    private Uri videoCamara;      // video grabado con la cámara (sección «Evidencia»)
+    private File archivoVideo;
     private final ExecutorService hilos = Executors.newFixedThreadPool(2);
 
     @Override
@@ -72,6 +77,8 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setSupportMultipleWindows(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // La página reproduce (sin sonido por el parlante) el video de la evidencia para comprimirlo antes de subirlo
+        s.setMediaPlaybackRequiresUserGesture(false);
         s.setUserAgentString(s.getUserAgentString() + " AuditoriasAndroid/" + version());
 
         web.addJavascriptInterface(new Puente(), "AuditoriasAndroid");
@@ -109,18 +116,28 @@ public class MainActivity extends Activity {
                 return false;
             }
 
-            // <input type="file" accept="image/*">: ofrece la cámara (foto a tamaño completo) y la galería
+            // <input type="file" accept="image/*"> o "video/*": ofrece la cámara (foto a tamaño completo o video de
+            // máx. 30 s) y la galería (varias a la vez si el input es «multiple»)
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (archivoCallback != null) archivoCallback.onReceiveValue(null);
                 archivoCallback = callback;
                 try {
                     boolean imagen = esImagen(params.getAcceptTypes());
+                    boolean video = esVideo(params.getAcceptTypes());
+                    boolean varios = params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
                     Intent elegir = new Intent(Intent.ACTION_GET_CONTENT);
                     elegir.addCategory(Intent.CATEGORY_OPENABLE);
-                    elegir.setType(imagen ? "image/*" : "*/*");
-                    Intent menu = Intent.createChooser(elegir, imagen ? "Foto de la evidencia" : "Elegir archivo");
+                    if (imagen && video) {
+                        elegir.setType("*/*");
+                        elegir.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                    } else elegir.setType(imagen ? "image/*" : video ? "video/*" : "*/*");
+                    if (varios) elegir.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    Intent menu = Intent.createChooser(elegir, video && !imagen ? "Video de la evidencia" : imagen ? "Foto de la evidencia" : "Elegir archivo");
                     fotoCamara = null;
+                    videoCamara = null;
+                    archivoVideo = null;
+                    List<Intent> camaras = new ArrayList<>();
                     if (imagen) {
                         Intent camara = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
                         if (camara.resolveActivity(getPackageManager()) != null) {
@@ -130,9 +147,25 @@ public class MainActivity extends Activity {
                             fotoCamara = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".archivos", f);
                             camara.putExtra(MediaStore.EXTRA_OUTPUT, fotoCamara);
                             camara.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            menu.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{camara});
+                            camaras.add(camara);
                         }
                     }
+                    if (video) {
+                        // La app de cámara graba con su propio permiso: esta app no pide permiso de cámara
+                        Intent grabar = new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
+                        if (grabar.resolveActivity(getPackageManager()) != null) {
+                            File d = new File(getCacheDir(), "videos");
+                            d.mkdirs();
+                            archivoVideo = new File(d, "video-" + System.currentTimeMillis() + ".mp4");
+                            videoCamara = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".archivos", archivoVideo);
+                            grabar.putExtra(MediaStore.EXTRA_OUTPUT, videoCamara);
+                            grabar.putExtra(MediaStore.EXTRA_DURATION_LIMIT, 30);
+                            grabar.putExtra(MediaStore.EXTRA_VIDEO_QUALITY, 0);
+                            grabar.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            camaras.add(grabar);
+                        }
+                    }
+                    if (!camaras.isEmpty()) menu.putExtra(Intent.EXTRA_INITIAL_INTENTS, camaras.toArray(new Intent[0]));
                     startActivityForResult(menu, REQ_ARCHIVO);
                 } catch (Exception e) {
                     archivoCallback = null;
@@ -152,13 +185,25 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    private static boolean esVideo(String[] aceptados) {
+        if (aceptados == null) return false;
+        for (String a : aceptados) if (a != null && a.toLowerCase(Locale.ROOT).contains("video")) return true;
+        return false;
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQ_ARCHIVO || archivoCallback == null) return;
         Uri[] r = null;
         if (resultCode == RESULT_OK) {
-            if (data != null && data.getData() != null) r = new Uri[]{data.getData()};
+            ClipData varios = data != null ? data.getClipData() : null;
+            if (varios != null && varios.getItemCount() > 0) { // varias fotos de la galería
+                r = new Uri[varios.getItemCount()];
+                for (int i = 0; i < r.length; i++) r[i] = varios.getItemAt(i).getUri();
+            }
+            else if (data != null && data.getData() != null) r = new Uri[]{data.getData()};
+            else if (archivoVideo != null && archivoVideo.length() > 0) r = new Uri[]{videoCamara};
             else if (fotoCamara != null) r = new Uri[]{fotoCamara};
         }
         archivoCallback.onReceiveValue(r);

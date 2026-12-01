@@ -2,6 +2,12 @@
  "version": 1,
  "documentos": [
   {
+   "nombre": "actas-y-reuniones-seguimiento.md",
+   "titulo": "Reuniones de seguimiento de auditorías y actas (objetivos, metas, mejoras y compromisos)",
+   "origen": "Arrego",
+   "largo": 7535
+  },
+  {
    "nombre": "aprendizaje-continuo-auditoria.md",
    "titulo": "Aprendizaje continuo del equipo de auditoría de despacho",
    "origen": "Arrego",
@@ -32,6 +38,18 @@
    "largo": 1787
   },
   {
+   "nombre": "correos-gmail-teams-whatsapp.md",
+   "titulo": "Redactar en Gmail, Teams, WhatsApp Business y SMS (tono, enlaces y seguridad)",
+   "origen": "Arrego",
+   "largo": 8850
+  },
+  {
+   "nombre": "correos-outlook-office.md",
+   "titulo": "Correos profesionales en Outlook y Office (escritorio, web y móvil)",
+   "origen": "Arrego",
+   "largo": 9967
+  },
+  {
    "nombre": "diagnostico-tablero-auditorias.md",
    "titulo": "Diagnóstico con el tablero de auditorías",
    "origen": "Arrego",
@@ -60,6 +78,12 @@
    "titulo": "Indicadores de seguimiento del despacho y de la auditoría",
    "origen": "Arrego",
    "largo": 8503
+  },
+  {
+   "nombre": "informes-word-excel-powerpoint.md",
+   "titulo": "Informes de auditoría en Word, Excel y PowerPoint (semanal, por auditor y anual)",
+   "origen": "Arrego",
+   "largo": 8240
   },
   {
    "nombre": "informes-y-presentaciones-auditoria.md",
